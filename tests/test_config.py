@@ -42,6 +42,15 @@ def test_unknown_style_key_suggests_the_real_one(tmp_path: Path):
     assert "[style]" in message
 
 
+def test_style_trigger_token_may_be_empty_for_an_adapter_without_one(tmp_path: Path):
+    # Natural-language adapters (svntax's 4x4 sheet) publish no trigger token. Empty is the
+    # fact, so it must not be rejected or replaced with an invented name.
+    empty = TOML.replace('trigger_token = "TestGameStyle"', 'trigger_token = ""')
+    make_project(tmp_path, toml=empty)
+
+    assert load_config(tmp_path).style.trigger_token == ""
+
+
 def test_palette_count_must_match_the_palette_file(tmp_path: Path):
     broken = TOML.replace("palette_colors = 16", "palette_colors = 32")
     make_project(tmp_path, toml=broken)

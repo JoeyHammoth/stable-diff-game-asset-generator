@@ -1,0 +1,44 @@
+schema: 1
+id: sprite_sheet
+version: 1
+graph: sprite_sheet.graph.json
+output_node: "12"
+
+# `frame_grid` scales the whole 512x512 render to the declared 128x128 sheet in one step, which
+# is the adapter card's documented 4x downscale. Everything after it runs per cell.
+postprocess:
+  - frame_grid
+  - alpha_hard
+  - alpha_trim
+  - center_anchor
+  - palette_snap
+  - pad_to_grid
+
+gates:
+  - dimensions_exact
+  - frame_count
+  - frames_aligned
+  - grid_consistency
+  - palette_conformance
+  - max_unique_colors
+  - alpha_required
+  - binary_alpha
+
+# Text to spritesheet: unlike the example project's `sprite_sheet` recipe there is no ControlNet,
+# because the adapter itself places the frames and a pose sheet would fight it.
+requires:
+  nodes:
+    - CheckpointLoaderSimple
+    - LoraLoader
+    - CLIPTextEncode
+    - EmptyLatentImage
+    - KSampler
+    - VAEDecode
+    - SaveImage
+  models:
+    checkpoints: ["${style.checkpoint}"]
+    loras: ["${style.loras[0].name}"]
+
+slots:
+  required: [positive, negative, seed, width, height]
+  optional: []

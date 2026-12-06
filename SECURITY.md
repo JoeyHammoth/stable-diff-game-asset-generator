@@ -66,3 +66,34 @@ ComfyUI URL and model filenames. Never commit:
 - prompts containing confidential project information.
 
 A pack contains prompts and hashes. Treat every pack as public when choosing what to generate.
+
+## Supply chain
+
+Third-party actions are pinned to a full commit SHA, with the release in a trailing comment:
+
+```yaml
+- uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+```
+
+**Why.** A tag or branch is mutable: whoever controls the action's repository can point `v4` at a
+new commit, and the next workflow run executes it with this repository's token. A commit SHA cannot
+move. The comment keeps the pin readable and is what Dependabot matches on.
+
+**Reviewing an update.** Dependabot opens the bump because the `github-actions` ecosystem is
+configured in `.github/dependabot.yml`. For each pin bump:
+
+1. Check that the comment is a release, not a branch or a pre-release.
+2. Confirm the SHA is the commit that release resolves to:
+   `gh api repos/OWNER/REPO/commits/vX.Y.Z --jq .sha`.
+3. Read the release notes for a permission change or a new credential use. A major bump gets the
+   same review as a code change, not an auto-merge.
+4. Prefer the SHA from a release tag; never paste a SHA from a PR comment or a fork.
+
+**Monitoring.** `.github/workflows/scorecard.yml` runs OpenSSF Scorecard weekly, on branch
+protection changes, and on every push to `main`, then uploads the SARIF report to the Security tab.
+It publishes to the public Scorecard dataset only when `publish_results` is enabled, which needs a
+public repository.
+
+**Permissions.** Every workflow declares its own `permissions` block. Pull-request jobs get
+`contents: read` and no repository secrets; the live GPU workflow takes its secrets only on `main`
+runs, whether dispatched or scheduled.

@@ -1,0 +1,32 @@
+schema: 1
+defaults:
+  # FLUX.2 klein 4B Base is not step- or guidance-distilled, so this follows the base model
+  # card's reference example (50 steps, guidance 4.0). svntax's card says to use the default
+  # base-4B workflow but publishes no step, guidance, or LoRA-strength recommendation.
+  params: { steps: 50, cfg: 4.0, sampler: euler_ancestral, scheduler: karras, denoise: 1.0 }
+
+assets:
+  - id: char/hero_sheet
+    kind: sprite_sheet
+    # The adapter is trained on this prompt shape: subject first, then the grid sentence that
+    # names all four rows. Rewording the grid sentence changes what the model draws.
+    prompt: >-
+      a pixel art spritesheet of a medieval knight wearing metal armor and a helmet
+      with a red plume. The spritesheet is a 4 by 4 grid of four rows of frames - first
+      row is 3 walking frames facing down and 1 frame both arms raised, second row is 3
+      walking frames facing left and 1 frame jumping left, third row is 3 walking frames
+      facing right and 1 frame jumping right, fourth row is 3 walking frames back view
+      facing up and 1 frame lying on floor.
+    size: [32, 32]          # per cell; the sheet is 128x128
+    frames: 16
+    layout: { cols: 4, rows: 4 }
+    # Row order comes from the adapter card. A single-frame clip is a pose, not a cycle.
+    animations:
+      walk_down: { start: 0, count: 3, fps: 8 }
+      arms_raised: { start: 3, count: 1 }
+      walk_left: { start: 4, count: 3, fps: 8 }
+      jump_left: { start: 7, count: 1 }
+      walk_right: { start: 8, count: 3, fps: 8 }
+      jump_right: { start: 11, count: 1 }
+      walk_up: { start: 12, count: 3, fps: 8 }
+      lying: { start: 15, count: 1 }

@@ -151,6 +151,10 @@ provider; MusicGen output is refused for a shipping pack by default.
 **Acceptance:** a generated tileset can be assembled in Tiled or LDtk following the docs; the pack
 carries enough hints for import; no engine binary enters CI.
 
+**Status:** the walkthrough is [Tiled and LDtk handoff](15-tiled-and-ldtk-handoff.md). Neither
+editor is embedded or run in CI; the pack's advisory `engine` hints and the data-only Godot output
+are the contract, and the adapter's determinism stays asserted by the existing tests.
+
 ---
 
 ## Phase M8 — Keep the register fresh

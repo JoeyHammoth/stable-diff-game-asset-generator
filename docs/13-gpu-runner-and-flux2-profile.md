@@ -108,8 +108,8 @@ Record `doctor`'s output instead of repeating a vendor number.
 smoke, but with the base card's reference settings (50 steps, guidance 4.0) instead of the
 distilled path, and its placeholder trigger token is adirik's `PXART4`. The
 [candidate review](14-flux2-pixel-lora-candidates.md) explains which adapter fits which
-profile. svntax's spritesheet adapter needs a sprite-sheet recipe this repository does not
-have yet, so neither smoke evaluates it.
+profile. svntax's spritesheet adapter has its own profile, described next, so neither terrain
+smoke evaluates it.
 
 ```bash
 export SDGA_COMFY_URL=http://127.0.0.1:8188
@@ -122,14 +122,34 @@ Or dispatch **live-comfyui** with `profile: flux2-klein-base-4b`; the artifact i
 `live-smoke-flux2-klein-base-4b`. It needs the same ~13 GB as the distilled profile and is
 materially slower, because the base model is not step-distilled.
 
+## Run the svntax spritesheet profile
+
+`profiles/flux2-klein-base-4b-sprites/` renders one asset: a 32 px cell, 4x4, 16-frame sheet at
+**512x512**, the adapter's training resolution, so `render_size` applies the card's documented 4x
+downscale instead of the 8x a 1024 profile would. It is a third profile rather than a second asset
+in the base profile because generation size is a profile-wide setting, and because a sheet graded
+by the terrain recipe would fail gates meant for a seamless tile.
+
+```bash
+export SDGA_COMFY_URL=http://127.0.0.1:8188
+export SDGA_CKPT=flux2-klein-base-4b.safetensors
+export SDGA_LORA=your_spritesheet_lora.safetensors
+python tools/live_smoke.py --profile flux2-klein-base-4b-sprites \
+  --workdir /tmp/sdga-flux2-sprites-smoke --force --json
+```
+
+Or dispatch **live-comfyui** with `profile: flux2-klein-base-4b-sprites`; the artifact is
+`live-smoke-flux2-klein-base-4b-sprites`.
+
 ## What the evidence must contain
 
 A run is evidence only when the artifact contains:
 
-- `report.json` with the selected profile (`flux2-klein-4b` or `flux2-klein-base-4b`) and the
+- `report.json` with the selected profile (one of the three `flux2-klein-*` profiles) and the
   ordered steps;
 - `project/sdga.toml` showing the actual checkpoint and adapter filenames used;
-- `project/runs/.../run.json`, including the `postprocess_meta.grid_recover` entry;
+- `project/runs/.../run.json`, including the `postprocess_meta.grid_recover` entry on the terrain
+  profiles and the frame count and layout on the spritesheet profile;
 - the published pack, `LICENSES.md`, and `pack.json`;
 - the generated Godot adapter output.
 

@@ -24,6 +24,7 @@ MkDocs Material.
 | [12-grid-recovery.md](12-grid-recovery.md) | How does `grid_recover` infer a non-integer grid, and what does it record? | implemented |
 | [13-gpu-runner-and-flux2-profile.md](13-gpu-runner-and-flux2-profile.md) | How is the live GPU smoke run, and what are the FLUX.2 klein 4B profiles? | setup guide; live evidence pending |
 | [14-flux2-pixel-lora-candidates.md](14-flux2-pixel-lora-candidates.md) | Which FLUX.2 pixel LoRA is structurally compatible, and why is none registered yet? | decision record; no adapter approved |
+| [15-tiled-and-ldtk-handoff.md](15-tiled-and-ldtk-handoff.md) | How do I assemble a pack in Tiled or LDtk, build parallax layers, and hand textures to a PBR matcher? | walkthrough; editor steps not run in CI |
 | [licensing.md](licensing.md) | How do code, model, data, and output rights interact? | current |
 | [stable-diffusion-pixel-art-pipeline.md](stable-diffusion-pixel-art-pipeline.md) | The original end-to-end guide: models, nodes, prompt craft, music layers, Godot setup | reference |
 | [research/open-source-2d-game-asset-pipeline-dec-2026.md](research/open-source-2d-game-asset-pipeline-dec-2026.md) | The full December 2026 research input retained verbatim | reference |

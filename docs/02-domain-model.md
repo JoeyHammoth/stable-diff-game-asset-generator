@@ -100,7 +100,7 @@ Types are shown as their resolved form. Optional fields are marked `?`.
 | Field | Type | Notes |
 |---|---|---|
 | `name` | str | Human label, e.g. `mygame` |
-| `trigger_token` | str | The LoRA token, e.g. `ProjectMyGameStyle` |
+| `trigger_token` | str | The LoRA token, e.g. `ProjectMyGameStyle`; empty when the adapter publishes none |
 | `grid` | int | Target pixel grid edge, e.g. `32` |
 | `generation_size` | [int, int] | Render size before downscale, e.g. `[512, 512]` |
 | `palette` | PaletteRef | Path + color count + hash |
