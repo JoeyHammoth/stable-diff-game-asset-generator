@@ -23,8 +23,9 @@ Run it by hand:
     SDGA_LORA=my_style.safetensors \
     python tools/live_smoke.py --workdir /tmp/sdga-live-smoke
 
-`--profile flux2-klein-4b` swaps the baseline project for the checked-in FLUX.2 profile. It
-still needs `SDGA_CKPT` and `SDGA_LORA`; the profile only supplies placeholder filenames.
+`--profile flux2-klein-4b` and `--profile flux2-klein-base-4b` swap the baseline project for
+a checked-in FLUX.2 profile. Both still need `SDGA_CKPT` and `SDGA_LORA`; the profile only
+supplies placeholder filenames.
 
 `--dry-run` prepares the project without contacting ComfyUI.
 """
@@ -45,11 +46,17 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO_ROOT / "examples"
 PROFILES = REPO_ROOT / "profiles"
-PROFILE_NAMES = ("baseline", "flux2-klein-4b")
-BASELINE_CKPT = "sd_v1-5.safetensors"
-BASELINE_LORA = "example_style.safetensors"
-FLUX_CKPT = "flux2-klein-4b.safetensors"
-FLUX_LORA = "flux2_pixel_art.safetensors"
+PROFILE_NAMES = ("baseline", "flux2-klein-4b", "flux2-klein-base-4b")
+# The placeholder filenames each profile ships with. prepare_project substitutes the real
+# ones, so the pair is selected per profile rather than assuming a single FLUX checkpoint.
+PROFILE_MODELS = {
+    "baseline": ("sd_v1-5.safetensors", "example_style.safetensors"),
+    "flux2-klein-4b": ("flux2-klein-4b.safetensors", "flux2_pixel_art.safetensors"),
+    "flux2-klein-base-4b": (
+        "flux2-klein-base-4b.safetensors",
+        "flux2_pixel_art.safetensors",
+    ),
+}
 
 ASSETS = ("terrain/moss_stone", "terrain/moss_stone_normal")
 RECIPES = (
@@ -91,8 +98,7 @@ def prepare_project(
     project.mkdir(parents=True)
 
     source = EXAMPLES if profile == "baseline" else PROFILES / profile
-    old_checkpoint = BASELINE_CKPT if profile == "baseline" else FLUX_CKPT
-    old_lora = BASELINE_LORA if profile == "baseline" else FLUX_LORA
+    old_checkpoint, old_lora = PROFILE_MODELS[profile]
     _copy(source / "sdga.toml", project / "sdga.toml")
     _copy(source / "assets" / "world.yaml", project / "assets" / "world.yaml")
     for relative in REFERENCES:

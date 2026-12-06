@@ -65,8 +65,9 @@ reports the new profile, and the docs no longer call the profile "planned".
 [FLUX.2 klein 4B profile](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/tree/main/profiles/flux2-klein-4b)
 and the runner guide are drafted. The
 [pixel-LoRA candidate review](14-flux2-pixel-lora-candidates.md) found structural candidates but
-no adapter with a reconciled training-data licence, so no row is registered. No live artifact
-exists yet, so issue #24 stays open and the profile is a candidate under test, not a verified
+no adapter with a reconciled training-data licence, so no row is registered. A second profile
+now targets the non-distilled base 4B for the two base-trained adapters, with the same
+candidate status. No live artifact exists yet, so issue #24 stays open and the profile is a candidate under test, not a verified
 support claim.
 
 **Do not:** add a model without a recipe, or claim quality superiority without a documented test.
