@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from sdga import doctor
+from sdga import doctor, licensing
 from sdga.backends import FakeBackend
 from sdga.backends.comfyui import load_recipes
+from sdga.cli import make_backend
 from sdga.config import load_config
 from sdga.planning import build_plan
 from sdga.specs import load_specs
@@ -56,6 +57,26 @@ def test_the_licensing_example_project_enforces_its_policy():
     check = next(item for item in report.checks if item.name == "licensing")
     assert check.status == "pass"
     assert "shippable=yes" in check.detail
+
+
+def test_the_external_model_example_resolves_its_loader_and_licence():
+    config = load_config(EXAMPLES / "external-model")
+    assert config.style.checkpoint == ""
+    assert config.style.external_model is not None
+    assert config.style.external_model.node == "ExampleExternalLoader"
+    assert config.style.external_model.folder == ""
+
+    report = doctor.run(config, make_backend(config))
+    assert report.ok
+    model_check = next(check for check in report.checks if check.name == "model")
+    assert model_check.status == "pass"
+    assert "ExampleExternalLoader" in model_check.detail
+    assert next(check for check in report.checks if check.name == "licensing").status == "warn"
+
+    resolved = licensing.evaluate(config)
+    assert [item.role for item in resolved.components] == ["model"]
+    assert resolved.components[0].component.id == "example-base"
+    assert resolved.shippable is False
 
 
 def test_committed_plan_json_matches_a_fresh_plan():

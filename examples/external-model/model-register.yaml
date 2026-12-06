@@ -1,0 +1,25 @@
+schema: 1
+updated: "2026-12-07"
+scope: >-
+  A one-row teaching register for examples/external-model. It is a placeholder, not a
+  licence fact about any real model. Replace it with a row from the canonical
+  model-register.yaml, keeping that row's source and evidence intact, before configuring a
+  real loader.
+
+components:
+  - id: example-base
+    name: Example external base
+    category: image
+    license: Placeholder licence (replace before use)
+    # Deliberately prohibited so this teaching row cannot be copied as a permission.
+    model_use: prohibited
+    output_use: allowed
+    training_use: prohibited
+    revenue_cap_usd: null
+    source: https://github.com/JoeyHammoth/stable-diff-game-asset-generator/blob/main/examples/external-model/README.md
+    evidence: unverified
+    status: benchmark
+    notes: >-
+      Placeholder row for the [style.external_model] wiring example. The loader and file
+      name are illustrative, so the licence facts here are not about a real model. Replace
+      this row with the actual component from the canonical register.

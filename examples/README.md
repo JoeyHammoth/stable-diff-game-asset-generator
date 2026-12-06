@@ -48,3 +48,14 @@ sdga doctor --project examples/licensing
 
 See [its README](licensing/README.md) for the alias workflow, adapter guidance, and prototype
 mode. The canonical licence inventory remains [`../model-register.yaml`](../model-register.yaml).
+
+`examples/external-model/` is a second wiring example: the primary model is a file a custom node
+loads rather than a checkpoint, and licensing resolves it under the `model` role.
+
+```bash
+sdga doctor   --project examples/external-model
+sdga licenses --project examples/external-model
+```
+
+See [its README](external-model/README.md); the loader, filename, and register row there are
+placeholders, not a support claim.

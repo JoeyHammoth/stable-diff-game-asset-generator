@@ -9,12 +9,14 @@ from _project import TOML, make_project
 
 from sdga import doctor
 from sdga.backends import FakeBackend
-from sdga.cli import make_backend
+from sdga.backends.comfyui import load_recipes
+from sdga.canonical import hash_file
+from sdga.cli import main, make_backend
 from sdga.config import load_config
 from sdga.errors import SdgaError
 from sdga.licensing import evaluate
 from sdga.pack import publish
-from sdga.pipeline import execute_run
+from sdga.pipeline import execute_run, verify_pack
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -251,6 +253,80 @@ def test_pack_records_licence_facts_in_pack_json_and_licenses_md(tmp_path: Path)
     assert manifest["licensing"]["components"][1]["obligations"] == [
         "Ship this notice when the weights are redistributed."
     ]
+
+
+def _rehash_manifest(pack: Path) -> None:
+    lines = [
+        f"{hash_file(path).split(':', 1)[1]}  {path.relative_to(pack).as_posix()}"
+        for path in sorted(pack.rglob("*"))
+        if path.is_file() and path.name != "MANIFEST.sha256"
+    ]
+    (pack / "MANIFEST.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def test_the_licenses_command_prints_the_decision_and_obligations(tmp_path: Path, capsys):
+    root = _project(tmp_path)
+
+    assert main(["licenses", "--project", str(root)]) == 0
+    out = capsys.readouterr().out
+    assert "CreativeML OpenRAIL-M" in out
+    assert "Ship this notice when the weights are redistributed." in out
+    assert "shippable: yes" in out
+
+    assert main(["licenses", "--project", str(root), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["mode"] == "commercial"
+    assert [item["role"] for item in payload["components"]] == ["checkpoint", "lora:1"]
+    assert payload["components"][1]["obligations"] == [
+        "Ship this notice when the weights are redistributed."
+    ]
+
+    assert main(["licenses", "--project", str(root), "--prototype"]) == 0
+    assert "shippable: no" in capsys.readouterr().out
+
+
+def test_validate_compares_licenses_md_with_pack_json(tmp_path: Path):
+    # A manifest rewrite hides a byte edit, but it cannot make the prose agree with a
+    # changed licensing block: the licensing section is re-rendered from pack.json.
+    root = _project(tmp_path, base="flux-9b", mode="prototype")
+    config = load_config(root)
+    outcome = execute_run(config, make_backend(config), assets=["terrain/moss_stone"])
+    result = publish(config, outcome.run_dir, allow_unreviewed=True)
+    recipes = load_recipes(config)
+
+    ok, rows = verify_pack(config, result.path, recipes)
+    assert ok, rows
+
+    manifest = json.loads((result.path / "pack.json").read_text(encoding="utf-8"))
+    manifest["shippable"] = True
+    manifest["licensing"]["shippable"] = True
+    (result.path / "pack.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    _rehash_manifest(result.path)
+
+    ok, rows = verify_pack(config, result.path, recipes)
+    assert not ok
+    assert any(row["gate"] == "licenses" for row in rows), rows
+
+
+def test_validate_reports_a_malformed_licensing_block_instead_of_crashing(tmp_path: Path):
+    config = load_config(_project(tmp_path))
+    outcome = execute_run(config, make_backend(config), assets=["terrain/moss_stone"])
+    result = publish(config, outcome.run_dir, allow_unreviewed=True)
+    manifest = json.loads((result.path / "pack.json").read_text(encoding="utf-8"))
+    manifest["licensing"] = "not a mapping"
+    (result.path / "pack.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    _rehash_manifest(result.path)
+
+    ok, rows = verify_pack(config, result.path, load_recipes(config))
+
+    assert not ok
+    assert any(
+        row["gate"] == "licenses" and "invalid" in (row.get("detail") or "") for row in rows
+    ), rows
 
 
 def test_an_external_loader_resolves_the_model_component(tmp_path: Path):

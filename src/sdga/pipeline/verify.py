@@ -18,6 +18,7 @@ from typing import Any
 
 from PIL import Image
 
+from .. import licensing
 from ..audio import evaluate_audio, read_wav
 from ..backends.comfyui.recipe import RecipeRegistry
 from ..canonical import hash_file
@@ -30,7 +31,7 @@ from ..validate import evaluate, severity
 from .run import audio_gate_context, gate_context, gate_names, palette_for
 
 AUDIO_KINDS = frozenset({AssetKind.SFX, AssetKind.MUSIC_TRACK})
-INTEGRITY_GATES = frozenset({"manifest", "asset_file", "provenance", "artifact"})
+INTEGRITY_GATES = frozenset({"manifest", "asset_file", "provenance", "artifact", "licenses"})
 
 
 def _audio_rows(
@@ -233,6 +234,49 @@ def _asset_rows(pack_dir: Path, manifest: Mapping[str, Any]) -> list[dict[str, A
     return rows
 
 
+def _licensing_rows(pack_dir: Path, manifest: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Keep the licence facts in `pack.json` and the prose in `LICENSES.md` in step.
+
+    The manifest hash already catches an edit to either file. This catches a pack whose
+    manifest was rewritten as well, and a publisher whose JSON and prose disagree: the
+    licensing section is re-rendered from `pack.json`, so every line of it must be present
+    in the shipped file. A pack published without a policy has no block and no rows.
+    """
+    stored = manifest.get("licensing")
+    if stored is None:
+        return []
+    path = pack_dir / "LICENSES.md"
+    if not path.is_file():
+        return [
+            _integrity("pack", "licenses", "pack.json records licensing but LICENSES.md is missing")
+        ]
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return [_integrity("pack", "licenses", f"cannot read LICENSES.md: {exc}")]
+    try:
+        report = licensing.LicenseReport.from_dict(stored)
+    except SdgaError as exc:
+        return [
+            _integrity("pack", "licenses", f"pack.json licensing block is invalid: {exc.message}")
+        ]
+
+    missing = [
+        line for line in licensing.render_section(report) if line.strip() and line not in text
+    ]
+    if not missing:
+        return []
+    first = missing[0] if len(missing[0]) <= 120 else missing[0][:117] + "..."
+    return [
+        _integrity(
+            "pack",
+            "licenses",
+            f"LICENSES.md is missing {len(missing)} licensing line(s) from pack.json; "
+            f"first: {first}",
+        )
+    ]
+
+
 def _artifact_rows(config: Config, record: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Verify that a run's postprocessed artifacts are still the ones it recorded."""
     rows: list[dict[str, Any]] = []
@@ -269,7 +313,11 @@ def verify_pack(
     specs = {spec.id: spec for spec in load_specs(config)}
     palette = palette_for(config)
 
-    rows: list[dict[str, Any]] = _manifest_rows(pack_dir) + _asset_rows(pack_dir, manifest)
+    rows: list[dict[str, Any]] = (
+        _manifest_rows(pack_dir)
+        + _asset_rows(pack_dir, manifest)
+        + _licensing_rows(pack_dir, manifest)
+    )
     assets = manifest.get("assets")
     for asset in assets if isinstance(assets, list) else []:
         if not isinstance(asset, dict):

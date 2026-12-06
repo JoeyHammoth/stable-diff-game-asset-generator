@@ -12,10 +12,10 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from . import __version__, doctor
+from . import __version__, doctor, licensing
 from .adapters import adapt
 from .audio import AudioBackend, BedBackend, build_audio_backend, build_bed_backend
-from .backends import FakeBackend, GenerationBackend
+from .backends import DEFAULT_NODES, FakeBackend, GenerationBackend
 from .backends.comfyui import ComfyUIBackend, load_recipes
 from .config import Config, load_config
 from .errors import (
@@ -127,6 +127,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="publish restricted weights as a non-shippable prototype",
     )
     publish_cmd.set_defaults(func=cmd_publish)
+
+    licenses_cmd = sub.add_parser(
+        "licenses",
+        parents=[common],
+        help="print the licensing decision and any redistribution obligations",
+    )
+    licenses_cmd.add_argument(
+        "--prototype",
+        action="store_true",
+        help="evaluate as a non-shippable prototype instead of the configured mode",
+    )
+    licenses_cmd.add_argument("--json", action="store_true", help="emit the report as JSON")
+    licenses_cmd.set_defaults(func=cmd_licenses)
 
     validate_cmd = sub.add_parser(
         "validate", parents=[common], help="re-run gates over a pack or run; no backend needed"
@@ -290,9 +303,14 @@ def make_backend(config: Config) -> GenerationBackend:
             "checkpoints": (style.checkpoint,) if style.checkpoint else (),
             "loras": tuple(lora.name for lora in style.loras),
         }
-        if style.external_model is not None and style.external_model.folder:
-            models[style.external_model.folder] = (style.external_model.file,)
-        return FakeBackend(models=models)
+        nodes = DEFAULT_NODES
+        if style.external_model is not None:
+            # The loader node is part of this project's contract, so the fake reports it;
+            # otherwise doctor would fail on a node the project deliberately chose.
+            if style.external_model.folder:
+                models[style.external_model.folder] = (style.external_model.file,)
+            nodes = DEFAULT_NODES | {style.external_model.node}
+        return FakeBackend(models=models, nodes=frozenset(nodes))
     # The project root lets the adapter upload references by content address (T17).
     return ComfyUIBackend(config.backend, project_root=config.root)
 
@@ -413,6 +431,50 @@ def cmd_publish(args: argparse.Namespace) -> int:
     print(f"wrote {_display(result.path, config.root)}")
     if args.prototype:
         print("prototype pack: marked non-shippable")
+    return EXIT_OK
+
+
+def cmd_licenses(args: argparse.Namespace) -> int:
+    config = load_config(args.project)
+    report = licensing.evaluate(config, mode="prototype" if args.prototype else None)
+    if args.json:
+        print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
+        return EXIT_OK
+
+    headers = ("ROLE", "INSTALLED FILE", "COMPONENT", "LICENCE", "OUTPUT", "EVIDENCE")
+    rows = [
+        (
+            item.role,
+            item.requested,
+            f"{item.component.name} ({item.component.id})",
+            item.component.license,
+            item.component.output_use,
+            item.component.evidence,
+        )
+        for item in report.components
+    ]
+    widths = [max(len(row[index]) for row in (headers, *rows)) for index in range(len(headers))]
+    for row in (headers, *rows):
+        print("  ".join(cell.ljust(widths[index]) for index, cell in enumerate(row)).rstrip())
+
+    print()
+    print(
+        f"mode: {report.mode} | revenue: US${report.revenue_usd:,} | "
+        f"shippable: {'yes' if report.shippable else 'no'}"
+    )
+    obligations = [
+        (item, obligation)
+        for item in report.components
+        for obligation in item.component.obligations
+    ]
+    if obligations:
+        print("obligations (when the model or a derivative is redistributed):")
+        for item, obligation in obligations:
+            print(f"  - {item.component.name}: {obligation}")
+    else:
+        print("obligations: none recorded for these components")
+    for warning in report.warnings:
+        print(f"warning: {warning}")
     return EXIT_OK
 
 

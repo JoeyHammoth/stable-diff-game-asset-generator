@@ -1,0 +1,46 @@
+schema = 1
+
+# A wiring example for [style.external_model]: the primary model is a file a custom node
+# loads, not an entry in ComfyUI's checkpoints combo. The loader and filename are
+# placeholders; the README explains what to replace before pointing this at real weights.
+
+[project]
+name = "external-model-example"
+root = "."
+asset_globs = ["assets/**/*.yaml"]
+runs_dir = "runs"
+packs_dir = "packs"
+cache_dir = ".sdga/cache"
+
+[style]
+name = "external-model-example"
+trigger_token = "ExternalModelExample"
+grid = 32
+generation_size = [512, 512]
+palette = "palettes/example16.png"
+palette_colors = 16
+seed_policy = "derived"
+positive_anchors = ["ExternalModelExample", "flat colours", "clean pixel art"]
+negative_anchors = ["photorealistic", "blurry", "gradient"]
+
+[style.external_model]
+# `node` is the ComfyUI node that loads the weights itself. `folder` is omitted because
+# this loader exposes no combo, so doctor can check the node but not the file.
+node = "ExampleExternalLoader"
+file = "example_base.safetensors"
+
+[backend]
+# "fake" keeps the example runnable with no GPU, ComfyUI, or weights download.
+kind = "fake"
+
+[licensing]
+# The example vendors a one-row register so the path stays project-relative. The row is a
+# placeholder, not a licence fact about a real model; see the README.
+register = "model-register.yaml"
+# Prototype mode because the placeholder row is deliberately non-commercial.
+mode = "prototype"
+revenue_usd = 0
+
+[licensing.aliases]
+# Installed filename -> component id, exactly as a real project maps its loader's file.
+"example_base.safetensors" = "example-base"
