@@ -27,7 +27,8 @@ That is a scope decision, not a licence finding.
 
 The model card says the adapter is Apache-2.0 and the base is Apache-2.0. It advertises
 512×512 RGBA sprites and a 4-step distilled workflow, which matches the checked-in profile. It
-also says **“CC0 training data — 100% public domain”**.
+also says **“CC0 training data — 100% public domain”**. Its own training table says 500
+images while its provenance section claims 1,010, so the card also contradicts itself.
 
 That claim is contradicted by the linked dataset card:
 
@@ -55,8 +56,11 @@ title. The dataset is also third-party art, not synthetic output from an Apache-
 
 The adapter itself is therefore a plausible commercial candidate, but its model tree and usage
 example target `FLUX.2-klein-base-4B` (the training table names the distilled 4B, an inconsistency
-worth resolving), not the distilled model in the current profile. Selecting it means adding
-a second profile and accepting a different VRAM/latency posture. No live quality comparison exists.
+worth resolving), not the distilled model in the current profile. Selecting it means using
+a second profile and accepting a different VRAM/latency posture. That profile exists as
+[`profiles/flux2-klein-base-4b/`](
+https://github.com/JoeyHammoth/stable-diff-game-asset-generator/tree/main/profiles/flux2-klein-base-4b),
+but no live quality comparison exists for either profile.
 
 ### svntax
 
@@ -90,8 +94,10 @@ before `[licensing]` is enabled.
 3. A live GPU run on a ≥13 GB runner produces the profile artifact and attaches it to
    [#24](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/24).
 4. The run passes the existing gates; only then is the adapter compared with the SD 1.5 baseline.
-5. If the distilled model is rejected, evaluate the base-4B candidates in a separate profile
-   rather than silently changing this one.
+5. If the distilled model is rejected, evaluate the base-4B candidates in
+   `profiles/flux2-klein-base-4b/` rather than silently changing the distilled profile. Its
+   smoke covers a terrain tile and normal map, which fits adirik; svntax still needs a
+   sprite-sheet recipe and gates before it can be evaluated.
 
 Until then, the profile keeps its placeholder LoRA filename and its commented-out licensing
 policy.

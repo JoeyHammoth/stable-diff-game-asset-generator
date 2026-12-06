@@ -22,7 +22,7 @@ MkDocs Material.
 | [10-modernization-roadmap.md](10-modernization-roadmap.md) | What is the ordered path from SD 1.5 to a modern, verified pipeline? | current |
 | [11-licensing-enforcement.md](11-licensing-enforcement.md) | How does an opt-in policy make the register refuse a pack? | implemented |
 | [12-grid-recovery.md](12-grid-recovery.md) | How does `grid_recover` infer a non-integer grid, and what does it record? | implemented |
-| [13-gpu-runner-and-flux2-profile.md](13-gpu-runner-and-flux2-profile.md) | How is the live GPU smoke run, and what is the FLUX.2 klein 4B profile? | setup guide; live evidence pending |
+| [13-gpu-runner-and-flux2-profile.md](13-gpu-runner-and-flux2-profile.md) | How is the live GPU smoke run, and what are the FLUX.2 klein 4B profiles? | setup guide; live evidence pending |
 | [14-flux2-pixel-lora-candidates.md](14-flux2-pixel-lora-candidates.md) | Which FLUX.2 pixel LoRA is structurally compatible, and why is none registered yet? | decision record; no adapter approved |
 | [licensing.md](licensing.md) | How do code, model, data, and output rights interact? | current |
 | [stable-diffusion-pixel-art-pipeline.md](stable-diffusion-pixel-art-pipeline.md) | The original end-to-end guide: models, nodes, prompt craft, music layers, Godot setup | reference |

@@ -101,11 +101,33 @@ Do not describe the profile as an 8 GB path. The model card reviewed for the reg
 roughly 13 GB VRAM; the measured figure depends on precision, offload, and the ComfyUI build.
 Record `doctor`'s output instead of repeating a vendor number.
 
+## Run the FLUX.2 klein base 4B profile
+
+`profiles/flux2-klein-base-4b/` is the non-distilled companion, for adapters trained on
+`FLUX.2-klein-base-4B` rather than on the distilled checkpoint. It runs the same two-asset
+smoke, but with the base card's reference settings (50 steps, guidance 4.0) instead of the
+distilled path, and its placeholder trigger token is adirik's `PXART4`. The
+[candidate review](14-flux2-pixel-lora-candidates.md) explains which adapter fits which
+profile. svntax's spritesheet adapter needs a sprite-sheet recipe this repository does not
+have yet, so neither smoke evaluates it.
+
+```bash
+export SDGA_COMFY_URL=http://127.0.0.1:8188
+export SDGA_CKPT=flux2-klein-base-4b.safetensors
+export SDGA_LORA=your_base_pixel_lora.safetensors
+python tools/live_smoke.py --profile flux2-klein-base-4b --workdir /tmp/sdga-flux2-base-smoke --force --json
+```
+
+Or dispatch **live-comfyui** with `profile: flux2-klein-base-4b`; the artifact is
+`live-smoke-flux2-klein-base-4b`. It needs the same ~13 GB as the distilled profile and is
+materially slower, because the base model is not step-distilled.
+
 ## What the evidence must contain
 
 A run is evidence only when the artifact contains:
 
-- `report.json` with `"profile": "flux2-klein-4b"` and the ordered steps;
+- `report.json` with the selected profile (`flux2-klein-4b` or `flux2-klein-base-4b`) and the
+  ordered steps;
 - `project/sdga.toml` showing the actual checkpoint and adapter filenames used;
 - `project/runs/.../run.json`, including the `postprocess_meta.grid_recover` entry;
 - the published pack, `LICENSES.md`, and `pack.json`;

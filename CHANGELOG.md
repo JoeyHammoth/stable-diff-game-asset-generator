@@ -27,6 +27,8 @@ All notable changes to this project are documented here. The format follows
   review workflow that maintains one owner-assigned issue without editing licence facts.
 - A primary-source review of FLUX.2 klein 4B pixel-LoRA candidates, recording why no adapter is
   registered yet.
+- A non-distilled FLUX.2 klein base 4B live-smoke profile for adapters trained on the base
+  checkpoint, wired into `tools/live_smoke.py` and the `live-comfyui` workflow.
 - `tools/register_review.py`, with deterministic tests for stale-register issue creation, reuse,
   reassignment, dry-run output, and missing-assignee failure.
 

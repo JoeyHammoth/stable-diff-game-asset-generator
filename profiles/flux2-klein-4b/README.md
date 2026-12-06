@@ -5,6 +5,9 @@ the SD 1.5 baseline. Until a GPU run's artifact is attached to
 [issue #24](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/24), the profile
 is a candidate under test.
 
+[`profiles/flux2-klein-base-4b/`](../flux2-klein-base-4b/README.md) is the companion profile for
+adapters trained on the non-distilled base checkpoint.
+
 ## What it exercises
 
 - The same two-asset smoke as the baseline: a terrain tile and its derived normal map.

@@ -18,6 +18,7 @@ on:
         options:
           - baseline
           - flux2-klein-4b
+          - flux2-klein-base-4b
 
 concurrency:
   group: live-comfyui
