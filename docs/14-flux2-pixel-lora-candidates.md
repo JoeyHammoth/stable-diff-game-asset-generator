@@ -15,7 +15,7 @@ dataset cards below; re-read them before relying on it.
 |---|---|---|---|---|---|
 | [`Limbicnation/pixel-art-lora`](https://huggingface.co/Limbicnation/pixel-art-lora) | `FLUX.2-klein-4B` (distilled) | Apache-2.0 | `Limbicnation/pixel-art-character`, 500 images | Best structural fit: distilled 4B, 512×512 RGBA, sprite prompts, ComfyUI workflow included | **Evaluation candidate only; not registered** |
 | [`adirik/pixel-art-lora-flux.2-klein-4B`](https://huggingface.co/adirik/pixel-art-lora-flux.2-klein-4B) | `FLUX.2-klein-base-4B` (model tree and usage; training table says 4B) | Apache-2.0 | `bghira/free-to-use-pixelart`, 463 images at 64×64 upsampled to 512 | Needs a separate base-4B profile; trigger `PXART4`; style is scene/object pixel art rather than sprite-sheet output | **Fallback candidate; not registered** |
-| [`svntax-dev/pixel_spritesheet_4walk_small_lora_v1`](https://huggingface.co/svntax-dev/pixel_spritesheet_4walk_small_lora_v1) | `FLUX.2-klein-base-4B` | Apache-2.0 adapter | Spritesheets derived from a CC BY 4.0 template by George Bailey | Strong animation layout, but the card explicitly says the distilled model ruins pixel quality; current profile is distilled | **Future base-model candidate; not registered** |
+| [`svntax-dev/pixel_spritesheet_4walk_small_lora_v1`](https://huggingface.co/svntax-dev/pixel_spritesheet_4walk_small_lora_v1) | `FLUX.2-klein-base-4B` | Apache-2.0 adapter | Spritesheets derived from a CC BY 4.0 template by George Bailey | Strong animation layout, but the card explicitly says the distilled model ruins pixel quality; current profile is distilled | **Base-model candidate; 512x512 profile added, not registered** |
 
 The fal `flux-2-klein-4b-spritesheet-lora` and its mirror were not selected: they are
 spritesheet-edit adapters, not a general pixel-art style adapter for this text-to-image profile.
@@ -82,11 +82,12 @@ ship:
 - **Weights.** The repository offers 2750- and 3000-step variants; the card prefers the 3000-step
   one for humanoid characters. It publishes no recommended LoRA strength.
 
-Both checked-in FLUX.2 profiles ask for 1024×1024. `render_size` scales a sheet up from its cells
-until it fills that budget, so a 16-cell 32 px sheet renders at 1024×1024 — twice the trained size.
-A faithful svntax run therefore needs a 512×512 generation size, which is a profile setting rather
-than a per-asset one. It is not a drop-in for the current distilled profile, and it does not have a
-clean output-licence statement either.
+The two terrain profiles ask for 1024×1024, which would make `render_size` emit this sheet at twice
+its trained size. A third profile,
+[`profiles/flux2-klein-base-4b-sprites/`](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/tree/main/profiles/flux2-klein-base-4b-sprites),
+therefore renders at 512×512 with a text-to-sheet recipe and the frame gates (`frame_count`,
+`frames_aligned`, `grid_consistency`). No run exists for it yet, so the adapter is still not a
+drop-in for either terrain profile, and it does not have a clean output-licence statement.
 
 ## Register decision
 
@@ -110,9 +111,9 @@ before `[licensing]` is enabled.
 4. The run passes the existing gates; only then is the adapter compared with the SD 1.5 baseline.
 5. If the distilled model is rejected, evaluate the base-4B candidates in
    `profiles/flux2-klein-base-4b/` rather than silently changing the distilled profile. Its
-   smoke covers a terrain tile and normal map, which fits adirik. svntax needs a sprite-sheet
-   recipe with frame gates *and* a 512×512 generation size, so it is a separate profile, not a
-   second asset in the existing one.
+   smoke covers a terrain tile and normal map, which fits adirik. svntax has a separate 512×512
+   spritesheet profile with frame gates; it still needs a live run and an attribution decision
+   before it can be compared.
 
 Until then, the profile keeps its placeholder LoRA filename and its commented-out licensing
 policy.

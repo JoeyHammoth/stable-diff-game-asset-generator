@@ -31,6 +31,11 @@ All notable changes to this project are documented here. The format follows
   checkpoint, wired into `tools/live_smoke.py` and the `live-comfyui` workflow.
 - `tools/register_review.py`, with deterministic tests for stale-register issue creation, reuse,
   reassignment, dry-run output, and missing-assignee failure.
+- A 512x512 spritesheet profile for svntax's 4x4 adapter, with a text-to-sheet recipe, frame gates,
+  and per-profile asset sets in the live smoke.
+- A Tiled and LDtk handoff walkthrough covering parallax layers, pack import hints, and Material
+  Maker for PBR and lit-2D textures.
+- An OpenSSF Scorecard workflow, with every third-party action pinned to a commit SHA.
 
 ### Changed
 
@@ -41,6 +46,9 @@ All notable changes to this project are documented here. The format follows
 - CI now checks the licence register and keeps the generated docs in sync.
 - `doctor` reports licensing as skipped when no policy is configured, rather than claiming a
   licence check happened.
+- Workflows pin actions by commit SHA, and `SECURITY.md` records why and how to review an update.
+- An empty `style.trigger_token` is accepted, for adapters that are driven by a descriptive
+  prompt rather than a trained token.
 
 ## [0.1.0] - 2026-11-16
 

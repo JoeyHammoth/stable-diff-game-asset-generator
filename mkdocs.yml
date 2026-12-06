@@ -58,6 +58,7 @@ nav:
       - True grid recovery: 12-grid-recovery.md
       - GPU runner and FLUX.2 profile: 13-gpu-runner-and-flux2-profile.md
       - FLUX.2 pixel-LoRA candidates: 14-flux2-pixel-lora-candidates.md
+      - Tiled and LDtk handoff: 15-tiled-and-ldtk-handoff.md
   - Project:
       - Documentation map: documentation-map.md
       - Licensing: licensing.md

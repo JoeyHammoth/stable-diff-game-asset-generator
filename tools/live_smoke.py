@@ -5,10 +5,11 @@ The GPU-free CI job proves the *contract*. This script proves the other half: a 
 server, real weights, real node names, and a published pack that validates after the
 backend is no longer needed.
 
-It deliberately uses a two-asset project (a terrain tile and its derived normal map),
-because those recipes need only the checkpoint and the style LoRA. That keeps the job
-runnable on a small GPU while still exercising generation, postprocess, gates, publish,
-manifest verification, and the Godot adapter.
+Each profile runs the assets its installed adapter can actually produce: the terrain profiles
+run a terrain tile and its derived normal map, and the spritesheet profile runs one 4x4 sheet.
+Every recipe needs only the checkpoint and the style LoRA, which keeps the job runnable on a
+small GPU while still exercising generation, postprocess, gates, publish, manifest
+verification, and the Godot adapter.
 
 Required environment:
 
@@ -23,9 +24,10 @@ Run it by hand:
     SDGA_LORA=my_style.safetensors \
     python tools/live_smoke.py --workdir /tmp/sdga-live-smoke
 
-`--profile flux2-klein-4b` and `--profile flux2-klein-base-4b` swap the baseline project for
-a checked-in FLUX.2 profile. Both still need `SDGA_CKPT` and `SDGA_LORA`; the profile only
-supplies placeholder filenames.
+`--profile flux2-klein-4b`, `--profile flux2-klein-base-4b`, and
+`--profile flux2-klein-base-4b-sprites` swap the baseline project for a checked-in FLUX.2
+profile. All of them still need `SDGA_CKPT` and `SDGA_LORA`; the profile only supplies
+placeholder filenames.
 
 `--dry-run` prepares the project without contacting ComfyUI.
 """
@@ -46,7 +48,12 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO_ROOT / "examples"
 PROFILES = REPO_ROOT / "profiles"
-PROFILE_NAMES = ("baseline", "flux2-klein-4b", "flux2-klein-base-4b")
+PROFILE_NAMES = (
+    "baseline",
+    "flux2-klein-4b",
+    "flux2-klein-base-4b",
+    "flux2-klein-base-4b-sprites",
+)
 # The placeholder filenames each profile ships with. prepare_project substitutes the real
 # ones, so the pair is selected per profile rather than assuming a single FLUX checkpoint.
 PROFILE_MODELS = {
@@ -56,15 +63,35 @@ PROFILE_MODELS = {
         "flux2-klein-base-4b.safetensors",
         "flux2_pixel_art.safetensors",
     ),
+    "flux2-klein-base-4b-sprites": (
+        "flux2-klein-base-4b.safetensors",
+        "pixel_spritesheet.safetensors",
+    ),
 }
 
-ASSETS = ("terrain/moss_stone", "terrain/moss_stone_normal")
-RECIPES = (
+TERRAIN_ASSETS = ("terrain/moss_stone", "terrain/moss_stone_normal")
+SHEET_ASSETS = ("char/hero_sheet",)
+TERRAIN_RECIPES = (
     "terrain_tile.yaml",
     "terrain_tile.graph.json",
     "normal_map.yaml",
     "normal_map.graph.json",
 )
+SHEET_RECIPES = ("sprite_sheet.yaml", "sprite_sheet.graph.json")
+# A smoke runs what its adapter can actually produce: a terrain LoRA has no reason to render a
+# 4x4 spritesheet, and a spritesheet LoRA cannot make a seamless tile.
+PROFILE_ASSETS = {
+    "baseline": TERRAIN_ASSETS,
+    "flux2-klein-4b": TERRAIN_ASSETS,
+    "flux2-klein-base-4b": TERRAIN_ASSETS,
+    "flux2-klein-base-4b-sprites": SHEET_ASSETS,
+}
+PROFILE_RECIPES = {
+    "baseline": TERRAIN_RECIPES,
+    "flux2-klein-4b": TERRAIN_RECIPES,
+    "flux2-klein-base-4b": TERRAIN_RECIPES,
+    "flux2-klein-base-4b-sprites": SHEET_RECIPES,
+}
 REFERENCES = ("concepts/cleaned/dungeon_floor.png", "palettes/example16.png")
 
 
@@ -103,7 +130,7 @@ def prepare_project(
     _copy(source / "assets" / "world.yaml", project / "assets" / "world.yaml")
     for relative in REFERENCES:
         _copy(EXAMPLES / relative, project / relative)
-    for name in RECIPES:
+    for name in PROFILE_RECIPES[profile]:
         _copy(source / "recipes" / name, project / "recipes" / name)
     if profile != "baseline":
         # Keep the commented policy usable when a project enables it. The root register is
@@ -166,13 +193,14 @@ def _newest_pack(project: Path) -> Path:
 def run_smoke(project: Path, *, workdir: Path, profile: str = "baseline") -> dict[str, Any]:
     """Run the real path and return the report written next to the workdir."""
     sdga = [sys.executable, "-m", "sdga"]
+    assets = PROFILE_ASSETS[profile]
     report: dict[str, Any] = {
         "schema": 1,
         "ok": False,
         "profile": profile,
         "project": str(project),
         "workdir": str(workdir),
-        "assets": list(ASSETS),
+        "assets": list(assets),
         "steps": [],
     }
 
@@ -180,19 +208,8 @@ def run_smoke(project: Path, *, workdir: Path, profile: str = "baseline") -> dic
     report["doctor"] = json.loads(doctor)
     report["steps"].append({"step": "doctor", "ok": True})
 
-    _run(
-        [
-            *sdga,
-            "run",
-            "--project",
-            str(project),
-            "--asset",
-            ASSETS[0],
-            "--asset",
-            ASSETS[1],
-        ],
-        cwd=REPO_ROOT,
-    )
+    asset_args = [part for asset in assets for part in ("--asset", asset)]
+    _run([*sdga, "run", "--project", str(project), *asset_args], cwd=REPO_ROOT)
     report["steps"].append({"step": "run", "ok": True})
 
     _run([*sdga, "publish", "--project", str(project), "--allow-unreviewed"], cwd=REPO_ROOT)

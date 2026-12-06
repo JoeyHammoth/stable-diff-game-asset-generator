@@ -211,14 +211,18 @@ def _str(
     *,
     default: str | None = None,
     required: bool = False,
+    allow_empty: bool = False,
 ) -> str:
     if key not in table:
         if required:
             raise ConfigError(f"missing required key {key!r}", location=where)
         return default or ""
     value = table[key]
-    if not isinstance(value, str) or not value.strip():
-        raise ConfigError(f"{key} must be a non-empty string", location=where)
+    if not isinstance(value, str) or (not allow_empty and not value.strip()):
+        raise ConfigError(
+            f"{key} must be a string" if allow_empty else f"{key} must be a non-empty string",
+            location=where,
+        )
     return value.strip()
 
 
@@ -459,7 +463,9 @@ def load_config(project: str | Path) -> Config:
 
     style = StyleContract(
         name=_str(style_table, "name", style_where, default=name),
-        trigger_token=_str(style_table, "trigger_token", style_where, default=""),
+        # Empty is meaningful: an adapter trained on natural-language prompts has no trigger
+        # token, and inventing one would put a fake contract in the style hash.
+        trigger_token=_str(style_table, "trigger_token", style_where, default="", allow_empty=True),
         grid=_int(style_table, "grid", style_where, default=32, minimum=1),
         generation_size=(int(generation_size[0]), int(generation_size[1])),
         palette=PaletteRef(
