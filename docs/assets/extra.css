@@ -1,0 +1,53 @@
+:root {
+  --sdga-orange: #e76f51;
+  --sdga-warm: #f2a65a;
+  --sdga-blue: #8ecae6;
+}
+
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: #101418;
+  --md-primary-fg-color--light: #232a31;
+  --md-primary-fg-color--dark: #050708;
+}
+
+[data-md-color-accent="deep orange"] {
+  --md-accent-fg-color: var(--sdga-orange);
+}
+
+.sdga-hero {
+  padding: 3.2rem 0 2.2rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  margin-bottom: 1.6rem;
+}
+
+.sdga-hero h1 {
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  margin-bottom: 0.8rem;
+}
+
+.sdga-hero p {
+  max-width: 52rem;
+  font-size: 1.08rem;
+}
+
+.md-typeset .grid.cards > ul > li {
+  border-radius: 0.55rem;
+}
+
+.md-typeset .md-button {
+  border-radius: 0.35rem;
+}
+
+.md-typeset code {
+  border-radius: 0.22rem;
+}
+
+.md-typeset table:not([class]) {
+  font-size: 0.78rem;
+}
+
+.md-footer-meta {
+  background-color: #101418;
+}

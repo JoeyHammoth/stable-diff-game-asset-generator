@@ -1,0 +1,104 @@
+site_name: stable-diff-game-asset-generator
+site_description: A provenance-first, backend-agnostic 2D game asset pipeline for ComfyUI.
+site_url: https://joeyhammoth.github.io/stable-diff-game-asset-generator/
+repo_url: https://github.com/JoeyHammoth/stable-diff-game-asset-generator
+repo_name: JoeyHammoth/stable-diff-game-asset-generator
+edit_uri: edit/main/docs/
+docs_dir: docs
+use_directory_urls: true
+
+theme:
+  name: material
+  language: en
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: deep orange
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: deep orange
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Concepts:
+      - Architecture: 01-architecture.md
+      - Domain model: 02-domain-model.md
+      - Contracts and schemas: 03-contracts-and-schemas.md
+      - Pipeline stages: 04-pipeline-stages.md
+      - Gap analysis: 05-gap-analysis.md
+  - Build and operate:
+      - Implementation plan: 06-implementation-plan.md
+      - Testing and operations: 07-testing-and-operations.md
+  - Modernization:
+      - 2026 landscape: 08-pipeline-landscape-2026.md
+      - Model and tool register: 09-model-register.md
+      - Roadmap: 10-modernization-roadmap.md
+  - Project:
+      - Documentation map: documentation-map.md
+      - Licensing: licensing.md
+      - Contributing: contributing.md
+      - Security: security.md
+      - Code of conduct: code-of-conduct.md
+  - Reference:
+      - Original pipeline guide: stable-diffusion-pixel-art-pipeline.md
+      - 2026 research input: research/open-source-2d-game-asset-pipeline-dec-2026.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets:
+      base_path:
+        - .
+      check_paths: true
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+plugins:
+  - search
+
+extra_css:
+  - assets/extra.css
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/JoeyHammoth/stable-diff-game-asset-generator
+      name: GitHub repository
+
+copyright: Copyright &copy; 2026 James Nikolas Putradi. Code under MIT; model and asset terms are separate.

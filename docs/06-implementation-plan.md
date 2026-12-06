@@ -248,10 +248,14 @@ A final limits pass removed the code-resolvable constraints:
   `AtlasTexture` per frame, and the self-check loads the generated UI texture into its
   `NinePatchRect`. There is no placeholder texture left in the sample.
 
-Two limits remain external, not code-resolvable: training a style LoRA needs a licensed,
-reviewed dataset and a GPU training track, and a live ComfyUI smoke test needs a self-hosted GPU
-runner plus repository secrets. Both are documented as opt-in operational work, not hidden
-capabilities.
+The two GPU-dependent limits still need resources, but their operational tracks are now in the
+repo. `tools/lora/` validates a licensed dataset, prepares kohya's input, trains rank-8/alpha-4
+checkpoints at epochs 5 and 10, and evaluates each through the live test;
+`.github/workflows/lora-training.yml` is manually dispatched on a `[self-hosted, gpu, lora]`
+runner. `.github/workflows/live.yml` now runs `tools/live_smoke.py` — a real
+doctor/run/publish/validate/adapt pass — instead of only the single pytest tile. The remaining
+requirements are the licensed images, GPU runner, ComfyUI/models, and repository secrets and
+variables; no code path is blocked on them.
 
 ---
 
