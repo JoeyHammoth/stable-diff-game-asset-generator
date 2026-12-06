@@ -1,0 +1,377 @@
+schema: 1
+updated: "2026-12-06"
+scope: >-
+  Components that may appear in a 2D game asset pipeline. This register records the
+  licence facts needed to choose a stack; it is not legal advice. Verify the exact
+  checkpoint and LoRA cards again before shipping.
+
+components:
+  - id: sd-1-5
+    name: Stable Diffusion 1.5
+    category: image
+    license: CreativeML OpenRAIL-M
+    model_use: allowed
+    output_use: allowed
+    training_use: restricted
+    revenue_cap_usd: null
+    source: https://huggingface.co/runwayml/stable-diffusion-v1-5
+    evidence: primary
+    status: legacy
+    notes: >-
+      The current verified recipe baseline. Commercial use is permitted subject to
+      the OpenRAIL-M use restrictions; record the restrictions in the pack.
+
+  - id: sdxl-1-0
+    name: Stable Diffusion XL 1.0
+    category: image
+    license: CreativeML OpenRAIL-M
+    model_use: allowed
+    output_use: allowed
+    training_use: restricted
+    revenue_cap_usd: null
+    source: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0
+    evidence: primary
+    status: legacy
+    notes: >-
+      Still a legitimate low-VRAM fallback. It is the previous generation, not the
+      current default.
+
+  - id: flux-2-klein-4b
+    name: FLUX.2 [klein] 4B
+    category: image
+    license: Apache-2.0
+    model_use: allowed
+    output_use: allowed
+    training_use: allowed
+    revenue_cap_usd: null
+    source: https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
+    evidence: primary
+    status: recommended
+    notes: >-
+      The safest fully permissive current FLUX option. The 4B Base variant is the
+      fine-tuning target; run distilled checkpoints for iteration. VRAM reports vary
+      with precision and offload, so measure on the target card.
+
+  - id: flux-2-klein-9b
+    name: FLUX.2 [klein] 9B
+    category: image
+    license: FLUX Non-Commercial License
+    model_use: prohibited
+    output_use: prohibited
+    training_use: prohibited
+    revenue_cap_usd: null
+    source: https://huggingface.co/black-forest-labs/FLUX.2-klein-9B
+    evidence: primary
+    status: benchmark
+    notes: >-
+      Prototype and benchmark only. A permissive LoRA does not change a
+      non-commercial base licence.
+
+  - id: flux-3-image-klein
+    name: FLUX 3 Image Klein
+    category: image
+    license: FLUX Kommunity License
+    model_use: capped
+    output_use: capped
+    training_use: restricted
+    revenue_cap_usd: 5000000
+    source: https://bfl.ai/blog/flux-3-image-klein
+    evidence: secondary
+    status: conditional
+    notes: >-
+      Open weights, 5.6B parameters, released 15 October 2026. The primary source
+      confirms the FLUX Kommunity License; the US$5M revenue cap is reported by the
+      research input and must be re-read in the licence text before use. Gated
+      download. Train on Klein Base, not the distilled checkpoint.
+
+  - id: krea-2
+    name: Krea 2 Raw and Turbo
+    category: image
+    license: Krea 2 Community License
+    model_use: capped
+    output_use: capped
+    training_use: restricted
+    revenue_cap_usd: 1000000
+    source: https://www.krea.ai/krea-2-licensing
+    evidence: primary
+    status: conditional
+    notes: >-
+      Commercial use is permitted only below US$1M trailing annual revenue, and
+      deployers must implement content filtering or an equivalent review process.
+      Train LoRAs on Raw and run them on Turbo.
+
+  - id: qwen-image-edit-2511
+    name: Qwen-Image-Edit-2511
+    category: image
+    license: Apache-2.0
+    model_use: allowed
+    output_use: allowed
+    training_use: allowed
+    revenue_cap_usd: null
+    source: https://huggingface.co/Qwen/Qwen-Image-Edit-2511
+    evidence: secondary
+    status: recommended
+    notes: >-
+      Pose-transfer and reference-edit route. Earlier Qwen-Image-Edit releases are
+      Apache-2.0; confirm the exact checkpoint card because newer Qwen releases have
+      changed licence.
+
+  - id: qwen-image-2-1
+    name: Qwen-Image 2.1
+    category: image
+    license: Qwen Research License
+    model_use: research_only
+    output_use: prohibited
+    training_use: prohibited
+    revenue_cap_usd: null
+    source: https://huggingface.co/Qwen
+    evidence: secondary
+    status: avoid
+    notes: >-
+      Research and evaluation only unless separately licensed. Do not make it the
+      default for a shipped game.
+
+  - id: z-image-turbo
+    name: Z-Image Turbo
+    category: image
+    license: Apache-2.0 (reported)
+    model_use: allowed
+    output_use: allowed
+    training_use: allowed
+    revenue_cap_usd: null
+    source: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
+    evidence: secondary
+    status: conditional
+    notes: >-
+      Reported Apache-2.0 and fast at eight steps. Confirm the licence on the exact
+      checkpoint and on each LoRA.
+
+  - id: rd-flow-64
+    name: RD Flow 64
+    category: image
+    license: RD Flow 64 Model License 1.0
+    model_use: prohibited
+    output_use: allowed
+    training_use: prohibited
+    revenue_cap_usd: null
+    source: https://huggingface.co/Retro-Diffusion/rd-flow-64/blob/main/LICENSE.md
+    evidence: primary
+    status: conditional
+    notes: >-
+      271M parameters, native 64x64, real palette and alpha. The weights are
+      non-commercial, but generated images may be used commercially. Outputs may not
+      be used to train or improve any AI model. Code is separate from the weights;
+      check the repository licence for the code.
+
+  - id: wan-2-2
+    name: Wan 2.2
+    category: video
+    license: Apache-2.0
+    model_use: allowed
+    output_use: allowed
+    training_use: allowed
+    revenue_cap_usd: null
+    source: https://github.com/Wan-Video/Wan2.2
+    evidence: secondary
+    status: recommended
+    notes: >-
+      Image-to-video motion route for walk, idle, and run cycles. Expect to pick a
+      loop, stabilise the feet, and re-draw at the pixel grid; raw frames are not a
+      finished sprite sheet.
+
+  - id: ltx-2-5
+    name: LTX-2.5
+    category: video
+    license: LTX-2.x Community License
+    model_use: capped
+    output_use: capped
+    training_use: restricted
+    revenue_cap_usd: 10000000
+    source: https://github.com/Lightricks/LTX-Video
+    evidence: secondary
+    status: conditional
+    notes: >-
+      Large video model with native audio. The revenue cap and VRAM requirements are
+      reported by the research input, not measured here.
+
+  - id: stable-audio-3
+    name: Stable Audio 3.0 Small, Small-SFX, Medium
+    category: audio
+    license: Stability AI Community License
+    model_use: capped
+    output_use: capped
+    training_use: restricted
+    revenue_cap_usd: 1000000
+    source: https://stability.ai/news-updates/meet-stable-audio-3-the-model-family-built-for-artistic-experimentation-with-open-weight-models
+    evidence: primary
+    status: recommended
+    notes: >-
+      Primary source gives 433M parameters for the Small models, 1.4B for Medium,
+      and 120 s / 380 s maximum generation. Free commercial use below US$1M annual
+      revenue; above that an Enterprise licence is required. Small-SFX is the
+      on-device sound-effect candidate.
+
+  - id: ace-step-1-5
+    name: ACE-Step 1.5
+    category: audio
+    license: MIT
+    model_use: allowed
+    output_use: allowed
+    training_use: allowed
+    revenue_cap_usd: null
+    source: https://github.com/ace-step/ACE-Step-1.5
+    evidence: primary
+    status: recommended
+    notes: >-
+      Full-song generation with vocals, covers, repaint, and reference audio. Prefer
+      it over MusicGen when the soundtrack ships commercially.
+
+  - id: musicgen
+    name: MusicGen
+    category: audio
+    license: CC-BY-NC-4.0 (weights)
+    model_use: prohibited
+    output_use: prohibited
+    training_use: prohibited
+    revenue_cap_usd: null
+    source: https://github.com/facebookresearch/audiocraft
+    evidence: primary
+    status: benchmark
+    notes: >-
+      The repository's MusicGen bed path is useful for prototyping, but the released
+      weights are non-commercial. Do not ship a bed generated by this backend.
+
+  - id: kokoro-82m
+    name: Kokoro 82M
+    category: audio
+    license: Apache-2.0
+    model_use: allowed
+    output_use: allowed
+    training_use: allowed
+    revenue_cap_usd: null
+    source: https://huggingface.co/hexgrad/Kokoro-82M
+    evidence: secondary
+    status: recommended
+    notes: >-
+      Lightweight TTS candidate. Review voice-cloning consent and disclosure terms
+      before shipping character dialogue.
+
+  - id: proper-pixel-art
+    name: proper-pixel-art
+    category: tool
+    license: MIT
+    model_use: allowed
+    output_use: allowed
+    training_use: not_applicable
+    revenue_cap_usd: null
+    source: https://github.com/KennethJAllen/proper-pixel-art
+    evidence: primary
+    status: recommended
+    notes: >-
+      Grid and palette recovery for noisy AI pixel art. The current sdga chain uses
+      deterministic box downscaling and palette snapping; true grid recovery is a
+      tracked modernization item, not an implemented op.
+
+  - id: unfake
+    name: unfake
+    category: tool
+    license: MIT
+    model_use: allowed
+    output_use: allowed
+    training_use: not_applicable
+    revenue_cap_usd: null
+    source: https://pypi.org/project/unfake/
+    evidence: secondary
+    status: recommended
+    notes: >-
+      Scale detection, quantisation, and dominant-colour downscaling with optional
+      fractional-grid support.
+
+  - id: pixeloe
+    name: PixelOE
+    category: tool
+    license: Apache-2.0
+    model_use: allowed
+    output_use: allowed
+    training_use: not_applicable
+    revenue_cap_usd: null
+    source: https://github.com/KohakuBlueleaf/PixelOE
+    evidence: secondary
+    status: conditional
+    notes: >-
+      Classical, deterministic pixelisation. Best for photographs and 3D renders;
+      not a replacement for palette locking.
+
+  - id: birefnet
+    name: BiRefNet
+    category: tool
+    license: MIT
+    model_use: allowed
+    output_use: allowed
+    training_use: restricted
+    revenue_cap_usd: null
+    source: https://github.com/ZhengPeng7/BiRefNet
+    evidence: secondary
+    status: recommended
+    notes: >-
+      Preferred open background-removal family. Check the exact weights and any
+      training-data terms on the model card.
+
+  - id: bria-rmbg-2-0
+    name: BRIA RMBG-2.0
+    category: tool
+    license: BRIA RMBG-2.0 non-commercial
+    model_use: prohibited
+    output_use: prohibited
+    training_use: prohibited
+    revenue_cap_usd: null
+    source: https://huggingface.co/briaai/RMBG-2.0
+    evidence: secondary
+    status: avoid
+    notes: >-
+      Do not use the default rembg model for a commercial release without a BRIA
+      licence. Select an MIT model explicitly.
+
+  - id: pixelorama
+    name: Pixelorama
+    category: tool
+    license: MIT
+    model_use: allowed
+    output_use: allowed
+    training_use: not_applicable
+    revenue_cap_usd: null
+    source: https://github.com/Orama-Interactive/Pixelorama
+    evidence: secondary
+    status: recommended
+    notes: >-
+      Final palette locking, onion-skinning, tilemap work, and sheet export.
+
+  - id: aseprite
+    name: Aseprite
+    category: tool
+    license: Source-available, paid
+    model_use: source_available
+    output_use: allowed
+    training_use: not_applicable
+    revenue_cap_usd: null
+    source: https://www.aseprite.org/license
+    evidence: primary
+    status: conditional
+    notes: >-
+      Industry standard, but not OSI open source. The source is available under a
+      paid licence; LibreSprite, Pixelorama, and PixiEditor are the FOSS options.
+
+  - id: comfyui
+    name: ComfyUI
+    category: tool
+    license: GPL-3.0
+    model_use: allowed
+    output_use: allowed
+    training_use: not_applicable
+    revenue_cap_usd: null
+    source: https://github.com/comfyanonymous/ComfyUI
+    evidence: secondary
+    status: recommended
+    notes: >-
+      Runs out of process behind the HTTP/WebSocket seam. sdga does not import or
+      redistribute ComfyUI.

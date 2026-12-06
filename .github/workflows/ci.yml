@@ -2,19 +2,31 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
     # No GPU, no ComfyUI, no torch. That is what makes "sdga never imports ComfyUI" a
     # checked property rather than a claim: an accidental import fails here.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
       - name: Install
         run: |
@@ -29,6 +41,9 @@ jobs:
 
       - name: Typecheck
         run: mypy
+
+      - name: Model and licence register is valid and current
+        run: python tools/model_register.py check --docs docs/09-model-register.md
 
       - name: Tests
         run: pytest -m "not slow and not gpu"

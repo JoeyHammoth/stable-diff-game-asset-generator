@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from tools import live_smoke
+
+
+def test_prepare_project_uses_the_real_example_assets(tmp_path: Path):
+    project = live_smoke.prepare_project(
+        tmp_path / "work",
+        url="http://gpu.example:8188",
+        checkpoint="sd_v1-5.safetensors",
+        lora="my_style.safetensors",
+    )
+
+    config = (project / "sdga.toml").read_text(encoding="utf-8")
+    assert 'kind = "comfyui"' in config
+    assert 'url = "http://gpu.example:8188"' in config
+    assert 'checkpoint = "sd_v1-5.safetensors"' in config
+    assert 'name = "my_style.safetensors"' in config
+    assert (project / "assets" / "world.yaml").is_file()
+    assert not (project / "assets" / "char_ui.yaml").exists()
+    assert (project / "palettes" / "example16.png").is_file()
+    assert (project / "concepts" / "cleaned" / "dungeon_floor.png").is_file()
+    assert {path.name for path in (project / "recipes").iterdir()} == {
+        "terrain_tile.yaml",
+        "terrain_tile.graph.json",
+        "normal_map.yaml",
+        "normal_map.graph.json",
+    }
+
+
+def test_prepare_project_refuses_to_overwrite_by_default(tmp_path: Path):
+    workdir = tmp_path / "work"
+    live_smoke.prepare_project(
+        workdir,
+        url="http://gpu.example:8188",
+        checkpoint="sd_v1-5.safetensors",
+        lora="my_style.safetensors",
+    )
+
+    try:
+        live_smoke.prepare_project(
+            workdir,
+            url="http://gpu.example:8188",
+            checkpoint="sd_v1-5.safetensors",
+            lora="my_style.safetensors",
+        )
+    except live_smoke.SmokeError as exc:
+        assert "already exists" in str(exc)
+    else:
+        raise AssertionError("prepare_project overwrote an existing project")

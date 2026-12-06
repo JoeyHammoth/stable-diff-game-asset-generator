@@ -1,0 +1,76 @@
+name: Bug report
+description: Report a reproducible defect in the generator, schema, gates, or docs.
+title: "bug: "
+labels: ["bug", "needs:triage"]
+assignees: ["JoeyHammoth"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security vulnerabilities here. Use the private process in SECURITY.md.
+        A GPU-free reproduction is strongly preferred; remove prompts or assets you cannot share.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The observed behaviour, including the exact command and exit code.
+      placeholder: |
+        Command: sdga ...
+        Expected: ...
+        Actual: ...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: The smallest project/spec/fixture that reproduces it. Do not paste secrets or model weights.
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI / configuration
+        - Planning / specs / recipes
+        - ComfyUI backend
+        - Postprocess / gates
+        - Pack / validate / retention
+        - Audio
+        - Godot adapter
+        - Documentation / site
+        - CI / tooling
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "0.1.0 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Python, OS, and backend profile. For a GPU bug include ComfyUI/torch and VRAM.
+      placeholder: "Python 3.12, Windows 11, RTX 4060 8 GB, ComfyUI 0.23.0"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Traceback, run.json excerpt, gate value, or screenshot. Redact paths you do not want public.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues.
+          required: true
+        - label: I can reproduce this on the latest `main`.
+          required: true
+        - label: I removed secrets, private prompts, and model weights from this report.
+          required: true

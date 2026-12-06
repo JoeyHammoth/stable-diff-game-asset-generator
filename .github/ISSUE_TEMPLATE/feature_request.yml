@@ -1,0 +1,71 @@
+name: Feature request
+description: Propose a capability that ends up in a pack or makes the pipeline more reliable.
+title: "feat: "
+labels: ["enhancement", "needs:triage"]
+assignees: ["JoeyHammoth"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The project is deliberately narrow: if a feature does not end up in `pack.json`, it may be
+        out of scope. Read the non-goals and the modernization roadmap first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can a user not do today? Who is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: The end-to-end behaviour, not a layer-by-layer implementation plan.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable conditions. Name the gate, test, or observable output that proves it.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - New asset kind
+        - New postprocess op or gate
+        - New backend
+        - Pipeline / cache / provenance
+        - Audio
+        - Engine adapter
+        - Docs / developer experience
+        - CI / release
+    validations:
+      required: true
+  - type: textarea
+    id: licensing
+    attributes:
+      label: Licensing and hardware
+      description: Which models/tools would this need, under what licence, and on what hardware? Write "none" if not applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: What simpler option or external tool already covers this?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and the roadmap.
+          required: true
+        - label: I am not asking the repository to bundle model weights or training data.
+          required: true

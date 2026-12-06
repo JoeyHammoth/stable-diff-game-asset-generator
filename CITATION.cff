@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this project in academic or production work, cite the repository and the exact commit."
+title: "stable-diff-game-asset-generator"
+abstract: >-
+  A provenance-first, backend-agnostic pipeline that turns declarative asset specs into
+  engine-neutral 2D game asset packs by driving a remote ComfyUI and deterministically
+  post-processing, gating, and packaging the result.
+type: software
+authors:
+  - given-names: James Nikolas
+    family-names: Putradi
+repository-code: "https://github.com/JoeyHammoth/stable-diff-game-asset-generator"
+url: "https://joeyhammoth.github.io/stable-diff-game-asset-generator/"
+license: MIT
+version: 0.1.0
+keywords:
+  - pixel-art
+  - game-assets
+  - comfyui
+  - stable-diffusion
+  - godot
+  - asset-pipeline

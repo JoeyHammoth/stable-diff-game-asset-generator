@@ -115,6 +115,7 @@ python -m pip install -e ".[dev]"
 ruff check .                       # lint, src and tests
 ruff format --check .              # formatting is checked, not just linted
 mypy                               # src/sdga; sdga.model is strict (see pyproject)
+python tools/model_register.py check --docs docs/09-model-register.md
 pytest -m "not slow and not gpu"   # no network, no GPU, no torch
 sdga plan    --project examples && git diff --exit-code examples/plan.json
 sdga run     --project examples --asset terrain/moss_stone
@@ -122,9 +123,17 @@ sdga publish --project examples --allow-unreviewed
 sdga validate --project examples "$(ls -d examples/packs/* | head -1)"
 ```
 
-`.github/workflows/ci.yml` runs exactly this list. The example project selects the fake
-backend through `[backend] kind = "fake"` in its `sdga.toml`; there is deliberately no
-`--backend` flag, because the backend is a project property rather than a per-command one.
+`.github/workflows/ci.yml` runs this list plus the P3–P6 end-to-end gates. The example project
+selects the fake backend through `[backend] kind = "fake"` in its `sdga.toml`; there is
+deliberately no `--backend` flag, because the backend is a project property rather than a
+per-command one.
+
+`.github/workflows/docs.yml` builds the MkDocs site in strict mode and deploys it to GitHub Pages
+from `main`. A broken link or a stale generated register fails that job. `.github/workflows/codeql.yml`
+analyses Python on pushes, pull requests, and a weekly schedule; `.github/workflows/dependency-review.yml`
+fails a pull request that introduces a high-severity dependency; Dependabot proposes weekly pip and
+GitHub Actions updates. `.github/workflows/release.yml` builds and checks a tagged sdist/wheel and
+attaches it to the GitHub release.
 
 Two properties make CI meaningful:
 
@@ -134,15 +143,38 @@ Two properties make CI meaningful:
   changes, the build fails and shows what changed.
 
 `.github/workflows/live.yml` is the other half: a nightly (and manually triggerable) job on a
-`[self-hosted, gpu]` runner that runs the opt-in smoke test against a ComfyUI that is already
-listening. It reads three repository secrets — `SDGA_COMFY_URL`, `SDGA_CKPT`, `SDGA_LORA` — and
-it is the only place model or node drift is observed before a human hits it. Run the same test
-by hand with:
+`[self-hosted, gpu]` runner. `tools/live_smoke.py` builds a minimal two-asset project from the
+example data, then runs `doctor`, `run`, `publish`, `validate`, and `adapt` against a ComfyUI
+that is already listening. It reads three repository secrets — `SDGA_COMFY_URL`,
+`SDGA_CKPT`, `SDGA_LORA` — and uploads the report, pack, and adapter output as an artifact. It
+is the only place model or node drift is observed before a human hits it. Run the same path by
+hand with:
 
 ```
 SDGA_COMFY_URL=http://127.0.0.1:8188 SDGA_CKPT=sd_v1-5.safetensors \
-SDGA_LORA=my_game_style.safetensors pytest tests/test_live_comfyui.py -m gpu
+SDGA_LORA=my_game_style.safetensors python tools/live_smoke.py --workdir /tmp/sdga-live-smoke
 ```
+
+### 5.1 Style-LoRA training
+
+The licensed-dataset track lives in [`tools/lora/`](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/tree/main/tools/lora). It is deliberately
+torch-free until `train` runs:
+
+```
+python tools/lora/lora.py validate --dataset my_style.yaml
+python tools/lora/lora.py prepare  --dataset my_style.yaml --out lora-output/my-style
+python tools/lora/lora.py train    --dataset my_style.yaml --out lora-output/my-style \
+  --sd-scripts /opt/sd-scripts --run
+```
+
+The validator requires `rights_confirmed`, a training-and-derivatives licence, at least eight
+hashed images, captions carrying the trigger token, and training images at least as large as the
+chosen resolution. Training uses kohya's rank-8/alpha-4 recipe and checkpoints epochs 5 and 10.
+`.github/workflows/lora-training.yml` is manual; it runs on a `[self-hosted, gpu, lora]` runner
+and evaluates every checkpoint through `tests/test_live_comfyui.py` with the unseen assets from
+the manifest. It needs the `SDGA_COMFY_URL` and `SDGA_CKPT` secrets and the
+`SDGA_COMFY_LORA_DIR` and `SDGA_SD_SCRIPTS` repository variables. Gates decide shippability;
+a human still compares epoch 5 and epoch 10 contact sheets for style and overfitting.
 
 ---
 
@@ -196,9 +228,11 @@ invalidates the cache by design. The safe sequence:
 
 ### 6.4 Secrets and network
 
-There are none. The backend URL is the only network endpoint; it is configurable and defaults to
-loopback. No telemetry, no model downloads at runtime (models are ComfyUI's responsibility). A
-pack contains art, hashes, and prompts — treat prompts as public when choosing what to generate.
+The generator itself has none. The backend URL is the only network endpoint; it is configurable
+and defaults to loopback. No telemetry, no model downloads at runtime (models are ComfyUI's
+responsibility). A pack contains art, hashes, and prompts — treat prompts as public when choosing
+what to generate. The opt-in workflows read repository secrets and variables for the live server
+and model filenames; they are not available to the generator process on a laptop.
 
 ---
 

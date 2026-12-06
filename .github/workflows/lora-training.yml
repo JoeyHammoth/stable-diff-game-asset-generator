@@ -1,0 +1,88 @@
+name: lora-training
+
+# Manual, not on push: training needs a licensed dataset, a GPU, and a trainer checkout. The
+# runner is expected to have ComfyUI listening and kohya-ss/sd-scripts installed. Nothing here
+# runs in the normal GPU-free CI job.
+on:
+  workflow_dispatch:
+    inputs:
+      dataset_dir:
+        description: Runner-local directory containing dataset.yaml and its images
+        required: true
+      output_dir:
+        description: Runner-local output directory for images, logs, and checkpoints
+        required: false
+        default: lora-output
+      base_model:
+        description: SD1.5 base model path or Hugging Face id
+        required: false
+        default: runwayml/stable-diffusion-v1-5
+
+concurrency:
+  group: lora-training
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: [self-hosted, gpu, lora]
+    timeout-minutes: 360
+    env:
+      SDGA_COMFY_URL: ${{ secrets.SDGA_COMFY_URL }}
+      SDGA_CKPT: ${{ secrets.SDGA_CKPT }}
+      SDGA_COMFY_LORA_DIR: ${{ vars.SDGA_COMFY_LORA_DIR }}
+      SDGA_SD_SCRIPTS: ${{ vars.SDGA_SD_SCRIPTS }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Validate the licensed dataset
+        run: |
+          python tools/lora/lora.py validate \
+            --dataset "${{ inputs.dataset_dir }}/dataset.yaml"
+
+      - name: Train checkpoints
+        run: |
+          python tools/lora/lora.py train \
+            --dataset "${{ inputs.dataset_dir }}/dataset.yaml" \
+            --out "${{ inputs.output_dir }}" \
+            --sd-scripts "$SDGA_SD_SCRIPTS" \
+            --base-model "${{ inputs.base_model }}" \
+            --run
+
+      - name: Evaluate every checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${SDGA_COMFY_LORA_DIR:?set the SDGA_COMFY_LORA_DIR repository variable}"
+          mkdir -p eval-artifacts
+          shopt -s nullglob
+          checkpoints=("${{ inputs.output_dir }}"/checkpoints/*.safetensors)
+          if (( ${#checkpoints[@]} == 0 )); then
+            echo "no checkpoints were produced" >&2
+            exit 1
+          fi
+          for checkpoint in "${checkpoints[@]}"; do
+            name=$(basename "$checkpoint")
+            cp "$checkpoint" "$SDGA_COMFY_LORA_DIR/$name"
+            echo "evaluating $name"
+            SDGA_LORA="$name" \
+            SDGA_ASSETS="terrain/moss_stone,concept/ranger_portrait,ui/button_normal,terrain/moss_stone_normal" \
+            SDGA_ARTIFACT_DIR="$PWD/eval-artifacts/${name%.safetensors}" \
+              pytest tests/test_live_comfyui.py -m gpu -rs
+          done
+
+      - name: Upload checkpoint evaluation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lora-evaluation
+          path: eval-artifacts
+          if-no-files-found: warn

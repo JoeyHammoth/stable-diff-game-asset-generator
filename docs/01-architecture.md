@@ -1,9 +1,9 @@
 # Architecture
 
-> Status: **proposed** — this document, together with
+> Status: **implemented** — this document, together with
 > [03-contracts-and-schemas.md](03-contracts-and-schemas.md) and
 > [06-implementation-plan.md](06-implementation-plan.md), is the specification for the
-> first implementation. It supersedes the structural advice in
+> implementation. It supersedes the structural advice in
 > [stable-diffusion-pixel-art-pipeline.md](stable-diffusion-pixel-art-pipeline.md),
 > which is retained as the *domain reference* (models, nodes, prompt craft, Godot setup).
 

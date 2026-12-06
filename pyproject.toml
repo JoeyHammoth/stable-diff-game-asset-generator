@@ -8,6 +8,21 @@ version = "0.1.0"
 description = "Engine-neutral game asset generation pipeline. A client of ComfyUI, never an importer of it."
 readme = "README.md"
 requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "James Nikolas Putradi" }]
+keywords = ["pixel-art", "game-assets", "comfyui", "stable-diffusion", "godot", "asset-pipeline"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Games/Entertainment",
+  "Topic :: Multimedia :: Graphics",
+]
 dependencies = [
   "PyYAML>=6.0",
   "Pillow>=10.0",
@@ -24,6 +39,14 @@ dev = [
 [project.scripts]
 sdga = "sdga.cli:main"
 
+[project.urls]
+Homepage = "https://joeyhammoth.github.io/stable-diff-game-asset-generator/"
+Documentation = "https://joeyhammoth.github.io/stable-diff-game-asset-generator/"
+Repository = "https://github.com/JoeyHammoth/stable-diff-game-asset-generator"
+Issues = "https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues"
+Changelog = "https://github.com/JoeyHammoth/stable-diff-game-asset-generator/blob/main/CHANGELOG.md"
+Security = "https://github.com/JoeyHammoth/stable-diff-game-asset-generator/security/policy"
+
 [tool.setuptools]
 package-dir = { "" = "src" }
 
@@ -32,6 +55,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra"
 markers = [
   "slow: takes more than a second",

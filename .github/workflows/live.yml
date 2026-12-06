@@ -10,10 +10,14 @@ on:
     - cron: "0 4 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: live-comfyui
+  cancel-in-progress: false
+
 jobs:
   smoke:
     runs-on: [self-hosted, gpu]
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -26,9 +30,21 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
-      - name: One real tile, gated and published
+      - name: Doctor, generate, publish, validate, adapt
         env:
           SDGA_COMFY_URL: ${{ secrets.SDGA_COMFY_URL }}
           SDGA_CKPT: ${{ secrets.SDGA_CKPT }}
           SDGA_LORA: ${{ secrets.SDGA_LORA }}
-        run: pytest tests/test_live_comfyui.py -m gpu -rs
+        run: |
+          python tools/live_smoke.py \
+            --workdir "$RUNNER_TEMP/sdga-live-smoke" \
+            --force \
+            --json
+
+      - name: Upload live smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-smoke
+          path: ${{ runner.temp }}/sdga-live-smoke
+          if-no-files-found: warn

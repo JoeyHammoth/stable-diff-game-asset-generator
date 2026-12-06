@@ -367,3 +367,25 @@ Worth stating explicitly, because the corrections are numerous and the foundatio
 
 None of these invalidate the approach. All of them are addressed by one structural change: **a
 backend-agnostic pipeline that owns everything after the sampler, and asserts it.**
+
+---
+
+## 2026 addendum
+
+This analysis was written against the SD 1.5/SDXL-era guide. The December 2026 landscape changes
+three conclusions without changing the structural fix:
+
+1. **B2 (nearest-neighbour downscaling) has a better answer than `downscale_box`.** True grid
+   recovery (`proper-pixel-art`, `unfake`, PixelOE) infers a non-integer fake pixel grid and can
+   share one palette across frames. The current deterministic chain is a fallback, not the
+   frontier. It is tracked as modernization item M3.
+2. **The motion route is no longer only pose transfer.** Wan 2.2 image-to-video is the stronger
+   open option for cycles; pose transfer remains better for designed key poses. The trade-off and
+   the missing implementation are in [08-pipeline-landscape-2026.md](08-pipeline-landscape-2026.md).
+3. **Audio licensing invalidates MusicGen for shipping.** Its code is MIT, but its released weights
+   are non-commercial. ACE-Step 1.5 (MIT) and Stable Audio 3 (Community Licence, revenue-capped)
+   are the current candidates. The bed path stays as a prototype; see [licensing](licensing.md).
+
+The original finding still holds: the project's value is the deterministic, gated, provenance-rich
+half after the sampler. New models enter through recipes and live evaluations, not by weakening
+that contract.
