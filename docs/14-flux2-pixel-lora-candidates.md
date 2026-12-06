@@ -70,9 +70,23 @@ not erase. The card is also unusually direct about compatibility: it is technica
 with the distilled model, but “the distilled model ruins the quality of the pixels and the
 consistency. Use the base model.”
 
-Its 4×4 layout of walk frames, arms-raised, jump, and lying frames, with a back-view row, is a good
-future fit for animation. It is not a drop-in for the
-current distilled profile, and it does not have a clean output-licence statement.
+The card publishes the two numbers a faithful test needs, and both differ from what the profiles
+ship:
+
+- **Layout.** Four rows of four cells (16 frames). Row 1 is three walking frames facing down plus
+  one arms-raised frame, row 2 is three walking frames facing left plus one jump-left frame, row 3
+  is three walking frames facing right plus one jump-right frame, and row 4 is three walking frames
+  back view facing up plus one lying frame. The card's prompt template asks for exactly that grid.
+- **Render size.** Generate at 512×512, "the size of the spritesheets used in training", then
+  downscale by four to 128×128 — a 32 px cell, which matches this project's grid.
+- **Weights.** The repository offers 2750- and 3000-step variants; the card prefers the 3000-step
+  one for humanoid characters. It publishes no recommended LoRA strength.
+
+Both checked-in FLUX.2 profiles ask for 1024×1024. `render_size` scales a sheet up from its cells
+until it fills that budget, so a 16-cell 32 px sheet renders at 1024×1024 — twice the trained size.
+A faithful svntax run therefore needs a 512×512 generation size, which is a profile setting rather
+than a per-asset one. It is not a drop-in for the current distilled profile, and it does not have a
+clean output-licence statement either.
 
 ## Register decision
 
@@ -96,8 +110,9 @@ before `[licensing]` is enabled.
 4. The run passes the existing gates; only then is the adapter compared with the SD 1.5 baseline.
 5. If the distilled model is rejected, evaluate the base-4B candidates in
    `profiles/flux2-klein-base-4b/` rather than silently changing the distilled profile. Its
-   smoke covers a terrain tile and normal map, which fits adirik; svntax still needs a
-   sprite-sheet recipe and gates before it can be evaluated.
+   smoke covers a terrain tile and normal map, which fits adirik. svntax needs a sprite-sheet
+   recipe with frame gates *and* a 512×512 generation size, so it is a separate profile, not a
+   second asset in the existing one.
 
 Until then, the profile keeps its placeholder LoRA filename and its commented-out licensing
 policy.

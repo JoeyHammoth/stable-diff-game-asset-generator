@@ -28,10 +28,15 @@ The checked-in smoke is a terrain tile plus its derived normal map. That exercis
 style adapter, whose trigger is `PXART4` and whose samples are scenes and objects.
 
 It does **not** exercise **svntax's** spritesheet adapter. That adapter emits a fixed 4×4 layout of
-walk, jump, arms-raised, and lying frames, and the repository has no sprite-sheet smoke recipe yet.
-Running it here would produce a spritesheet where a seamless terrain tile is expected, and the
-gate failures would say nothing about the adapter. svntax needs its own recipe and gates before it
-can be evaluated; it is listed here only because it shares the base checkpoint.
+four rows: three walking frames plus one special frame per row — arms raised facing down, jump
+left, jump right, and lying on the floor, with the last row facing up.
+
+Two things are missing before it can be evaluated. The first is a sprite-sheet recipe with frame
+gates; running the terrain recipe here would grade a sheet against a seamless tile. The second is
+the render size: the card trains at **512×512** and downscales by four to a 32 px cell, while this
+profile asks for 1024×1024, so `render_size` would render the sheet at twice its trained size.
+Generation size is a profile setting, not a per-asset one, which makes svntax a third profile
+rather than a second asset here. It is listed only because it shares the base checkpoint.
 
 ## Filenames and token are placeholders
 
