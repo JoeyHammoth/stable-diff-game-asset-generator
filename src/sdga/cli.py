@@ -60,6 +60,11 @@ def build_parser() -> argparse.ArgumentParser:
         "doctor", parents=[common], help="probe the backend and report what is missing"
     )
     doctor_cmd.add_argument("--json", action="store_true", help="emit the report as JSON")
+    doctor_cmd.add_argument(
+        "--prototype",
+        action="store_true",
+        help="permit restricted weights for a non-shippable prototype pack",
+    )
     doctor_cmd.set_defaults(func=cmd_doctor)
 
     plan_cmd = sub.add_parser(
@@ -115,6 +120,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--allow-unreviewed",
         action="store_true",
         help="publish accepted assets without review decisions (review lands in P3)",
+    )
+    publish_cmd.add_argument(
+        "--prototype",
+        action="store_true",
+        help="publish restricted weights as a non-shippable prototype",
     )
     publish_cmd.set_defaults(func=cmd_publish)
 
@@ -319,7 +329,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     needs_audio = project_needs_audio(config)
     audio = make_audio_backend(config) if needs_audio else None
     bed = make_bed_backend(config) if needs_audio else None
-    report = doctor.run(config, backend, recipes.requirements(config.style), audio=audio, bed=bed)
+    report = doctor.run(
+        config,
+        backend,
+        recipes.requirements(config.style),
+        audio=audio,
+        bed=bed,
+        license_mode="prototype" if args.prototype else None,
+    )
     if args.json:
         print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
     else:
@@ -385,9 +402,16 @@ def cmd_run(args: argparse.Namespace) -> int:
 def cmd_publish(args: argparse.Namespace) -> int:
     config = load_config(args.project)
     run_dir = run_dir_for(config, args.run_id)
-    result = publish(config, run_dir, allow_unreviewed=args.allow_unreviewed)
+    result = publish(
+        config,
+        run_dir,
+        allow_unreviewed=args.allow_unreviewed,
+        prototype=args.prototype,
+    )
     print(f"published {result.pack_id} with {len(result.asset_ids)} asset(s)")
     print(f"wrote {_display(result.path, config.root)}")
+    if args.prototype:
+        print("prototype pack: marked non-shippable")
     return EXIT_OK
 
 

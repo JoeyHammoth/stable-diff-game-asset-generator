@@ -51,6 +51,25 @@ def test_a_run_generates_postprocesses_and_gates(project: Path):
         assert image.size == (32, 32)
 
 
+def test_grid_recover_records_inferred_metadata_in_the_run(project: Path):
+    recipe = project / "recipes" / "terrain_tile.yaml"
+    recipe.write_text(
+        recipe.read_text(encoding="utf-8").replace("downscale_box", "grid_recover"),
+        encoding="utf-8",
+    )
+    config = load_config(project)
+    outcome = _run_one(config)
+    job = _record(outcome)["jobs"][0]
+
+    assert "grid_recover" in job["postprocess"]
+    meta = job["postprocess_meta"]["grid_recover"]
+    assert meta["tool"] == "sdga.grid_recover"
+    assert meta["tool_version"]
+    assert meta["palette_sha256"].startswith("sha256:")
+    assert meta["source_size"] == [512, 512]
+    assert meta["target_size"] == [32, 32]
+
+
 def test_every_declared_gate_passes_on_the_output(project: Path):
     config = load_config(project)
     job = _record(_run_one(config))["jobs"][0]

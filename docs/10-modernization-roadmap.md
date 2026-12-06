@@ -23,8 +23,9 @@ evaluation exist.** A model name in a table is not support.
 
 ## Phase M1 — Enforce model and licence choices
 
-**Problem:** the register records licences, but the generator does not consult it. A project can
-configure a non-commercial checkpoint and publish a pack with only a warning in the model name.
+**Problem (before M1):** the register recorded licences, but the generator did not consult it. A
+project could configure a non-commercial checkpoint and publish a pack with only a warning in the
+model name.
 
 **Work:**
 
@@ -37,6 +38,9 @@ configure a non-commercial checkpoint and publish a pack with only a warning in 
 **Acceptance:** a fake project with a non-commercial checkpoint fails `doctor`; a commercial
 project with an Apache-2.0 base and compatible adapter passes; the pack's licence file contains the
 resolved model, adapter, and cap facts.
+
+**Status:** implemented as an opt-in `[licensing]` policy. Projects that do not opt in report the
+check as skipped. See [Licensing Enforcement](11-licensing-enforcement.md).
 
 ---
 
@@ -56,6 +60,11 @@ kept separate and non-commercial.
 
 **Acceptance:** every representative asset passes the same gates as the baseline, the live smoke
 reports the new profile, and the docs no longer call the profile "planned".
+
+**Status:** the checked-in
+[FLUX.2 klein 4B profile](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/tree/main/profiles/flux2-klein-4b)
+and the runner guide are drafted. No live artifact exists yet, so issue #24 stays open and the
+profile is a candidate under test, not a verified support claim.
 
 **Do not:** add a model without a recipe, or claim quality superiority without a documented test.
 
@@ -81,6 +90,10 @@ often has uneven "pixels"; a true recovery pass is the current quality-critical 
 **Acceptance:** a fixture with a non-integer fake pixel scale becomes a clean grid; every frame in
 a sequence shares one palette; the run records the inferred values; no new mandatory GPU or
 network dependency.
+
+**Status:** implemented natively as `grid_recover`, with `grid_consistency` and deterministic
+fixtures. The existing box/nearest chain remains the fallback. See
+[True Grid Recovery](12-grid-recovery.md).
 
 ---
 

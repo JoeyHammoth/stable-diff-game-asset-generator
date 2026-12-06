@@ -30,6 +30,24 @@ def test_prepare_project_uses_the_real_example_assets(tmp_path: Path):
     }
 
 
+def test_prepare_project_flux_profile_uses_grid_recovery(tmp_path: Path):
+    project = live_smoke.prepare_project(
+        tmp_path / "work",
+        url="http://gpu.example:8188",
+        checkpoint="flux2-klein-4b.safetensors",
+        lora="my_pixel_lora.safetensors",
+        profile="flux2-klein-4b",
+    )
+
+    config = (project / "sdga.toml").read_text(encoding="utf-8")
+    assert 'checkpoint = "flux2-klein-4b.safetensors"' in config
+    assert 'name = "my_pixel_lora.safetensors"' in config
+    assert (project / "model-register.yaml").is_file()
+    recipe = (project / "recipes" / "terrain_tile.yaml").read_text(encoding="utf-8")
+    assert "grid_recover" in recipe
+    assert "downscale_box" not in recipe
+
+
 def test_prepare_project_refuses_to_overwrite_by_default(tmp_path: Path):
     workdir = tmp_path / "work"
     live_smoke.prepare_project(

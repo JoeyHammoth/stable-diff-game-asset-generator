@@ -32,7 +32,7 @@ an opinion.
 
 **P0–P6 implemented and CI-verified** on a GPU-less runner: generation, caching, resume, review,
 publishing, integrity-checked audit, retention, and the optional Godot adapter. A full GPU-free run
-is **342 tests** plus an end-to-end fake pipeline.
+is **356 tests** plus an end-to-end fake pipeline.
 
 | Area | State |
 |---|---|
@@ -117,11 +117,15 @@ open-weight stack and, importantly, the licence traps:
 - **Wan 2.2** is the open video-motion route; **Qwen-Image-Edit-2511** is the pose-transfer route.
 - **Stable Audio 3** and **ACE-Step 1.5** replace **MusicGen**, whose released weights are
   non-commercial.
-- **`proper-pixel-art` / `unfake` / PixelOE** are the true grid-recovery tools. The current
-  `downscale_box` + `palette_snap` chain is deterministic and honest, but it is not grid recovery.
+- **Grid recovery is implemented** as the native `grid_recover` op before `palette_snap`; the
+  `downscale_box` chain stays as the deterministic fallback. `proper-pixel-art` / `unfake` /
+  PixelOE remain external comparisons.
 
 The machine-readable [`model-register.yaml`](model-register.yaml) records the licence facts and is
-checked in CI. The generated [model register](docs/09-model-register.md) is the human view. The
+checked in CI. An opt-in `[licensing]` policy makes `doctor` and `publish` refuse unknown,
+prohibited, or over-cap components; see
+[licensing enforcement](docs/11-licensing-enforcement.md). The generated
+[model register](docs/09-model-register.md) is the human view. The
 [modernization roadmap](docs/10-modernization-roadmap.md) tracks the work that requires code or a
 GPU run.
 

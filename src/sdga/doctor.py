@@ -11,11 +11,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import licensing
 from .audio.base import AudioBackend
 from .audio.bed import BedBackend
 from .backends import BackendProfile, GenerationBackend
 from .config import Config
-from .errors import BackendError
+from .errors import BackendError, SdgaError
 
 PASS = "pass"
 WARN = "warn"
@@ -98,6 +99,7 @@ def run(
     *,
     audio: AudioBackend | None = None,
     bed: BedBackend | None = None,
+    license_mode: str | None = None,
 ) -> Report:
     checks: list[Check] = []
     style = config.style
@@ -117,6 +119,7 @@ def run(
             f"{_short(style.palette.sha256)}",
         )
     )
+    checks.extend(_licensing_checks(config, license_mode))
 
     try:
         profile = backend.probe()
@@ -157,6 +160,39 @@ def run(
         checks.extend(_bed_checks(bed))
 
     return Report(checks=tuple(checks), profile=profile)
+
+
+def _licensing_checks(config: Config, mode: str | None) -> list[Check]:
+    """Resolve the model policy before the backend is even contacted.
+
+    An unconfigured project gets `skipped`, never `pass`: the old behaviour must remain
+    visible rather than being mistaken for enforcement.
+    """
+    if config.licensing is None:
+        return [
+            Check(
+                "licensing",
+                SKIPPED,
+                "not configured; add [licensing] to sdga.toml before shipping",
+            )
+        ]
+    try:
+        report = licensing.evaluate(config, mode=mode)
+    except SdgaError as exc:
+        return [Check("licensing", FAIL, exc.message, remedy=exc.remedy)]
+
+    status = WARN if report.mode == "prototype" else PASS
+    checks = [
+        Check(
+            "licensing",
+            status,
+            f"{report.mode} | {len(report.components)} component(s) | "
+            f"shippable={'yes' if report.shippable else 'no'}",
+        )
+    ]
+    for warning in report.warnings:
+        checks.append(Check("licensing:warning", WARN, warning))
+    return checks
 
 
 def _audio_checks(audio: AudioBackend) -> list[Check]:

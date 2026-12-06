@@ -23,6 +23,9 @@ Run it by hand:
     SDGA_LORA=my_style.safetensors \
     python tools/live_smoke.py --workdir /tmp/sdga-live-smoke
 
+`--profile flux2-klein-4b` swaps the baseline project for the checked-in FLUX.2 profile. It
+still needs `SDGA_CKPT` and `SDGA_LORA`; the profile only supplies placeholder filenames.
+
 `--dry-run` prepares the project without contacting ComfyUI.
 """
 
@@ -41,6 +44,12 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO_ROOT / "examples"
+PROFILES = REPO_ROOT / "profiles"
+PROFILE_NAMES = ("baseline", "flux2-klein-4b")
+BASELINE_CKPT = "sd_v1-5.safetensors"
+BASELINE_LORA = "example_style.safetensors"
+FLUX_CKPT = "flux2-klein-4b.safetensors"
+FLUX_LORA = "flux2_pixel_art.safetensors"
 
 ASSETS = ("terrain/moss_stone", "terrain/moss_stone_normal")
 RECIPES = (
@@ -67,9 +76,12 @@ def prepare_project(
     url: str,
     checkpoint: str,
     lora: str,
+    profile: str = "baseline",
     force: bool = False,
 ) -> Path:
     """Create the smallest project that still exercises real generation and validation."""
+    if profile not in PROFILE_NAMES:
+        raise SmokeError(f"unknown profile {profile!r}; choose one of {', '.join(PROFILE_NAMES)}")
     workdir = Path(workdir)
     project = workdir / "project"
     if project.exists():
@@ -78,27 +90,38 @@ def prepare_project(
         shutil.rmtree(project)
     project.mkdir(parents=True)
 
-    _copy(EXAMPLES / "sdga.toml", project / "sdga.toml")
-    _copy(EXAMPLES / "assets" / "world.yaml", project / "assets" / "world.yaml")
+    source = EXAMPLES if profile == "baseline" else PROFILES / profile
+    old_checkpoint = BASELINE_CKPT if profile == "baseline" else FLUX_CKPT
+    old_lora = BASELINE_LORA if profile == "baseline" else FLUX_LORA
+    _copy(source / "sdga.toml", project / "sdga.toml")
+    _copy(source / "assets" / "world.yaml", project / "assets" / "world.yaml")
     for relative in REFERENCES:
         _copy(EXAMPLES / relative, project / relative)
     for name in RECIPES:
-        _copy(EXAMPLES / "recipes" / name, project / "recipes" / name)
+        _copy(source / "recipes" / name, project / "recipes" / name)
+    if profile != "baseline":
+        # Keep the commented policy usable when a project enables it. The root register is
+        # the single source of truth; the profile never carries a machine-local copy.
+        _copy(REPO_ROOT / "model-register.yaml", project / "model-register.yaml")
 
     config_path = project / "sdga.toml"
     text = config_path.read_text(encoding="utf-8")
     ws_url = url.replace("https://", "wss://").replace("http://", "ws://").rstrip("/") + "/ws"
-    replacements = (
-        ('kind = "fake"', 'kind = "comfyui"'),
+    substitutions = [
         ('url = "http://127.0.0.1:8188"', f'url = "{url}"'),
         ('ws_url = "ws://127.0.0.1:8188/ws"', f'ws_url = "{ws_url}"'),
-        ('checkpoint = "sd_v1-5.safetensors"', f'checkpoint = "{checkpoint}"'),
-        ('name = "example_style.safetensors"', f'name = "{lora}"'),
-    )
-    for old, new in replacements:
+        (f'"{old_checkpoint}"', f'"{checkpoint}"'),
+        (f'"{old_lora}"', f'"{lora}"'),
+    ]
+    if profile == "baseline":
+        substitutions.insert(0, ('kind = "fake"', 'kind = "comfyui"'))
+    for old, new in substitutions:
         if old not in text:
-            raise SmokeError(f"examples/sdga.toml no longer contains {old!r}")
-        text = text.replace(old, new, 1)
+            raise SmokeError(f"{source.name}/sdga.toml no longer contains {old!r}")
+        # Replace every occurrence: filenames can also appear in [licensing.aliases].
+        text = text.replace(old, new)
+    if 'kind = "comfyui"' not in text:
+        raise SmokeError(f"{source.name}/sdga.toml is not a comfyui profile")
     config_path.write_text(text, encoding="utf-8")
     return project
 
@@ -134,12 +157,13 @@ def _newest_pack(project: Path) -> Path:
     return packs[-1]
 
 
-def run_smoke(project: Path, *, workdir: Path) -> dict[str, Any]:
+def run_smoke(project: Path, *, workdir: Path, profile: str = "baseline") -> dict[str, Any]:
     """Run the real path and return the report written next to the workdir."""
     sdga = [sys.executable, "-m", "sdga"]
     report: dict[str, Any] = {
         "schema": 1,
         "ok": False,
+        "profile": profile,
         "project": str(project),
         "workdir": str(workdir),
         "assets": list(ASSETS),
@@ -208,6 +232,12 @@ def main(argv: list[str] | None = None) -> int:
         help="prepare the project and print the commands without running them",
     )
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
+    parser.add_argument(
+        "--profile",
+        choices=PROFILE_NAMES,
+        default="baseline",
+        help="project profile to run (default: baseline)",
+    )
     args = parser.parse_args(argv)
 
     missing = [
@@ -235,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
         url=os.environ["SDGA_COMFY_URL"],
         checkpoint=os.environ["SDGA_CKPT"],
         lora=os.environ["SDGA_LORA"],
+        profile=args.profile,
         force=args.force,
     )
     print(f"prepared {project}", flush=True)
@@ -245,9 +276,15 @@ def main(argv: list[str] | None = None) -> int:
 
     report_path = workdir / "report.json"
     try:
-        report = run_smoke(project, workdir=workdir)
+        report = run_smoke(project, workdir=workdir, profile=args.profile)
     except SmokeError as exc:
-        report = {"schema": 1, "ok": False, "error": str(exc), "project": str(project)}
+        report = {
+            "schema": 1,
+            "ok": False,
+            "error": str(exc),
+            "profile": args.profile,
+            "project": str(project),
+        }
         report_path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
         print(f"live smoke failed: {exc}", file=sys.stderr)
         print(f"wrote {report_path}", file=sys.stderr)
@@ -257,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
-        print(f"live smoke: ok ({len(report['steps'])} steps)")
+        print(f"live smoke: ok ({len(report['steps'])} steps, profile {args.profile})")
         print(f"pack: {report['pack']}")
         print(f"wrote {report_path}")
     return 0
