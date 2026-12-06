@@ -15,6 +15,8 @@ venv/
 .mypy_cache/
 .coverage
 htmlcov/
+site/
+.cache/
 
 # Generated artifacts. See docs/01-architecture.md §8:
 # runs/ and packs/ are immutable output, never source.
@@ -22,6 +24,11 @@ runs/
 packs/
 .sdga/
 /plan.json
+
+# LoRA training data and checkpoints are local operational artifacts. The dataset stays
+# outside the repo; these paths make an accidental copy hard to commit.
+/lora-output/
+/training-data/
 
 # Model weights live outside this repo (in ComfyUI's models/ tree).
 # Ignored here so an accidental copy can never be committed.
