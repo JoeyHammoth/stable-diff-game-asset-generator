@@ -32,6 +32,7 @@ jobs:
       - name: Check register age and maintain one review issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEW_ASSIGNEE: ${{ github.repository_owner }}
         run: |
           set +e
           OUTPUT=$(python tools/model_register.py check --max-age-days 120 2>&1)
@@ -76,12 +77,16 @@ jobs:
             --jq '.[0].number // empty')
 
           if [ -n "$EXISTING" ]; then
+            # Re-assert the owner on an older issue that may have been created before this
+            # assignment existed or was unassigned by hand.
+            gh issue edit "$EXISTING" --add-assignee "$REVIEW_ASSIGNEE"
             gh issue comment "$EXISTING" --body "$BODY"
-            echo "updated review issue #$EXISTING"
+            echo "updated review issue #$EXISTING (assigned to $REVIEW_ASSIGNEE)"
           else
             gh issue create \
               --title "Licence register review (stale)" \
               --body "$BODY" \
+              --assignee "$REVIEW_ASSIGNEE" \
               --label "area: licensing" \
               --label "phase:modernization"
           fi
