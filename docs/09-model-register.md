@@ -7,8 +7,9 @@ Register date: **2026-12-06**. This is a licence inventory, not legal advice.
 ## Freshness policy
 
 Pull requests check that `updated` is no more than **90 days** old. A monthly scheduled
-workflow checks a **120-day** limit and opens or updates one review issue when the
-register is stale. The check never edits a licence fact; a human re-reads the source,
+workflow checks a **120-day** limit and opens or updates one review issue, assigned to
+the repository owner, when the register is stale. The check never edits a licence fact; a
+human re-reads the source,
 updates the row and `updated`, then regenerates this page. See
 [Register freshness](11-licensing-enforcement.md#register-freshness).
 

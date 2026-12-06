@@ -117,7 +117,8 @@ It fails when `updated` is older than the window, when the review date is in the
 the generated page is out of sync. Pull requests use **90 days**. The
 [`register-freshness` workflow](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/blob/main/.github/workflows/register-freshness.yml)
 runs monthly with a **120-day** window; when the check fails it opens or updates one
-**Licence register review (stale)** issue instead of touching the register.
+**Licence register review (stale)** issue, assigned to the repository owner, instead of touching
+the register. An older issue that lost its assignee is re-assigned on the next failure.
 
 The review issue is a checklist, not an automatic licence update:
 
