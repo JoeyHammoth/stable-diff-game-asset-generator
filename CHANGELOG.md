@@ -45,6 +45,8 @@ All notable changes to this project are documented here. The format follows
   each component's licence facts, warnings, and redistribution obligations.
 - A self-contained `examples/external-model/` wiring example for `[style.external_model]`, with a
   placeholder register row and no GPU dependency.
+- `sdga licenses --pack DIR`, which reads the licensing block a published pack recorded, so a pack
+  can be checked without the register that produced it.
 
 ### Changed
 

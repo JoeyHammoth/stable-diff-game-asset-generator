@@ -83,6 +83,18 @@ an override: in commercial mode a prohibited or over-cap component still exits `
 emits the same object `pack.json` stores under `licensing`, so a release script can gate on it
 before a run.
 
+`--pack DIR` reads the block a published pack recorded instead of resolving the project policy.
+It needs no register, so a pack's recipient can see the facts that decided `shippable` without
+the author's files:
+
+```bash
+sdga licenses --pack packs/example-2026-12-07-01
+```
+
+A pack published without a `[licensing]` policy records no block, and this says so rather than
+printing an empty table. `--pack` and `--prototype` are mutually exclusive: prototype mode
+evaluates a project, while a pack is read exactly as published.
+
 ## What is recorded
 
 `publish` evaluates the policy before it creates a pack. A refusal writes no pack. A successful

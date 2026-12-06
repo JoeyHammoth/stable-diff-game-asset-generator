@@ -451,7 +451,7 @@ sdga status [--run ID] [--json] # backend queue + where the latest run got to
 sdga validate [PACK|RUN]        # re-run gates over existing files; no backend needed
 sdga review  [--asset ID] [--approve|--reject] [--note]
 sdga publish [--run ID]         # write packs/<pack_id>/
-sdga licenses [--prototype] [--json]
+sdga licenses [--prototype] [--pack DIR] [--json]
                                 # resolved licence facts and obligations, no backend
 sdga palette extract IMAGE [--colors N] [--out PATH] [--force]
                                 # author the palette file from an image; .gpl or .png
@@ -488,8 +488,11 @@ rewritten to match.
 `licenses` resolves the policy exactly as `publish` does and prints role, installed file,
 component, licence, output use, and evidence for each component, followed by every recorded
 obligation and warning. `--prototype` evaluates as a non-shippable prototype; `--json` emits the
-same object `pack.json` stores under `licensing`. It is a read-out, not an override: in
-commercial mode a prohibited or over-cap component still exits `4`.
+same object `pack.json` stores under `licensing`. `--pack` reads that block out of a published
+pack instead of resolving the project policy, so the pack's record can be checked without its
+register; it cannot be combined with `--prototype`, which only means something for an
+unpublished evaluation. It is a read-out, not an override: in commercial mode a prohibited or
+over-cap component still exits `4`.
 
 `gc` prunes directories, never individual files. `--keep-runs` keeps the newest N before
 protection; `--keep-packs` is `all` or a count of the newest readable packs. A run named by
