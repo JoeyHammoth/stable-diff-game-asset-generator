@@ -162,8 +162,9 @@ def test_unknown_filename_names_the_register_and_alias_remedy(tmp_path: Path):
     root = _project(tmp_path)
     toml = (root / "sdga.toml").read_text(encoding="utf-8")
     (root / "sdga.toml").write_text(
-        toml.replace('[licensing.aliases]\n', '[licensing.aliases]\n"unused" = "sd-1-5"\n', 1)
-        .replace('"testgame_style.safetensors" = "mit-lora"\n', ""),
+        toml.replace(
+            "[licensing.aliases]\n", '[licensing.aliases]\n"unused" = "sd-1-5"\n', 1
+        ).replace('"testgame_style.safetensors" = "mit-lora"\n', ""),
         encoding="utf-8",
     )
     config = load_config(root)

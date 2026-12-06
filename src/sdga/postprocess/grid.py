@@ -82,9 +82,12 @@ def _edge_positions(image: Image.Image, axis: str) -> list[int]:
             changed = 0
             for x in range(width):
                 offset = y * stride + x * 4
-                if _channel_delta(
-                    raw[offset - stride : offset - stride + 4], raw[offset : offset + 4]
-                ) > EDGE_THRESHOLD:
+                if (
+                    _channel_delta(
+                        raw[offset - stride : offset - stride + 4], raw[offset : offset + 4]
+                    )
+                    > EDGE_THRESHOLD
+                ):
                     changed += 1
             if changed >= threshold:
                 positions.append(y)
@@ -118,10 +121,10 @@ def _axis_info(
         mean_x = (len(positions) - 1) / 2.0
         mean_y = sum(positions) / len(positions)
         denominator = sum((index - mean_x) ** 2 for index in range(len(positions)))
-        slope = sum(
-            (index - mean_x) * (position - mean_y)
-            for index, position in enumerate(positions)
-        ) / denominator
+        slope = (
+            sum((index - mean_x) * (position - mean_y) for index, position in enumerate(positions))
+            / denominator
+        )
         scale = max(1.0, slope)
         method = "edge-periodicity"
     else:

@@ -303,11 +303,7 @@ def evaluate(config: Config, *, mode: str | None = None) -> LicenseReport:
         for index, lora in enumerate(config.style.loras, start=1)
     )
 
-    failures = [
-        item
-        for item in resolved
-        if not _commercial_ok(item.component, policy.revenue_usd)
-    ]
+    failures = [item for item in resolved if not _commercial_ok(item.component, policy.revenue_usd)]
     if failures and chosen_mode == "commercial":
         detail = "; ".join(_failure_detail(item.component, policy.revenue_usd) for item in failures)
         raise LicenseError(
@@ -329,9 +325,7 @@ def evaluate(config: Config, *, mode: str | None = None) -> LicenseReport:
                 "re-read the exact licence before shipping"
             )
         if item.component.status in {"benchmark", "avoid"}:
-            warnings.append(
-                f"{item.component.name}: register status is {item.component.status}"
-            )
+            warnings.append(f"{item.component.name}: register status is {item.component.status}")
 
     shippable = chosen_mode == "commercial" and not failures
     return LicenseReport(

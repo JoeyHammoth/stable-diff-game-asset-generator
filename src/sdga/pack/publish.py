@@ -150,14 +150,11 @@ def publish(
         raise licensing.LicenseError(
             "--prototype requires a [licensing] policy",
             remedy=(
-                "configure [licensing] in sdga.toml so the pack can record its "
-                "non-shippable status"
+                "configure [licensing] in sdga.toml so the pack can record its non-shippable status"
             ),
         )
     if config.licensing is not None:
-        license_report = licensing.evaluate(
-            config, mode="prototype" if prototype else None
-        )
+        license_report = licensing.evaluate(config, mode="prototype" if prototype else None)
     run = _read_run(run_dir)
     # A review rejection is a decision, not a warning: the asset stays out of the pack even
     # when publishing is otherwise overridden.
