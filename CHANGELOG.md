@@ -49,6 +49,8 @@ All notable changes to this project are documented here. The format follows
 - Workflows pin actions by commit SHA, and `SECURITY.md` records why and how to review an update.
 - An empty `style.trigger_token` is accepted, for adapters that are driven by a descriptive
   prompt rather than a trained token.
+- The landscape and candidate review quote RD Flow 64's current model licence (which replaced the
+  CC BY-NC 4.0 claim still shown on its card) and svntax's exact attribution notice.
 
 ## [0.1.0] - 2026-11-16
 

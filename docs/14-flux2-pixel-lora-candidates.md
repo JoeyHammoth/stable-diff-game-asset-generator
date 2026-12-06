@@ -66,9 +66,17 @@ but no live quality comparison exists for either profile.
 
 The adapter is Apache-2.0, but its card credits a spritesheet template by George Bailey under
 **CC BY 4.0**. Attribution is an output/training obligation that an Apache-2.0 adapter licence does
-not erase. The card is also unusually direct about compatibility: it is technically compatible
-with the distilled model, but “the distilled model ruins the quality of the pixels and the
-consistency. Use the base model.”
+not erase. The credit points at George Bailey's
+[16×16 game assets](https://opengameart.org/content/16x16-game-assets) on OpenGameArt, whose page
+states the obligation precisely: credit "George Bailey" and link back to the pack page. CC BY 4.0
+adds the requirement to indicate changes. That is a small, stated notice rather than an unknown
+one, but whether it binds a *user* of the adapter or only svntax's dataset is a licence decision;
+inferring it from the card is not something this repository should do, so the adapter still has no
+register row.
+
+The card is also unusually direct about compatibility: it is technically compatible with the
+distilled model, but “the distilled model ruins the quality of the pixels and the consistency. Use
+the base model.”
 
 The card publishes the two numbers a faithful test needs, and both differ from what the profiles
 ship:

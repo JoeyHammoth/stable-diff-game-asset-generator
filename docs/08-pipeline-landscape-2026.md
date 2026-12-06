@@ -40,7 +40,7 @@ the owner's repository, model card, or licence.
 |---|---|---|
 | FLUX 3 Image Klein is real | **Confirmed.** Black Forest Labs released a 5.6B open-weight model on 15 October 2026, with distilled and Base variants. | Add it as a conditional profile, not a default. Train on Klein Base; run the distilled checkpoint. |
 | FLUX 3 Klein's revenue cap is US$5M | The FLUX Kommunity License is confirmed; the exact cap is **reported by the research input**, not established by the primary snippet reviewed here. | The register marks the row `evidence: secondary` because the exact cap is not in the reviewed snippet. Re-read the licence before shipping. |
-| RD Flow 64 code is MIT, weights non-commercial | **Confirmed for the weights.** The model licence allows commercial use of generated images but prohibits commercial use of the model and training on outputs. The code licence is separate; check the repository. | Keep it as a non-commercial anchor-sprite option. Never use its outputs as training data. |
+| RD Flow 64 code is MIT, weights non-commercial | **Confirmed, with a naming trap.** The weights use the **RD Flow 64 Model License 1.0** (25 November 2026), not CC BY-NC 4.0: the Hugging Face card body and a third-party roundup still say CC BY-NC 4.0, while `LICENSE.md` and the card's own metadata (`license_name: rd-flow-64-model-license`) say otherwise. Outputs are commercially usable; the model and any derivative are not; outputs may not train another model. The inference code is MIT and the prompt reader is Apache-2.0. | Keep it as a non-commercial anchor-sprite option. Never use its outputs as training data. |
 | Krea 2 has a US$1M commercial cap and content-filtering duty | **Confirmed.** The Community License permits commercial use below US$1M trailing annual revenue and requires filtering or equivalent review. | Conditional profile only. Record the deployer obligation in the pack's licence notes. |
 | Stable Audio 3 Small SFX is 459M parameters | **Corrected:** the owner's repository lists 433M parameters for Small-Music and Small-SFX, 1.4B for Medium, and 2.7B API-only for Large. | Use the owner's figures in the register. Small models run on CPU; Medium needs CUDA. |
 | ACE-Step 1.5 is MIT | **Confirmed** by the repository licence and model card. | Preferred open music profile when the soundtrack ships commercially. |
@@ -76,9 +76,23 @@ Apache-2.0: the licence is a product constraint, not a footnote.
 ### Non-commercial anchor
 
 **RD Flow 64** is uniquely suited to a 64×64 anchor sprite: it draws on the grid, chooses from a
-palette, and has real alpha. Its weights are non-commercial; its outputs are usable commercially
-but cannot train another model. Use it for prototypes, hobby projects, or as an inspiration
-reference before moving to a licensed pipeline.
+palette, and has real alpha. Its licence splits model use from output use in a way that matters
+for a generator, so read `LICENSE.md` rather than the card's prose:
+
+- **The model and derivatives are non-commercial.** Fine-tunes, merges, LoRAs, quantised copies,
+  and distillations inherit the restriction.
+- **A product that ships the model, or calls it at runtime, is a commercial use.** A game that
+  generates images with it while running needs a separate licence.
+- **Outputs are yours, commercial use included.** Generating PNGs in advance and shipping them as
+  assets is expressly allowed, which is exactly the `sdga` shape: the model never reaches the game.
+- **Outputs may not train another model**, a restriction that survives termination.
+- **Attribution** ("RD Flow 64 by Retro Diffusion", linking <https://retrodiffusion.ai>) is required
+  when redistributing the model or a derivative, not when shipping the images.
+
+Use it for prototypes, hobby projects, or as an inspiration reference before moving to a licensed
+pipeline. Do not register it as a shipping component: the register row is `model_use: prohibited`
+with `output_use: allowed`, which is why a commercial policy refuses it and only `--prototype`
+publishes it.
 
 ### Motion
 
