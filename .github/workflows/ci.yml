@@ -43,7 +43,7 @@ jobs:
         run: mypy
 
       - name: Model and licence register is valid and current
-        run: python tools/model_register.py check --docs docs/09-model-register.md
+        run: python tools/model_register.py check --docs docs/09-model-register.md --max-age-days 90
 
       - name: Tests
         run: pytest -m "not slow and not gpu"

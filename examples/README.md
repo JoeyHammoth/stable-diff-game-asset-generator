@@ -16,6 +16,7 @@ examples/
 ├── concepts/cleaned/          # style anchors
 ├── style/skeletons/           # pose reference (authored, not detector output)
 ├── style/wireframes/          # UI wireframe
+├── licensing/                 # minimal policy + alias example (no GPU)
 └── plan.json                  # generated, committed on purpose: CI diffs it
 ```
 
@@ -37,3 +38,13 @@ image loader path (`read_palette`) as well as the text one; each opaque pixel is
 in scan order. The backend is `fake`, so anything past `plan` waits for phase P1. The reference images are
 procedural placeholders: they exist so path and hashing logic is exercised, not because they
 are good art.
+
+`examples/licensing/` is a separate, self-contained policy example. It has no assets or recipes
+and runs entirely on the fake backend:
+
+```bash
+sdga doctor --project examples/licensing
+```
+
+See [its README](licensing/README.md) for the alias workflow, adapter guidance, and prototype
+mode. The canonical licence inventory remains [`../model-register.yaml`](../model-register.yaml).

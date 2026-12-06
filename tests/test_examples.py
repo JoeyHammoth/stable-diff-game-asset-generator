@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from sdga import doctor
+from sdga.backends import FakeBackend
 from sdga.backends.comfyui import load_recipes
 from sdga.config import load_config
 from sdga.planning import build_plan
@@ -43,6 +45,17 @@ def test_the_examples_palette_is_a_png_swatch_grid():
     style = load_config(EXAMPLES).style
     assert style.palette.path == "palettes/example16.png"
     assert style.palette.colors == 16
+
+
+def test_the_licensing_example_project_enforces_its_policy():
+    config = load_config(EXAMPLES / "licensing")
+    assert config.licensing is not None
+    assert config.licensing.aliases["sd_v1-5.safetensors"] == "sd-1-5"
+
+    report = doctor.run(config, FakeBackend())
+    check = next(item for item in report.checks if item.name == "licensing")
+    assert check.status == "pass"
+    assert "shippable=yes" in check.detail
 
 
 def test_committed_plan_json_matches_a_fresh_plan():

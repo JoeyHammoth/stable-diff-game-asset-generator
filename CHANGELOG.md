@@ -22,6 +22,9 @@ All notable changes to this project are documented here. The format follows
 - Native `grid_recover` postprocess op for non-integer fake-pixel grids, run metadata, and a
   `grid_consistency` gate for frame sequences.
 - A checked-in FLUX.2 klein 4B live-smoke profile and a self-hosted GPU runner guide.
+- A self-contained `examples/licensing/` policy example with alias resolution and no GPU dependency.
+- A configurable licence-register freshness check, with a 90-day PR window and a monthly 120-day
+  review workflow that maintains one issue without editing licence facts.
 
 ### Changed
 

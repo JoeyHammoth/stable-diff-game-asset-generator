@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -34,6 +35,24 @@ def test_project_register_and_generated_docs_are_in_sync() -> None:
             ),
         )
     )
+
+
+def test_freshness_policy_passes_within_window_and_fails_when_stale() -> None:
+    updated, _ = check(REGISTER, max_age_days=90, today=date(2026, 12, 6))
+    assert updated == "2026-12-06"
+
+    with pytest.raises(RegisterError, match="register is stale"):
+        check(REGISTER, max_age_days=90, today=date(2027, 3, 7))
+
+
+def test_freshness_policy_rejects_a_future_review_date() -> None:
+    with pytest.raises(RegisterError, match="in the future"):
+        check(REGISTER, max_age_days=90, today=date(2026, 12, 5))
+
+
+def test_freshness_policy_rejects_a_negative_window() -> None:
+    with pytest.raises(RegisterError, match="zero or more"):
+        check(REGISTER, max_age_days=-1, today=date(2026, 12, 6))
 
 
 def test_render_is_stable() -> None:

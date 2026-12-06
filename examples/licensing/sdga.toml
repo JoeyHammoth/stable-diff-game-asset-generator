@@ -1,0 +1,39 @@
+schema = 1
+
+# A deliberately small, self-contained policy example. The main examples/ project is the
+# full pipeline demo; this one exists to show the [licensing] table and alias resolution
+# without needing a GPU, ComfyUI, or an adapter download.
+[project]
+name = "licensing-example"
+root = "."
+asset_globs = ["assets/**/*.yaml"]
+runs_dir = "runs"
+packs_dir = "packs"
+cache_dir = ".sdga/cache"
+
+[style]
+name = "licensing-example"
+trigger_token = "LicensingExample"
+grid = 32
+generation_size = [512, 512]
+palette = "palettes/example16.png"
+palette_colors = 16
+checkpoint = "sd_v1-5.safetensors"
+seed_policy = "derived"
+positive_anchors = ["LicensingExample", "flat colours", "clean pixel art"]
+negative_anchors = ["photorealistic", "blurry", "gradient"]
+
+[backend]
+kind = "fake"
+
+[licensing]
+# The example vendors a one-row register so the path stays project-relative. The canonical
+# inventory is ../../model-register.yaml; replace this file with a real project register.
+register = "model-register.yaml"
+mode = "commercial"
+revenue_usd = 0
+
+[licensing.aliases]
+# Installed ComfyUI filename -> component id. The alias table is how a real project maps
+# its local filenames to the register; it is not a place to invent a licence fact.
+"sd_v1-5.safetensors" = "sd-1-5"
