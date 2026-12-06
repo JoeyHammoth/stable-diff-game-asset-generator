@@ -116,9 +116,10 @@ python tools/model_register.py check --max-age-days 90 --docs docs/09-model-regi
 It fails when `updated` is older than the window, when the review date is in the future, or when
 the generated page is out of sync. Pull requests use **90 days**. The
 [`register-freshness` workflow](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/blob/main/.github/workflows/register-freshness.yml)
-runs monthly with a **120-day** window; when the check fails it opens or updates one
-**Licence register review (stale)** issue, assigned to the repository owner, instead of touching
-the register. An older issue that lost its assignee is re-assigned on the next failure.
+runs monthly with a **120-day** window through `python -m tools.register_review`; when the check fails it
+opens or updates one **Licence register review (stale)** issue, assigned to the repository owner,
+instead of touching the register. An older issue that lost its assignee is re-assigned on the next
+failure. The create/reuse/assignment paths have deterministic tests with a fake `gh` runner.
 
 The review issue is a checklist, not an automatic licence update:
 
@@ -134,7 +135,9 @@ fresh.
 ## Tests and limits
 
 The deterministic tests cover allowed, prohibited, capped-above, capped-below, unknown, prototype,
-and pack-output cases. They use a fixture register and do not download weights.
+and pack-output cases. They use a fixture register and do not download weights. Separate tests
+cover stale-register issue creation, reuse, reassignment, dry-run, and a missing assignee without
+calling GitHub.
 
 The policy reads the fields in the register; it does not verify that a licence page still says what
 the register recorded. The freshness check forces a periodic human review, but it cannot decide

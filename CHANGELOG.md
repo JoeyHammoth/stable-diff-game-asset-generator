@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows
 - A self-contained `examples/licensing/` policy example with alias resolution and no GPU dependency.
 - A configurable licence-register freshness check, with a 90-day PR window and a monthly 120-day
   review workflow that maintains one owner-assigned issue without editing licence facts.
+- A primary-source review of FLUX.2 klein 4B pixel-LoRA candidates, recording why no adapter is
+  registered yet.
+- `tools/register_review.py`, with deterministic tests for stale-register issue creation, reuse,
+  reassignment, dry-run output, and missing-assignee failure.
 
 ### Changed
 

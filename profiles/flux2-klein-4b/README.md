@@ -32,9 +32,13 @@ machine-specific path or a private model file.
 
 FLUX.2 klein 4B is Apache-2.0 on the model card reviewed for the register, so the base is a
 commercial candidate. **The adapter is a separate licence.** This profile does not alias the LoRA
-into the register because no specific adapter is selected yet. Before shipping:
+into the register because no specific adapter is selected yet. The
+[primary-source candidate review](../../docs/14-flux2-pixel-lora-candidates.md) explains why the
+closest structural fit (Limbicnation) is still an evaluation candidate: its model card says CC0
+training data, while its linked dataset is Apache-2.0, synthetic, and partly NSFW. Before shipping:
 
-1. Choose a pixel LoRA whose licence permits your use and record it in `model-register.yaml`.
+1. Resolve the adapter's training-data and attribution position, choose a pixel LoRA whose licence
+   permits your use, and record it in `model-register.yaml`.
 2. Uncomment `[licensing]` in `sdga.toml`, add the adapter alias, and run `sdga doctor`.
 3. Run `sdga publish`; a commercial policy refuses unregistered or prohibited components.
 
