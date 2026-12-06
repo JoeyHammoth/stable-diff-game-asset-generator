@@ -14,10 +14,14 @@ them having to know about the others.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 from PIL import Image, ImageFilter
 
+from .. import __version__
+from ..canonical import hash_obj
+from .grid import analyze_grid, recover_grid
 from .palette import RGB, snap_to_palette
 
 RGBA = tuple[int, int, int, int]
@@ -41,6 +45,10 @@ class OpContext:
     flip_g: bool = False  # depth_to_normal, for Godot's 2D convention
     min_area: int = 2  # despeckle
     tolerance: int = 24  # bg_remove
+    # Filled by grid_recover so the run can record what was inferred. The dict is mutable
+    # on purpose: ops still return an image, and the recorder receives a side-channel that
+    # no later op depends on.
+    grid_meta: dict[str, Any] = field(default_factory=dict)
 
     @property
     def columns(self) -> int:
@@ -69,6 +77,26 @@ def downscale_box(image: Image.Image, ctx: OpContext) -> Image.Image:
 def downscale_nearest(image: Image.Image, ctx: OpContext) -> Image.Image:
     """Only when the render is already grid-aligned and hard-edged."""
     return image.convert("RGBA").resize(ctx.size, Image.Resampling.NEAREST)
+
+
+def grid_recover(image: Image.Image, ctx: OpContext) -> Image.Image:
+    """Recover a non-integer fake-pixel grid, then take the dominant colour per cell.
+
+    This is not `downscale_box`: no averaging across a grid boundary, and no assumption
+    that the render is an integer multiple of the target. The inferred facts are recorded
+    on the context for `run.json`.
+    """
+    info = analyze_grid(image, ctx.size)
+    ctx.grid_meta.clear()
+    ctx.grid_meta.update(info.to_dict())
+    ctx.grid_meta.update(
+        {
+            "tool": "sdga.grid_recover",
+            "tool_version": __version__,
+            "palette_sha256": hash_obj([list(colour) for colour in ctx.palette]),
+        }
+    )
+    return recover_grid(image, ctx.size)
 
 
 def palette_snap(image: Image.Image, ctx: OpContext) -> Image.Image:
@@ -503,6 +531,7 @@ def bg_remove(image: Image.Image, ctx: OpContext) -> Image.Image:
 OPS: Mapping[str, Op] = {
     "downscale_box": downscale_box,
     "downscale_nearest": downscale_nearest,
+    "grid_recover": grid_recover,
     "palette_snap": palette_snap,
     "alpha_hard": alpha_hard,
     "alpha_trim": alpha_trim,
@@ -547,6 +576,7 @@ __all__ = [
     "downscale_box",
     "downscale_nearest",
     "frame_grid",
+    "grid_recover",
     "ninepatch_margins",
     "ninepatch_mirror",
     "pad_to_grid",

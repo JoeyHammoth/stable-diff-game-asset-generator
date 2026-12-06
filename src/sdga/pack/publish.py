@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .. import licensing
 from ..canonical import hash_file
 from ..config import Config
 from ..errors import SdgaError
@@ -137,7 +138,26 @@ def _engine_hints(
     return hints
 
 
-def publish(config: Config, run_dir: Path, *, allow_unreviewed: bool = False) -> PackResult:
+def publish(
+    config: Config,
+    run_dir: Path,
+    *,
+    allow_unreviewed: bool = False,
+    prototype: bool = False,
+) -> PackResult:
+    license_report = None
+    if config.licensing is None and prototype:
+        raise licensing.LicenseError(
+            "--prototype requires a [licensing] policy",
+            remedy=(
+                "configure [licensing] in sdga.toml so the pack can record its "
+                "non-shippable status"
+            ),
+        )
+    if config.licensing is not None:
+        license_report = licensing.evaluate(
+            config, mode="prototype" if prototype else None
+        )
     run = _read_run(run_dir)
     # A review rejection is a decision, not a warning: the asset stays out of the pack even
     # when publishing is otherwise overridden.
@@ -255,6 +275,11 @@ def publish(config: Config, run_dir: Path, *, allow_unreviewed: bool = False) ->
         },
         "assets": assets,
     }
+    if license_report is not None:
+        # Additive: existing consumers can ignore it, while a shipping check can refuse a
+        # pack whose policy says non-shippable without parsing LICENSES.md.
+        manifest["licensing"] = license_report.to_dict()
+        manifest["shippable"] = license_report.shippable
     if config.pack.require_review and allow_unreviewed:
         manifest["review_override"] = "published without review (see docs/06 phase P3)"
     (pack_dir / "pack.json").write_text(
@@ -263,7 +288,7 @@ def publish(config: Config, run_dir: Path, *, allow_unreviewed: bool = False) ->
 
     # LICENSES.md is part of the pack, so it must exist before the manifest hashes the tree.
     # Writing the manifest first produced a pack that could not validate against itself.
-    _write_licenses(pack_dir, config, run)
+    _write_licenses(pack_dir, config, run, license_report)
     _write_manifest(pack_dir)
     return PackResult(pack_id=pack_id, path=pack_dir, asset_ids=tuple(a["id"] for a in assets))
 
@@ -278,7 +303,12 @@ def _write_manifest(pack_dir: Path) -> None:
     (pack_dir / "MANIFEST.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def _write_licenses(pack_dir: Path, config: Config, run: Mapping[str, Any]) -> None:
+def _write_licenses(
+    pack_dir: Path,
+    config: Config,
+    run: Mapping[str, Any],
+    report: licensing.LicenseReport | None = None,
+) -> None:
     style = config.style
     palette = style.palette
     lines = [
@@ -286,13 +316,19 @@ def _write_licenses(pack_dir: Path, config: Config, run: Mapping[str, Any]) -> N
         "",
         f"Pack produced by sdga {run.get('tool', {}).get('version')} from run {run.get('run_id')}.",
         "",
-        "## Palette",
-        f"- `{palette.path}` ({palette.colors} colours, {palette.sha256})",
-        "- Record the palette's own licence before distributing this pack.",
-        "",
-        "## Models",
-        f"- checkpoint: `{style.checkpoint}`",
     ]
+    if report is not None:
+        lines.extend(licensing.render_section(report))
+    lines.extend(
+        [
+            "## Palette",
+            f"- `{palette.path}` ({palette.colors} colours, {palette.sha256})",
+            "- Record the palette's own licence before distributing this pack.",
+            "",
+            "## Model files",
+            f"- checkpoint: `{style.checkpoint}`",
+        ]
+    )
     lines.extend(f"- lora: `{lora.name}` ({lora.strength_model:g})" for lora in style.loras)
     audio = run.get("audio") or {}
     if audio:

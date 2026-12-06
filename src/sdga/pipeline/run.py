@@ -123,7 +123,11 @@ def gate_names(recipe: Recipe | None, spec: AssetSpec) -> list[str]:
 
 
 def gate_context(
-    config: Config, spec: AssetSpec, palette: tuple[tuple[int, int, int], ...]
+    config: Config,
+    spec: AssetSpec,
+    palette: tuple[tuple[int, int, int], ...],
+    *,
+    source: Image.Image | None = None,
 ) -> GateContext:
     size = final_size(spec)
     if size is None:
@@ -137,6 +141,7 @@ def gate_context(
         frames=spec.frames or 1,
         layout=spec.layout or (1, 1),
         mirror_ninepatch=spec.ninepatch_mirror,
+        source=source,
     )
 
 
@@ -638,7 +643,12 @@ def execute_job(
         if spec.kind in MARGIN_KINDS and not spec.ninepatch_mirror:
             # Asymmetric frames opt out of the mirroring op; the gate still checks margins.
             chain = [name for name in chain if name != "ninepatch_mirror"]
-        processed = apply_chain(image, chain, op_context(config, spec, palette))
+        context = op_context(config, spec, palette)
+        processed = apply_chain(image, chain, context)
+        if context.grid_meta:
+            # Recorded before the gates so a rejected asset still carries the inferred grid
+            # that produced it.
+            record["postprocess_meta"] = {"grid_recover": dict(context.grid_meta)}
         post_path = run_dir / "post" / f"{name}.png"
         processed.save(post_path, format="PNG")
 
@@ -658,7 +668,11 @@ def execute_job(
                 "mirror": spec.ninepatch_mirror,
             }
 
-        results = evaluate(gate_names(recipe, spec), processed, gate_context(config, spec, palette))
+        results = evaluate(
+            gate_names(recipe, spec),
+            processed,
+            gate_context(config, spec, palette, source=image),
+        )
         record["gates"] = [result.to_dict() for result in results]
         record["status"] = REJECTED if failed(results, spec.gates) else ACCEPTED
 

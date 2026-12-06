@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .grid import GridInfo, analyze_grid, recover_grid
 from .ops import (
     OPS,
     Op,
@@ -17,6 +18,7 @@ from .ops import (
     downscale_box,
     downscale_nearest,
     frame_grid,
+    grid_recover,
     ninepatch_margins,
     ninepatch_mirror,
     pad_to_grid,
@@ -42,11 +44,15 @@ __all__ = [
     "downscale_nearest",
     "extract_colours",
     "frame_grid",
+    "GridInfo",
+    "analyze_grid",
+    "grid_recover",
     "nearest_palette_index",
     "ninepatch_margins",
     "ninepatch_mirror",
     "pad_to_grid",
     "palette_snap",
+    "recover_grid",
     "rgb_to_oklab",
     "snap_to_palette",
     "tile_mirror",

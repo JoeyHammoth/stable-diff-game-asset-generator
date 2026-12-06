@@ -147,7 +147,8 @@ chain per asset kind. Every op is independently testable with a fixture and a go
 
 | Op | Algorithm | Notes |
 |---|---|---|
-| `downscale_box` | `Image.resize(target, BOX)` | **Default.** Averages the render before snapping; preserves structure |
+| `grid_recover` | fit edge periodicity per axis, recover the origin, take the dominant RGBA value per source cell | **Opt-in true recovery.** Handles non-integer fake pixels; one grid and palette for the whole sheet. See [True Grid Recovery](12-grid-recovery.md) |
+| `downscale_box` | `Image.resize(target, BOX)` | **Default fallback.** Averages the render before snapping; assumes an integer target grid |
 | `downscale_nearest` | `Image.resize(target, NEAREST)` | Only when the render is already grid-aligned and hard-edged |
 | `palette_snap` | nearest palette colour in OKLab, per unique RGB, via LUT; alpha preserved; un-premultiply first if source is premultiplied | The colour lock. See §4.1 |
 | `alpha_hard` | `alpha = where(alpha >= 128, 255, 0)` | Pixel art has binary alpha; removes fringe |
@@ -172,12 +173,12 @@ icon:           [downscale_box, palette_snap, alpha_hard, center_anchor]
 normal_map:     [downscale_box, depth_to_normal, pad_to_grid]
 ```
 
-!!! note "2026 addendum: grid recovery is a missing stage, not a filter choice"
-    `downscale_box` is deterministic and better than naive nearest-neighbour, but it assumes the
-    target grid and averages the source into it. It does **not** recover a non-integer fake pixel
-    grid. The current tools for that are `proper-pixel-art`, `unfake`, and PixelOE. Adding one as
-    an optional stage before `palette_snap` is modernization item M3; until then the docs must not
-    call the current chain "true pixel recovery".
+!!! note "2026 addendum: recovery is now a real op, not a filter choice"
+    `downscale_box` is deterministic and remains the fallback, but it assumes the target grid and
+    averages the source into it. `grid_recover` does the recovery: it fits a possibly non-integer
+    period, recovers the origin, and takes one colour per cell before `palette_snap`. It is opt-in
+    per recipe, records its inferred facts in `run.json`, and has a `grid_consistency` gate for
+    frame sequences. See [True Grid Recovery](12-grid-recovery.md).
 
 ### 4.1 Palette snapping, precisely
 

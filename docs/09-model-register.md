@@ -117,7 +117,7 @@ Final palette locking, onion-skinning, tilemap work, and sheet export.
 
 ### proper-pixel-art
 
-Grid and palette recovery for noisy AI pixel art. The current sdga chain uses deterministic box downscaling and palette snapping; true grid recovery is a tracked modernization item, not an implemented op.
+Grid and palette recovery for noisy AI pixel art. sdga now implements native grid recovery (`grid_recover`) and palette snapping; this tool remains an optional external comparison, not a required dependency.
 
 ### unfake
 

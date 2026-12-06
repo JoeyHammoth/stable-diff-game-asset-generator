@@ -1,0 +1,128 @@
+# GPU Runner and the FLUX.2 klein 4B Profile
+
+> This page is a checked-in setup guide and a candidate profile. It is **not** a report of a
+> completed live run. Issue
+> [#24](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/24) stays open until
+> a run on real hardware produces the evidence described below.
+
+The normal CI workflow is GPU-free and fake-backend based. The `live-comfyui` workflow is the
+other half: it talks to a real ComfyUI server, real weights, and real node names. It cannot
+provision a GPU itself, so it runs on a self-hosted runner.
+
+## What the runner must provide
+
+- A machine with a working NVIDIA (or supported) GPU and enough VRAM for the selected profile.
+- ComfyUI already installed and listening on an HTTP port, with the selected checkpoint and LoRA
+  in its `models/` tree.
+- Python 3.12, `git`, and network access to this repository.
+- A GitHub Actions self-hosted runner registered to this repository with the `gpu` label. The
+  workflow selector is `runs-on: [self-hosted, gpu]`.
+
+Do not put model weights in the repository. The runner owns its model storage; the workflow only
+passes filenames.
+
+## Register the runner
+
+Use a dedicated or disposable machine. A self-hosted runner executes repository code, so do not
+attach it to public pull requests or reuse it for unrelated trusted workloads.
+
+1. In the repository, open **Settings → Actions → Runners → New self-hosted runner**.
+2. Install the runner for the operating system and register it with the label `gpu`.
+3. Run it as a service so a reboot does not silently remove the only live-test capacity.
+4. Keep the ComfyUI service independent of the runner service, so a crashed generation does not
+   take the runner offline.
+
+For a short-lived cloud GPU, register the runner immediately before the smoke, run the workflow,
+download the artifact, and remove the runner. That keeps the repository's credentials and model
+files off a long-lived public machine.
+
+## Configure ComfyUI
+
+Install ComfyUI and start it with the API reachable from the runner. A loopback URL is fine when
+ComfyUI and the runner share a machine:
+
+```bash
+python main.py --listen 127.0.0.1 --port 8188
+curl -fsS http://127.0.0.1:8188/system_stats
+```
+
+The smoke uses the same HTTP/WebSocket client as a normal project. It does not import ComfyUI.
+
+## Repository secrets
+
+Create these as **Actions secrets** on the repository:
+
+| Secret | Meaning |
+|---|---|
+| `SDGA_COMFY_URL` | Base URL, for example `http://127.0.0.1:8188` |
+| `SDGA_CKPT` | Checkpoint filename installed on that server |
+| `SDGA_LORA` | Style-LoRA filename installed on that server |
+
+The values are filenames, not paths on the runner's filesystem and not download URLs. Do not put
+the same values in a checked-in profile: the profile's names are placeholders.
+
+## Run the baseline smoke
+
+Dispatch **live-comfyui** with `profile: baseline`, or run it by hand:
+
+```bash
+export SDGA_COMFY_URL=http://127.0.0.1:8188
+export SDGA_CKPT=sd_v1-5.safetensors
+export SDGA_LORA=my_style.safetensors
+python tools/live_smoke.py --profile baseline --workdir /tmp/sdga-smoke --force --json
+```
+
+The scheduled run uses the baseline unless a dispatch overrides it.
+
+## Run the FLUX.2 klein 4B profile
+
+The profile lives in
+[`profiles/flux2-klein-4b/`](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/tree/main/profiles/flux2-klein-4b).
+It supplies:
+
+- a ComfyUI project with placeholder checkpoint/LoRA names;
+- the baseline terrain and normal-map graphs, with `grid_recover` replacing `downscale_box` in the
+  terrain recipe;
+- a commented licence policy, because no specific adapter has been selected and recorded yet;
+- a README that states the profile's candidate status.
+
+```bash
+export SDGA_COMFY_URL=http://127.0.0.1:8188
+export SDGA_CKPT=flux2-klein-4b.safetensors
+export SDGA_LORA=your_pixel_lora.safetensors
+python tools/live_smoke.py --profile flux2-klein-4b --workdir /tmp/sdga-flux2-smoke --force --json
+```
+
+Or dispatch **live-comfyui** with `profile: flux2-klein-4b`. The workflow uploads
+`live-smoke-flux2-klein-4b` as an artifact even when the smoke fails.
+
+Do not describe the profile as an 8 GB path. The model card reviewed for the register describes
+roughly 13 GB VRAM; the measured figure depends on precision, offload, and the ComfyUI build.
+Record `doctor`'s output instead of repeating a vendor number.
+
+## What the evidence must contain
+
+A run is evidence only when the artifact contains:
+
+- `report.json` with `"profile": "flux2-klein-4b"` and the ordered steps;
+- `project/sdga.toml` showing the actual checkpoint and adapter filenames used;
+- `project/runs/.../run.json`, including the `postprocess_meta.grid_recover` entry;
+- the published pack, `LICENSES.md`, and `pack.json`;
+- the generated Godot adapter output.
+
+Attach the artifact link and a short comparison to issue #24. At minimum compare dimensions,
+palette conformance, alpha, seam, and anchoring against the baseline. Do not claim aesthetic or
+quality superiority from one smoke; this profile tests compatibility, not a benchmark.
+
+## Enabling licence enforcement for the profile
+
+The profile leaves `[licensing]` commented so its smoke does not fail on an unregistered adapter.
+Before calling the profile commercial:
+
+1. Choose a pixel LoRA whose licence permits the intended use and add it to
+   [`model-register.yaml`](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/blob/main/model-register.yaml).
+2. Uncomment `[licensing]` in the profile, set the register path and aliases, and run
+   `sdga doctor`.
+3. Run `sdga publish` without `--prototype`; the policy refuses a prohibited or over-cap component.
+
+See [Licensing Enforcement](11-licensing-enforcement.md) for the policy fields and output.

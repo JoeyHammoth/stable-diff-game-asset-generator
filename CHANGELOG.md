@@ -17,6 +17,11 @@ All notable changes to this project are documented here. The format follows
 - Contribution, security, conduct, support, and citation files.
 - Issue forms, pull-request template, CODEOWNERS, Dependabot, CodeQL, dependency review, and a
   tagged release workflow.
+- Opt-in `[licensing]` enforcement in `doctor` and `publish`, with alias resolution, commercial
+  caps, prototype packs marked non-shippable, and licence facts in `pack.json` and `LICENSES.md`.
+- Native `grid_recover` postprocess op for non-integer fake-pixel grids, run metadata, and a
+  `grid_consistency` gate for frame sequences.
+- A checked-in FLUX.2 klein 4B live-smoke profile and a self-hosted GPU runner guide.
 
 ### Changed
 
@@ -25,6 +30,8 @@ All notable changes to this project are documented here. The format follows
 - MusicGen is explicitly marked as a prototype-only bed because its released weights are
   non-commercial.
 - CI now checks the licence register and keeps the generated docs in sync.
+- `doctor` reports licensing as skipped when no policy is configured, rather than claiming a
+  licence check happened.
 
 ## [0.1.0] - 2026-11-16
 

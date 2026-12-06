@@ -25,7 +25,7 @@ from .paths import relative_path
 
 CONFIG_NAME = "sdga.toml"
 
-_TOP_KEYS = {"schema", "project", "style", "backend", "audio", "pack", "gates"}
+_TOP_KEYS = {"schema", "project", "style", "backend", "audio", "pack", "gates", "licensing"}
 _PROJECT_KEYS = {
     "name",
     "root",
@@ -72,6 +72,7 @@ _AUDIO_KEYS = {
     "bed_timeout_s",
     "bed_gain_db",
 }
+_LICENSING_KEYS = {"register", "mode", "revenue_usd", "aliases"}
 
 _GPL_LINE = re.compile(r"^\s*(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\b")
 
@@ -113,6 +114,21 @@ class GatesConfig:
 
 
 @dataclass(frozen=True)
+class LicensingConfig:
+    """`[licensing]`: the runtime policy that makes the register enforceable.
+
+    The register path stays project-relative, like every other configured path. Projects
+    that do not opt in keep the historical behaviour; `doctor` reports the omission as
+    skipped rather than quietly claiming a licence check happened.
+    """
+
+    register: str
+    mode: str = "commercial"
+    revenue_usd: int = 0
+    aliases: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class AudioConfig:
     """`[audio]`: the second backend family (docs/04-pipeline-stages.md §10).
 
@@ -142,6 +158,7 @@ class Config:
     audio: AudioConfig
     pack: PackConfig
     gates: GatesConfig
+    licensing: LicensingConfig | None = None
 
     @property
     def root(self) -> Path:
@@ -542,6 +559,45 @@ def load_config(project: str | Path) -> Config:
         )
     gates_cfg = GatesConfig(on_fail=on_fail, thresholds=dict(thresholds))
 
+    licensing_cfg: LicensingConfig | None = None
+    if "licensing" in raw:
+        licensing_where = f"{where} [licensing]"
+        licensing_table = _table(raw, "licensing", where)
+        _keys(licensing_table, _LICENSING_KEYS, licensing_where)
+        register = _relative(
+            _str(licensing_table, "register", licensing_where, required=True),
+            licensing_where,
+            "register",
+        )
+        mode = _str(licensing_table, "mode", licensing_where, default="commercial")
+        if mode not in {"commercial", "prototype"}:
+            raise ConfigError(
+                f"unknown licensing mode {mode!r}",
+                location=licensing_where,
+                remedy="known modes: commercial, prototype",
+            )
+        revenue_usd = _int(
+            licensing_table, "revenue_usd", licensing_where, default=0, minimum=0
+        )
+        alias_table = _table(licensing_table, "aliases", licensing_where, required=False)
+        aliases: dict[str, str] = {}
+        for filename, component_id in alias_table.items():
+            if not isinstance(filename, str) or not filename.strip():
+                raise ConfigError(
+                    "alias keys must be installed filenames", location=licensing_where
+                )
+            if not isinstance(component_id, str) or not component_id.strip():
+                raise ConfigError(
+                    f"alias {filename!r} must name a component id", location=licensing_where
+                )
+            aliases[filename.strip()] = component_id.strip()
+        licensing_cfg = LicensingConfig(
+            register=register,
+            mode=mode,
+            revenue_usd=revenue_usd,
+            aliases=aliases,
+        )
+
     return Config(
         path=path,
         project=project_cfg,
@@ -550,6 +606,7 @@ def load_config(project: str | Path) -> Config:
         audio=audio_cfg,
         pack=pack_cfg,
         gates=gates_cfg,
+        licensing=licensing_cfg,
     )
 
 
@@ -558,6 +615,7 @@ __all__: Sequence[str] = [
     "BackendConfig",
     "Config",
     "GatesConfig",
+    "LicensingConfig",
     "PackConfig",
     "ProjectConfig",
     "find_config",

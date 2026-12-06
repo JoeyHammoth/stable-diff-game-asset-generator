@@ -54,6 +54,9 @@ nav:
       - 2026 landscape: 08-pipeline-landscape-2026.md
       - Model and tool register: 09-model-register.md
       - Roadmap: 10-modernization-roadmap.md
+      - Licensing enforcement: 11-licensing-enforcement.md
+      - True grid recovery: 12-grid-recovery.md
+      - GPU runner and FLUX.2 profile: 13-gpu-runner-and-flux2-profile.md
   - Project:
       - Documentation map: documentation-map.md
       - Licensing: licensing.md

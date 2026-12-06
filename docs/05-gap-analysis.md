@@ -375,10 +375,10 @@ backend-agnostic pipeline that owns everything after the sampler, and asserts it
 This analysis was written against the SD 1.5/SDXL-era guide. The December 2026 landscape changes
 three conclusions without changing the structural fix:
 
-1. **B2 (nearest-neighbour downscaling) has a better answer than `downscale_box`.** True grid
-   recovery (`proper-pixel-art`, `unfake`, PixelOE) infers a non-integer fake pixel grid and can
-   share one palette across frames. The current deterministic chain is a fallback, not the
-   frontier. It is tracked as modernization item M3.
+1. **B2 (nearest-neighbour downscaling) has a better answer than `downscale_box`.** Native
+   `grid_recover` infers a non-integer fake pixel grid, recovers its origin, and shares one grid
+   and palette across frames. `proper-pixel-art`, `unfake`, and PixelOE remain external
+   comparisons. The box chain stays as the deterministic fallback.
 2. **The motion route is no longer only pose transfer.** Wan 2.2 image-to-video is the stronger
    open option for cycles; pose transfer remains better for designed key poses. The trade-off and
    the missing implementation are in [08-pipeline-landscape-2026.md](08-pipeline-landscape-2026.md).

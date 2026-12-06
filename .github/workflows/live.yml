@@ -9,6 +9,15 @@ on:
   schedule:
     - cron: "0 4 * * *"
   workflow_dispatch:
+    inputs:
+      profile:
+        description: "Project profile to run"
+        required: true
+        default: baseline
+        type: choice
+        options:
+          - baseline
+          - flux2-klein-4b
 
 concurrency:
   group: live-comfyui
@@ -17,7 +26,9 @@ concurrency:
 jobs:
   smoke:
     runs-on: [self-hosted, gpu]
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      SDGA_PROFILE: ${{ github.event.inputs.profile || 'baseline' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +48,7 @@ jobs:
           SDGA_LORA: ${{ secrets.SDGA_LORA }}
         run: |
           python tools/live_smoke.py \
+            --profile "$SDGA_PROFILE" \
             --workdir "$RUNNER_TEMP/sdga-live-smoke" \
             --force \
             --json
@@ -45,6 +57,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: live-smoke
+          name: live-smoke-${{ github.event.inputs.profile || 'baseline' }}
           path: ${{ runner.temp }}/sdga-live-smoke
           if-no-files-found: warn

@@ -66,6 +66,14 @@ on_fail = "reject"                 # reject | warn
 max_unique_colors = 32
 seam_edge_ratio = 1.5
 audio_peak_dbfs = -3.0
+grid_scale_tolerance = 0.5         # used by grid_consistency
+
+[licensing]                        # optional; absence is reported as skipped
+register = "model-register.yaml"  # project-relative
+mode = "commercial"               # commercial | prototype
+revenue_usd = 0
+[licensing.aliases]
+"sd_v1-5.safetensors" = "sd-1-5"
 
 [audio]                            # optional; image-only projects can omit it
 kind = "synth"                     # synth (offline, deterministic) | fluidsynth
@@ -82,7 +90,7 @@ bed_gain_db = -9.0                 # fixed gain of the bed under the melody
 ### What the Style Contract hash covers
 
 Exactly `[style]` in full, plus the palette file's content hash. **Not** `[backend]`, `[pack]`,
-`[gates]`, `[project]` — and **not** recipe versions: those enter `request_hash`, so bumping a
+`[gates]`, `[licensing]`, `[project]` — and **not** recipe versions: those enter `request_hash`, so bumping a
 recipe regenerates at the same seed instead of reshuffling every asset. `run.json` records the
 recipe map separately for provenance.
 
@@ -312,7 +320,15 @@ a cache hit requires an identical hash **and** an identical `profile_hash`.
       "timings": { "queued_s": 0.2, "executed_s": 41.7, "postprocess_s": 0.14 },
       "raw": [{ "path": "runs/20261113-041502-a7c1/raw/terrain__moss_stone.png",
                 "sha256": "sha256:77aa…" }],
-      "postprocess": ["downscale_box", "palette_snap", "alpha_hard"],
+      "postprocess": ["grid_recover", "palette_snap", "alpha_hard"],
+      "postprocess_meta": {
+        "grid_recover": {
+          "scale_x": 16.0, "scale_y": 16.0, "origin_x": 0.0, "origin_y": 0.0,
+          "source_cols": 32, "source_rows": 32,
+          "method": "edge-periodicity", "tool": "sdga.grid_recover",
+          "tool_version": "0.1.0", "palette_sha256": "sha256:…"
+        }
+      },
       "gates": [
         { "gate": "dimensions_exact", "status": "pass", "value": [32, 32] },
         { "gate": "palette_conformance", "status": "pass", "value": 27 },

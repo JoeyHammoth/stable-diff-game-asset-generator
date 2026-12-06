@@ -1,0 +1,197 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from _project import TOML, make_project
+
+from sdga import doctor
+from sdga.backends import FakeBackend
+from sdga.cli import make_backend
+from sdga.config import load_config
+from sdga.errors import SdgaError
+from sdga.licensing import evaluate
+from sdga.pack import publish
+from sdga.pipeline import execute_run
+
+REGISTER = """\
+schema: 1
+updated: "2026-12-06"
+components:
+  - id: sd-1-5
+    name: Stable Diffusion 1.5
+    category: image
+    license: CreativeML OpenRAIL-M
+    model_use: allowed
+    output_use: allowed
+    training_use: restricted
+    revenue_cap_usd: null
+    source: https://huggingface.co/runwayml/stable-diffusion-v1-5
+    evidence: primary
+    status: legacy
+    notes: Test base.
+  - id: mit-lora
+    name: MIT pixel LoRA
+    category: tool
+    license: Apache-2.0
+    model_use: allowed
+    output_use: allowed
+    training_use: allowed
+    revenue_cap_usd: null
+    source: https://example.com/mit-lora
+    evidence: primary
+    status: recommended
+    notes: Test adapter.
+  - id: flux-9b
+    name: FLUX.2 klein 9B
+    category: image
+    license: FLUX Non-Commercial License
+    model_use: prohibited
+    output_use: prohibited
+    training_use: prohibited
+    revenue_cap_usd: null
+    source: https://example.com/flux-9b
+    evidence: primary
+    status: benchmark
+    notes: Test prohibited base.
+  - id: krea-2
+    name: Krea 2
+    category: image
+    license: Krea 2 Community License
+    model_use: capped
+    output_use: capped
+    training_use: restricted
+    revenue_cap_usd: 1000000
+    source: https://example.com/krea-2
+    evidence: primary
+    status: conditional
+    notes: Test cap.
+"""
+
+
+def _project(
+    tmp_path: Path,
+    *,
+    base: str = "sd-1-5",
+    adapter: str = "mit-lora",
+    mode: str = "commercial",
+    revenue: int = 0,
+) -> Path:
+    policy = f"""\
+[licensing]
+register = "register.yaml"
+mode = "{mode}"
+revenue_usd = {revenue}
+
+[licensing.aliases]
+"sd_v1-5.safetensors" = "{base}"
+"testgame_style.safetensors" = "{adapter}"
+
+"""
+    root = make_project(tmp_path, toml=TOML.replace("[backend]", policy + "[backend]"))
+    (root / "register.yaml").write_text(REGISTER, encoding="utf-8")
+    return root
+
+
+def _check(report, name: str):
+    return next(check for check in report.checks if check.name == name)
+
+
+def test_doctor_reports_skipped_when_no_policy_is_configured(tmp_path: Path):
+    config = load_config(make_project(tmp_path))
+    check = _check(doctor.run(config, FakeBackend()), "licensing")
+    assert check.status == "skipped"
+    assert "not configured" in check.detail
+
+
+def test_prototype_flag_without_a_policy_is_refused(tmp_path: Path):
+    config = load_config(make_project(tmp_path))
+    outcome = execute_run(config, make_backend(config), assets=["terrain/moss_stone"])
+    with pytest.raises(SdgaError, match="requires a \\[licensing\\] policy"):
+        publish(config, outcome.run_dir, allow_unreviewed=True, prototype=True)
+
+
+def test_commercial_project_with_allowed_base_and_adapter_passes(tmp_path: Path):
+    config = load_config(_project(tmp_path))
+    report = evaluate(config)
+    assert report.mode == "commercial"
+    assert report.shippable is True
+    assert [item.component.id for item in report.components] == ["sd-1-5", "mit-lora"]
+    assert _check(doctor.run(config, FakeBackend()), "licensing").status == "pass"
+
+
+def test_prohibited_base_fails_doctor_and_publish(tmp_path: Path):
+    root = _project(tmp_path, base="flux-9b")
+    config = load_config(root)
+
+    check = _check(doctor.run(config, FakeBackend()), "licensing")
+    assert check.status == "fail"
+    assert "commercial pack refused" in check.detail
+
+    outcome = execute_run(config, make_backend(config), assets=["terrain/moss_stone"])
+    with pytest.raises(SdgaError, match="commercial pack refused"):
+        publish(config, outcome.run_dir, allow_unreviewed=True)
+
+
+def test_prototype_mode_allows_restricted_weights_and_marks_pack_non_shippable(tmp_path: Path):
+    root = _project(tmp_path, base="flux-9b", mode="prototype")
+    config = load_config(root)
+
+    check = _check(doctor.run(config, FakeBackend()), "licensing")
+    assert check.status == "warn"
+    assert "shippable=no" in check.detail
+
+    outcome = execute_run(config, make_backend(config), assets=["terrain/moss_stone"])
+    result = publish(config, outcome.run_dir, allow_unreviewed=True)
+    manifest = json.loads((result.path / "pack.json").read_text(encoding="utf-8"))
+    assert manifest["shippable"] is False
+    assert manifest["licensing"]["mode"] == "prototype"
+    assert "non-shippable" in (result.path / "LICENSES.md").read_text(encoding="utf-8")
+
+
+def test_capped_model_above_revenue_fails_and_below_passes(tmp_path: Path):
+    above = load_config(_project(tmp_path / "above", base="krea-2", revenue=1_500_000))
+    assert _check(doctor.run(above, FakeBackend()), "licensing").status == "fail"
+
+    below = load_config(_project(tmp_path / "below", base="krea-2", revenue=500_000))
+    assert _check(doctor.run(below, FakeBackend()), "licensing").status == "pass"
+
+
+def test_unknown_filename_names_the_register_and_alias_remedy(tmp_path: Path):
+    root = _project(tmp_path)
+    toml = (root / "sdga.toml").read_text(encoding="utf-8")
+    (root / "sdga.toml").write_text(
+        toml.replace('[licensing.aliases]\n', '[licensing.aliases]\n"unused" = "sd-1-5"\n', 1)
+        .replace('"testgame_style.safetensors" = "mit-lora"\n', ""),
+        encoding="utf-8",
+    )
+    config = load_config(root)
+    check = _check(doctor.run(config, FakeBackend()), "licensing")
+
+    assert check.status == "fail"
+    assert "not in the licence register" in check.detail
+    assert "register.yaml" in (check.remedy or "")
+    assert "aliases" in (check.remedy or "")
+
+
+def test_pack_records_licence_facts_in_pack_json_and_licenses_md(tmp_path: Path):
+    config = load_config(_project(tmp_path))
+    outcome = execute_run(config, make_backend(config), assets=["terrain/moss_stone"])
+    result = publish(config, outcome.run_dir, allow_unreviewed=True)
+
+    manifest = json.loads((result.path / "pack.json").read_text(encoding="utf-8"))
+    assert manifest["shippable"] is True
+    assert manifest["licensing"]["register"] == "register.yaml"
+    assert {item["id"] for item in manifest["licensing"]["components"]} == {
+        "sd-1-5",
+        "mit-lora",
+    }
+
+    licenses = (result.path / "LICENSES.md").read_text(encoding="utf-8")
+    assert "## Licensing decision" in licenses
+    assert "Stable Diffusion 1.5" in licenses
+    assert "MIT pixel LoRA" in licenses
+    assert "CreativeML OpenRAIL-M" in licenses
+    assert "primary" in licenses
+    assert "https://example.com/mit-lora" in licenses

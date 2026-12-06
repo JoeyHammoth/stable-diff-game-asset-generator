@@ -20,6 +20,7 @@ from typing import Any
 from PIL import Image
 
 from ..model import AssetKind
+from ..postprocess.grid import analyze_grid
 from ..postprocess.ops import ninepatch_margins
 from ..postprocess.palette import RGB
 
@@ -41,6 +42,9 @@ class GateContext:
     layout: tuple[int, int] = (1, 1)
     # False means the asset opted out of the mirroring op; only margins are graded.
     mirror_ninepatch: bool = True
+    # The pre-postprocess render, when available. grid_consistency measures it directly
+    # instead of trusting metadata written by the op under test.
+    source: Image.Image | None = field(default=None, repr=False, compare=False)
 
     def threshold(self, name: str, default: float) -> float:
         value = self.thresholds.get(name, default)
@@ -169,6 +173,55 @@ def frames_aligned(image: Image.Image, ctx: GateContext) -> GateResult:
         value=spread,
         threshold=1,
         detail=f"bottom rows {rows}",
+    )
+
+
+def grid_consistency(image: Image.Image, ctx: GateContext) -> GateResult:
+    """Every frame must imply the same fake-pixel scale.
+
+    The whole-sheet `grid_recover` op should already guarantee this. The gate is the
+    independent proof: it re-infers the scale from each raw frame, so a future per-frame
+    recovery regression fails instead of silently drifting.
+    """
+    if ctx.source is None:
+        return GateResult("grid_consistency", SKIPPED, detail="raw source not available")
+    if max(1, ctx.frames) <= 1:
+        return GateResult("grid_consistency", SKIPPED, detail="single-frame asset")
+
+    source = ctx.source.convert("RGBA")
+    # The raw sheet is at render resolution, not final cell size: divide the source by the
+    # declared layout, not by the target cell.
+    source_cell_w = max(1, source.width // ctx.columns)
+    source_cell_h = max(1, source.height // ctx.rows)
+    target_cell = ctx.cell
+    scales: list[list[float]] = []
+    for index in range(max(1, ctx.frames)):
+        x = (index % ctx.columns) * source_cell_w
+        y = (index // ctx.columns) * source_cell_h
+        cell = source.crop((x, y, x + source_cell_w, y + source_cell_h))
+        if cell.getchannel("A").getbbox() is None:
+            continue
+        info = analyze_grid(cell, target_cell)
+        if info.method == "target-ratio":
+            continue
+        scales.append([info.scale_x, info.scale_y])
+
+    if len(scales) < 2:
+        return GateResult(
+            "grid_consistency",
+            SKIPPED,
+            detail="fewer than two frames have a detectable grid",
+        )
+    xs = [scale[0] for scale in scales]
+    ys = [scale[1] for scale in scales]
+    spread = [round(max(xs) - min(xs), 3), round(max(ys) - min(ys), 3)]
+    tolerance = ctx.threshold("grid_scale_tolerance", 0.5)
+    return GateResult(
+        "grid_consistency",
+        PASS if max(spread) <= tolerance else FAIL,
+        value={"frames": len(scales), "scale_spread": spread},
+        threshold=tolerance,
+        detail=f"inferred scales: {scales}",
     )
 
 
@@ -382,6 +435,7 @@ GATES: Mapping[str, Gate] = {
     "grid_divisible": grid_divisible,
     "frame_count": frame_count,
     "frames_aligned": frames_aligned,
+    "grid_consistency": grid_consistency,
     "palette_conformance": palette_conformance,
     "max_unique_colors": max_unique_colors,
     "alpha_required": alpha_required,
@@ -482,6 +536,7 @@ __all__ = [
     "frame_bottom_rows",
     "frame_count",
     "frames_aligned",
+    "grid_consistency",
     "grid_divisible",
     "max_unique_colors",
     "normal_map_valid",

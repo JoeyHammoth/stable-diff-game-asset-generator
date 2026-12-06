@@ -20,6 +20,9 @@ MkDocs Material.
 | [08-pipeline-landscape-2026.md](08-pipeline-landscape-2026.md) | What changed in the open 2D asset stack by December 2026? What is real, licensed, and still missing? | research/decision |
 | [09-model-register.md](09-model-register.md) | Which models and tools may be used, under what licence and cap? | generated |
 | [10-modernization-roadmap.md](10-modernization-roadmap.md) | What is the ordered path from SD 1.5 to a modern, verified pipeline? | current |
+| [11-licensing-enforcement.md](11-licensing-enforcement.md) | How does an opt-in policy make the register refuse a pack? | implemented |
+| [12-grid-recovery.md](12-grid-recovery.md) | How does `grid_recover` infer a non-integer grid, and what does it record? | implemented |
+| [13-gpu-runner-and-flux2-profile.md](13-gpu-runner-and-flux2-profile.md) | How is the live GPU smoke run, and what is the FLUX.2 klein 4B profile? | setup guide; live evidence pending |
 | [licensing.md](licensing.md) | How do code, model, data, and output rights interact? | current |
 | [stable-diffusion-pixel-art-pipeline.md](stable-diffusion-pixel-art-pipeline.md) | The original end-to-end guide: models, nodes, prompt craft, music layers, Godot setup | reference |
 | [research/open-source-2d-game-asset-pipeline-dec-2026.md](research/open-source-2d-game-asset-pipeline-dec-2026.md) | The full December 2026 research input retained verbatim | reference |
@@ -41,7 +44,7 @@ have one source of truth.
 A Python package (`sdga`) turns declarative asset specs into an **engine-neutral asset pack** by
 driving a *remote* ComfyUI over its HTTP/WebSocket API. It never imports ComfyUI, never requires
 Godot, and never hardcodes a path. Everything after the sampler — palette snapping, grid
-downscaling, sprite anchoring, 9-slice mirroring, depth→normal conversion, loop crossfading,
+  recovery/downscaling, sprite anchoring, 9-slice mirroring, depth→normal conversion, loop crossfading,
 validation, packaging — is deterministic, in-repo, and asserted by named gates. Style consistency
 is therefore a build failure rather than an aesthetic judgement, and the whole pipeline except the
 GPU step runs in CI.

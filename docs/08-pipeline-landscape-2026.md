@@ -47,7 +47,7 @@ the owner's repository, model card, or licence.
 | MusicGen is acceptable for production | **Not acceptable for shipping.** Code is MIT, but the released weights are CC-BY-NC-4.0. | Keep the local MusicGen bed path for prototyping, clearly marked. Gate shipped packs on a commercial-safe provider. |
 | FLUX.2 klein 4B is an 8 GB model | The model card describes roughly 13 GB VRAM; the exact figure depends on precision, offload, and runtime. | Do not promise an 8 GB path. Measure `doctor` output on the target machine and record it. |
 | Qwen-Image-Edit-2511 is Apache-2.0 | Reported by the input and consistent with the 2511 family; verify the exact model card. | Mark as secondary evidence until the checkpoint card is archived. |
-| `proper-pixel-art` handles frame sequences with one grid/palette | **Confirmed** by the project and its ComfyUI video node. | It is a valid next postprocessing stage; not yet implemented in `sdga`. |
+| `proper-pixel-art` handles frame sequences with one grid/palette | **Confirmed** by the project and its ComfyUI video node. | It remains a valid external comparison; `sdga` now has its own native grid-recovery op. |
 | A single pipeline is "state of the art" | **Not established.** No whole-pipeline benchmark exists. | The project claims verified behaviour, not aesthetic superiority. |
 
 The research input's own correction of its earlier FLUX 3 error is good practice. The remaining
@@ -103,12 +103,12 @@ reference before moving to a licensed pipeline.
 | Declarative image/audio assets | Implemented | Eight asset kinds, strict schemas, dependency ordering |
 | ComfyUI client seam | Implemented | HTTP/WebSocket, capability probe, retries, resume |
 | Deterministic palette and grid postprocess | Implemented | Box/nearest downscale, OKLab palette snap, alpha hardening, feet anchoring, tile and normal ops |
-| True grid recovery | **Not implemented** | The current chain is deterministic but assumes an integer target grid |
+| True grid recovery | Implemented | Native `grid_recover` infers a non-integer scale and origin, takes one dominant colour per cell, and records the facts in the run |
 | Pose transfer | Implemented as recipes | SD 1.5 ControlNet and img2img variants; live-verified on the baseline stack |
 | Video-model motion | **Not implemented** | Wan 2.2 is a tracked modernization item |
 | MusicGen bed | Implemented but **non-commercial** | Prototype only; do not ship its output |
 | Stable Audio 3 / ACE-Step provider | **Not implemented** | Candidate providers are in the register and backlog |
-| Model/licence register | Implemented | Checked in CI; generated documentation |
+| Model/licence register | Implemented and opt-in enforced | Checked in CI; `[licensing]` makes `doctor` and `publish` refuse unknown, prohibited, or over-cap components |
 | Tileset/background assembly | Partially implemented | Tile generation and seams exist; Tiled/LDtk assembly is external |
 | Engine adapter | Implemented for Godot | Data only; no engine binary in CI |
 
@@ -122,12 +122,13 @@ contract if it enters through a recipe and a live evaluation.
 
 ### P0 — Make the model choice enforceable
 
-Add the model register to `doctor` and pack licence output. Today the register is checked in CI
-but the generator does not yet fail when the configured checkpoint is absent, non-commercial, or
-above a declared revenue threshold. That is a policy decision, not a model download.
+The register is now a runtime policy, not only a CI inventory. A project that opts into
+`[licensing]` gets a `doctor` refusal for an unknown, prohibited, or over-cap checkpoint or
+adapter. `publish` refuses before writing a pack and records the resolved facts in `LICENSES.md`
+and `pack.json`. Projects without the table report the check as skipped, so the gap stays visible.
 
-**Acceptance:** `sdga doctor` reports the configured checkpoint/adapter against the register, and
-`publish` records the resolved licence facts in `LICENSES.md`.
+**Acceptance met:** `sdga doctor` resolves the configured checkpoint/adapter against the register,
+and `publish` records the facts. See [Licensing Enforcement](11-licensing-enforcement.md).
 
 ### P0 — Evaluate one modern profile end to end
 
@@ -138,12 +139,14 @@ support until the live run passes.
 
 ### P1 — True grid recovery
 
-Insert a `proper-pixel-art` (preferred), `unfake`, or PixelOE stage before palette snapping. The
-input is a noisy high-resolution render; the output is one shared grid and palette across a frame
-sequence. A naive box downscale is a fallback, not recovery.
+A native `grid_recover` op now fits the fake-pixel period from edge positions, recovers the
+origin, and takes the dominant colour per cell before palette snapping. It runs on the whole
+sheet, so a sequence shares one grid and palette. `proper-pixel-art`, `unfake`, and PixelOE remain
+valid external comparisons; none is a required dependency.
 
-**Acceptance:** a fixture with a non-integer fake pixel size recovers a clean grid; a frame
-sequence uses one palette; the gate reports the inferred scale and rejects a drifting grid.
+**Acceptance met:** a fixture with a non-integer fake pixel scale recovers the original cell
+bytes; a frame sequence shares one palette; the run records the inferred values; `grid_consistency`
+rejects a drifting grid. See [True Grid Recovery](12-grid-recovery.md).
 
 ### P1 — Video motion route
 
@@ -233,7 +236,7 @@ require the live runner.
 - Make **FLUX.2 klein 4B** the first modern profile to verify, because it is Apache-2.0 and the
   recipe seam can absorb it.
 - Keep **RD Flow 64** as a non-commercial anchor option.
-- Add **true grid recovery** before adding more image models; it improves every source.
+- Use the native **true grid recovery** before adding more image models; it improves every source.
 - Add **Wan 2.2** as an opt-in motion route, not a replacement for pose transfer.
 - Replace shipping MusicGen with **ACE-Step 1.5** or **Stable Audio 3**.
 - Treat every new capability as a recipe + test + live evidence, never as a documentation claim.

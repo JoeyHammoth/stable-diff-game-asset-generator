@@ -74,7 +74,7 @@ postprocessing, gates, review, publishing, retention, and engine adapter without
 
 | Claim | Evidence |
 |---|---|
-| P0–P6 pipeline implemented | `342` GPU-free tests in the last full run; CI replays the fake pipeline end to end |
+| P0–P6 pipeline implemented | `356` GPU-free tests in the last full run; CI replays the fake pipeline end to end |
 | Cache, resume, and retention behave as documented | Kill-and-resume tests plus a deterministic republish diff |
 | Pack integrity is byte-level | `validate` re-hashes the manifest and every advertised file |
 | Godot is a data consumer, not a dependency | Adapter output is schema-checked; no Godot binary in CI |
@@ -93,7 +93,8 @@ The project is moving from a single SD 1.5-era stack to a **profile-based pipeli
 - a commercially clean target: **FLUX.2 klein 4B** plus a compatible pixel LoRA;
 - a native 64×64 anchor option: **RD Flow 64** for non-commercial work;
 - motion: **Wan 2.2** image-to-video or **Qwen-Image-Edit-2511** pose transfer;
-- true grid recovery: `proper-pixel-art`, `unfake`, or PixelOE instead of naive nearest-neighbour;
+- true grid recovery: native `grid_recover` instead of naive nearest-neighbour, with
+  `proper-pixel-art` / `unfake` / PixelOE kept as external comparisons;
 - audio: **Stable Audio 3** or **ACE-Step 1.5** instead of non-commercial MusicGen weights.
 
 Those are **research-selected candidates**, not claims of verified support. The register records

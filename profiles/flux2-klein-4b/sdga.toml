@@ -1,0 +1,84 @@
+schema = 1
+
+[project]
+name = "flux2-klein-4b"
+root = "."
+asset_globs = ["assets/**/*.yaml"]
+runs_dir = "runs"
+packs_dir = "packs"
+cache_dir = ".sdga/cache"
+
+[style]
+name = "flux2-klein-4b"
+trigger_token = "FluxPixelStyle"
+grid = 32                          # final pixel grid edge
+generation_size = [1024, 1024]     # render size before recovery
+palette = "palettes/example16.png" # one opaque pixel per colour; swap for a licensed one
+palette_colors = 16
+checkpoint = "flux2-klein-4b.safetensors"
+seed_policy = "derived"            # fixed | derived | random
+positive_anchors = [
+  "FluxPixelStyle", "flat colors", "clean pixel art",
+  "crisp outlines", "limited palette", "orthogonal view",
+  "2d game art", "retro",
+]
+negative_anchors = [
+  "photorealistic", "blurry", "gradient", "smooth shading",
+  "3d render", "watermark", "text", "anti-aliasing", "low quality",
+]
+
+[[style.loras]]
+name = "flux2_pixel_art.safetensors"
+strength_model = 0.85
+strength_clip = 0.85
+
+[backend]
+# This profile is deliberately "comfyui": it is a live-smoke profile, not a CI fixture.
+# The checkpoint/LoRA filenames are placeholders; set them to the filenames installed in
+# the ComfyUI models tree (live_smoke.py substitutes SDGA_CKPT and SDGA_LORA).
+kind = "comfyui"
+url = "http://127.0.0.1:8188"
+ws_url = "ws://127.0.0.1:8188/ws"
+timeout_s = 900
+poll_interval_s = 0.5
+max_concurrency = 1
+retry = { attempts = 2, backoff_s = 5.0 }
+
+[pack]
+id_template = "{project}-{date}-{seq}"
+require_review = true
+include_raw = false
+
+[gates]
+on_fail = "reject"
+
+# Licence enforcement is opt-in. Uncomment after aliasing the installed filenames and
+# after the adapter itself is recorded in the register:
+#
+# [licensing]
+# register = "model-register.yaml"
+# mode = "commercial"
+# revenue_usd = 0
+#
+# [licensing.aliases]
+# "flux2-klein-4b.safetensors" = "flux-2-klein-4b"
+
+[gates.thresholds]
+max_unique_colors = 16
+seam_edge_ratio = 1.5
+audio_peak_dbfs = -3.0
+
+[audio]
+# synth: offline, deterministic, no soundfont or binary to install — this is what lets the
+# audio pipeline run in CI. fluidsynth additionally needs `soundfont` (a project-relative
+# .sf2) and the fluidsynth binary on PATH; `sdga doctor` names whichever is missing.
+kind = "synth"
+sample_rate = 32000
+soundfont = ""
+positive_anchors = ["orchestral game soundtrack", "cinematic", "loopable texture"]
+negative_anchors = ["distortion", "noise", "harsh transients"]
+
+# The backing bed sits under the authored melody. "texture" is offline and deterministic,
+# so the bed path runs in CI; "musicgen" points at a local MusicGen service (see docs/04 §10).
+bed = "texture"
+bed_gain_db = -9.0
