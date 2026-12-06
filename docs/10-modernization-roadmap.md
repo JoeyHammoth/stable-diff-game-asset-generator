@@ -63,8 +63,11 @@ reports the new profile, and the docs no longer call the profile "planned".
 
 **Status:** the checked-in
 [FLUX.2 klein 4B profile](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/tree/main/profiles/flux2-klein-4b)
-and the runner guide are drafted. No live artifact exists yet, so issue #24 stays open and the
-profile is a candidate under test, not a verified support claim.
+and the runner guide are drafted. The
+[pixel-LoRA candidate review](14-flux2-pixel-lora-candidates.md) found structural candidates but
+no adapter with a reconciled training-data licence, so no row is registered. No live artifact
+exists yet, so issue #24 stays open and the profile is a candidate under test, not a verified
+support claim.
 
 **Do not:** add a model without a recipe, or claim quality superiority without a documented test.
 
@@ -166,7 +169,9 @@ become wrong.
 **Acceptance:** a stale register fails visibly, the scheduled job maintains a single issue, and
 the generated docs link the policy. See [Register freshness](11-licensing-enforcement.md#register-freshness).
 
-**Status:** implemented with a 90-day PR window and a 120-day monthly workflow.
+**Status:** implemented with a 90-day PR window and a 120-day monthly workflow. The issue
+create/reuse/assignment path lives in `tools/register_review.py` and has deterministic tests, so
+the scheduled job does not rely on untested inline shell.
 
 ---
 

@@ -74,7 +74,7 @@ postprocessing, gates, review, publishing, retention, and engine adapter without
 
 | Claim | Evidence |
 |---|---|
-| P0–P6 pipeline implemented | `360` GPU-free tests in the last full run; CI replays the fake pipeline end to end |
+| P0–P6 pipeline implemented | `364` GPU-free tests in the last full run; CI replays the fake pipeline end to end |
 | Cache, resume, and retention behave as documented | Kill-and-resume tests plus a deterministic republish diff |
 | Pack integrity is byte-level | `validate` re-hashes the manifest and every advertised file |
 | Godot is a data consumer, not a dependency | Adapter output is schema-checked; no Godot binary in CI |

@@ -84,6 +84,7 @@ It supplies:
 - the baseline terrain and normal-map graphs, with `grid_recover` replacing `downscale_box` in the
   terrain recipe;
 - a commented licence policy, because no specific adapter has been selected and recorded yet;
+- a [candidate review](14-flux2-pixel-lora-candidates.md) recording why no adapter is registered;
 - a README that states the profile's candidate status.
 
 ```bash
@@ -119,7 +120,8 @@ quality superiority from one smoke; this profile tests compatibility, not a benc
 The profile leaves `[licensing]` commented so its smoke does not fail on an unregistered adapter.
 Before calling the profile commercial:
 
-1. Choose a pixel LoRA whose licence permits the intended use and add it to
+1. Resolve the adapter's base model, training-data obligations, and attribution position; choose a
+   pixel LoRA whose licence permits the intended use and add it to
    [`model-register.yaml`](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/blob/main/model-register.yaml).
 2. Uncomment `[licensing]` in the profile, set the register path and aliases, and run
    `sdga doctor`.
