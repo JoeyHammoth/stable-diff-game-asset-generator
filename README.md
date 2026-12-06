@@ -32,7 +32,7 @@ an opinion.
 
 **P0–P6 implemented and CI-verified** on a GPU-less runner: generation, caching, resume, review,
 publishing, integrity-checked audit, retention, and the optional Godot adapter. A full GPU-free run
-is **368 tests** plus an end-to-end fake pipeline.
+is **369 tests** plus an end-to-end fake pipeline.
 
 | Area | State |
 |---|---|

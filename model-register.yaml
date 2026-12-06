@@ -160,8 +160,14 @@ components:
     notes: >-
       271M parameters, native 64x64, real palette and alpha. The weights are
       non-commercial, but generated images may be used commercially. Outputs may not
-      be used to train or improve any AI model. Code is separate from the weights;
-      check the repository licence for the code.
+      be used to train or improve any AI model, a limit that survives termination.
+      A product that ships the model, or calls it at runtime, is a commercial use
+      and needs a separate licence; generating images in advance and shipping them
+      is not. Redistributing the model or a derivative requires this licence, the
+      copyright notice, and "RD Flow 64 by Retro Diffusion" linking
+      https://retrodiffusion.ai. Code is MIT; the prompt reader is Apache-2.0. The
+      model card's prose still says CC BY-NC 4.0; the licence file (v1.0, 25
+      November 2026) replaced it, so read the licence file.
 
   - id: wan-2-2
     name: Wan 2.2

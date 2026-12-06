@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,8 @@ from sdga.errors import SdgaError
 from sdga.licensing import evaluate
 from sdga.pack import publish
 from sdga.pipeline import execute_run
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 REGISTER = """\
 schema: 1
@@ -94,6 +97,37 @@ revenue_usd = {revenue}
     return root
 
 
+def _rd_flow_project(tmp_path: Path, *, mode: str = "commercial") -> Path:
+    """A project whose only model is the shipped register's RD Flow 64 row.
+
+    The starter TOML carries a LoRA, so its block is dropped rather than aliased to a
+    component that is not in the real register.
+    """
+    lines = TOML.splitlines()
+    start = lines.index("[[style.loras]]")
+    end = start
+    while end < len(lines) and lines[end].strip():
+        end += 1
+    del lines[start : end + 1]
+
+    policy = (
+        "[licensing]\n"
+        'register = "register.yaml"\n'
+        f'mode = "{mode}"\n'
+        "revenue_usd = 0\n\n"
+        "[licensing.aliases]\n"
+        '"rd-flow-64.safetensors" = "rd-flow-64"\n\n'
+    )
+    toml = (
+        "\n".join(lines)
+        .replace('checkpoint = "sd_v1-5.safetensors"', 'checkpoint = "rd-flow-64.safetensors"')
+        .replace("[backend]", policy + "[backend]")
+    )
+    root = make_project(tmp_path, toml=toml)
+    shutil.copy2(REPO_ROOT / "model-register.yaml", root / "register.yaml")
+    return root
+
+
 def _check(report, name: str):
     return next(check for check in report.checks if check.name == name)
 
@@ -156,6 +190,21 @@ def test_capped_model_above_revenue_fails_and_below_passes(tmp_path: Path):
 
     below = load_config(_project(tmp_path / "below", base="krea-2", revenue=500_000))
     assert _check(doctor.run(below, FakeBackend()), "licensing").status == "pass"
+
+
+def test_the_shipped_register_refuses_rd_flow_64_for_a_commercial_pack(tmp_path: Path):
+    # The real register, not a fixture: RD Flow 64 is the anchor model the roadmap keeps as
+    # non-commercial, and its row must stop a shipping pack before any publish does.
+    config = load_config(_rd_flow_project(tmp_path))
+
+    with pytest.raises(SdgaError, match="commercial pack refused"):
+        evaluate(config)
+
+    report = evaluate(config, mode="prototype")
+    assert report.shippable is False
+    assert report.mode == "prototype"
+    assert [item.component.id for item in report.components] == ["rd-flow-64"]
+    assert any("non-shippable" in warning for warning in report.warnings)
 
 
 def test_unknown_filename_names_the_register_and_alias_remedy(tmp_path: Path):

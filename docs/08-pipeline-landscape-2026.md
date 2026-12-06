@@ -94,6 +94,25 @@ pipeline. Do not register it as a shipping component: the register row is `model
 with `output_use: allowed`, which is why a commercial policy refuses it and only `--prototype`
 publishes it.
 
+**Calling it.** RD Flow 64 is a ComfyUI custom node pack, not a checkpoint the pipeline loads.
+Clone <https://github.com/Retro-Diffusion/rd-flow-64> into `ComfyUI/custom_nodes`, install its
+requirements, and build a graph from two nodes:
+
+| Node | Inputs |
+|---|---|
+| `RDFlow64Loader` | `text_device`, `model_device`, `precision` (`auto`/`cpu`/`cuda`/`mps`), optional `weights_path`; downloads the 542 MB drawing model and the 6.2 GB prompt reader on first use |
+| `RDFlow64Generate` | `rd_flow_64` (the loader output), `caption`, `seed`, `batch_size`, `background` (`transparent`/`opaque`), `steps`, `guidance`, `scale`, optional `palette`; the fourth output `rgba` is what `SaveImage` writes as a transparent PNG |
+
+Set `scale` to 1 for the real 64×64 pixels, and pass a 120–200 word caption: the model was trained
+on long plain descriptions, and the pack ships a Caption Writer node that asks an external
+OpenAI-compatible LLM for one.
+
+This does not fit the current profile schema, which is why there is no `profiles/rd-flow-64/`.
+`sdga.toml` requires a `checkpoint` filename that `doctor` resolves against ComfyUI's checkpoints
+combo; RD Flow loads its weights through its own node and has no such file. A profile needs a
+schema decision about checkpoints the pipeline does not load, not a placeholder filename that
+would only satisfy the probe.
+
 ### Motion
 
 - **Wan 2.2** for cycles where temporal consistency matters more than exact pose control.
