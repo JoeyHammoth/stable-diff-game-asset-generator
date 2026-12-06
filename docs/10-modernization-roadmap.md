@@ -148,7 +148,22 @@ carries enough hints for import; no engine binary enters CI.
 
 ## How to read the live backlog
 
-The GitHub issues are the source of truth. Labels used by the programme:
+The GitHub issues are the source of truth. The current tranche mirrors the phases above:
+
+| Ticket | Phase | Intent | Blocked by |
+|---|---|---|---|
+| [#23](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/23) | M1 | Enforce the model and licence register in `doctor` and `publish` | — |
+| [#24](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/24) | M2 | Verify FLUX.2 klein 4B as the first commercially clean image profile | #23 |
+| [#25](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/25) | M3 | Recover a true pixel grid before palette snapping | — |
+| [#26](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/26) | M4 | Add an opt-in Wan 2.2 video-motion route | #25 |
+| [#27](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/27) | M5 | Replace shipping MusicGen with a commercial-safe audio provider | #23 |
+| [#28](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/28) | M6 | Document Tiled/LDtk assembly, parallax, and texture handoff | #24 |
+| [#29](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/29) | M7 | Emit model-profile evidence from the live GPU smoke | #23 |
+| [#30](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/30) | M8 | Add licence-register freshness checks and scheduled review | — |
+| [#31](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/31) | M9 | Pin Actions by SHA and add OpenSSF Scorecard | — |
+| [#32](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/32) | M10 | Evaluate RD Flow 64 as a non-commercial 64×64 anchor | #23, #25 |
+
+Labels used by the programme:
 
 | Label | Meaning |
 |---|---|
