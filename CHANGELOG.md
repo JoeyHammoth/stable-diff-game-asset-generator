@@ -51,6 +51,10 @@ All notable changes to this project are documented here. The format follows
   prompt rather than a trained token.
 - The landscape and candidate review quote RD Flow 64's current model licence (which replaced the
   CC BY-NC 4.0 claim still shown on its card) and svntax's exact attribution notice.
+- The landscape documents RD Flow 64's ComfyUI node contract (`RDFlow64Loader`, `RDFlow64Generate`)
+  and why it is an external node path rather than a profile.
+- A test asserts that the shipped register refuses RD Flow 64 for a commercial pack and allows only
+  a non-shippable prototype.
 
 ## [0.1.0] - 2026-11-16
 
