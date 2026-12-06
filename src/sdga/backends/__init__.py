@@ -13,10 +13,12 @@ from .base import (
     PollState,
     QueueState,
 )
-from .fake import FakeBackend
+from .fake import DEFAULT_MODELS, DEFAULT_NODES, FakeBackend
 
 __all__ = [
     "ArtifactRef",
+    "DEFAULT_MODELS",
+    "DEFAULT_NODES",
     "BackendProfile",
     "CapabilityGap",
     "DeviceInfo",

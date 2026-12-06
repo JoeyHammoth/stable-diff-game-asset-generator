@@ -67,6 +67,22 @@ Use `--prototype` on `doctor` or `publish` to override the configured mode for o
 policy still resolves every component and still refuses an unknown filename; prototype mode is not
 a way to bypass the register.
 
+## Read it back
+
+`sdga licenses` resolves the same policy without generating or publishing anything, and prints
+the role, installed file, component, licence, output use, and evidence for each component, plus
+every recorded obligation:
+
+```bash
+sdga licenses --project examples/licensing
+sdga licenses --project examples/external-model --json
+```
+
+`--prototype` evaluates the policy as a non-shippable prototype. The command is a read-out, not
+an override: in commercial mode a prohibited or over-cap component still exits `4`. `--json`
+emits the same object `pack.json` stores under `licensing`, so a release script can gate on it
+before a run.
+
 ## What is recorded
 
 `publish` evaluates the policy before it creates a pack. A refusal writes no pack. A successful
@@ -104,7 +120,9 @@ The same facts appear in a **Licensing decision** table in `LICENSES.md`: role, 
 component name, register id, licence, cap, output use, evidence, and source. Rows whose register
 entry carries `obligations` also get those notices listed below the table, because a pack may be
 one redistribution away from needing them. The pack still does not distribute weights, and the
-policy does not grant rights the licence withholds.
+policy does not grant rights the licence withholds. `sdga validate` re-renders that section from
+`pack.json` and fails the `licenses` gate when the shipped `LICENSES.md` and the recorded JSON
+disagree, including after a rewrite of `MANIFEST.sha256`.
 
 Warnings are recorded but do not fail a shippable commercial pack: `evidence` other than `primary`,
 and register status `benchmark` or `avoid`, are prompts to re-read the licence. A prohibited or

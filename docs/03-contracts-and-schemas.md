@@ -451,6 +451,8 @@ sdga status [--run ID] [--json] # backend queue + where the latest run got to
 sdga validate [PACK|RUN]        # re-run gates over existing files; no backend needed
 sdga review  [--asset ID] [--approve|--reject] [--note]
 sdga publish [--run ID]         # write packs/<pack_id>/
+sdga licenses [--prototype] [--json]
+                                # resolved licence facts and obligations, no backend
 sdga palette extract IMAGE [--colors N] [--out PATH] [--force]
                                 # author the palette file from an image; .gpl or .png
 sdga adapt   --engine godot [--pack DIR] [--out DIR] [--fps N]
@@ -479,7 +481,15 @@ cleanly in CI and a reviewer sees exactly which gate moved. It is an integrity c
 a gate check: a pack's `MANIFEST.sha256`, every file advertised in `pack.json` (sha256 and
 byte count), each asset's provenance fields, and each run's postprocessed artifact are
 re-hashed. An edit that happens to stay inside the palette still fails `manifest` or
-`asset_file`.
+`asset_file`. A pack that recorded a licensing decision also has its `LICENSES.md` re-rendered
+from `pack.json`: prose that disagrees with the JSON fails `licenses`, even when the manifest was
+rewritten to match.
+
+`licenses` resolves the policy exactly as `publish` does and prints role, installed file,
+component, licence, output use, and evidence for each component, followed by every recorded
+obligation and warning. `--prototype` evaluates as a non-shippable prototype; `--json` emits the
+same object `pack.json` stores under `licensing`. It is a read-out, not an override: in
+commercial mode a prohibited or over-cap component still exits `4`.
 
 `gc` prunes directories, never individual files. `--keep-runs` keeps the newest N before
 protection; `--keep-packs` is `all` or a count of the newest readable packs. A run named by

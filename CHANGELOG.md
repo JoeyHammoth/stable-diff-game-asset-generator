@@ -41,6 +41,10 @@ All notable changes to this project are documented here. The format follows
   `${style.external_model.file}` in recipes.
 - Optional `obligations` on register rows, rendered into the generated register page and copied
   into a pack's `LICENSES.md` and `pack.json` when the row is resolved.
+- `sdga licenses [--prototype] [--json]`, which resolves the policy without a backend and prints
+  each component's licence facts, warnings, and redistribution obligations.
+- A self-contained `examples/external-model/` wiring example for `[style.external_model]`, with a
+  placeholder register row and no GPU dependency.
 
 ### Changed
 
@@ -60,6 +64,8 @@ All notable changes to this project are documented here. The format follows
   and why it is an external node path rather than a profile.
 - A test asserts that the shipped register refuses RD Flow 64 for a commercial pack and allows only
   a non-shippable prototype.
+- `validate` re-renders a pack's licensing section from `pack.json` and fails the `licenses` gate
+  when `LICENSES.md` disagrees, even if `MANIFEST.sha256` was rewritten.
 
 ## [0.1.0] - 2026-11-16
 

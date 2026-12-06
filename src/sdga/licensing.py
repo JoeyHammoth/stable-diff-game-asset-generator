@@ -106,6 +106,77 @@ class LicenseReport:
             "warnings": list(self.warnings),
         }
 
+    @classmethod
+    def from_dict(cls, payload: Mapping[str, Any]) -> LicenseReport:
+        """Rebuild a report recorded in `pack.json`, rejecting a malformed block.
+
+        `validate` re-renders the licensing section from this and compares it with the
+        shipped `LICENSES.md`. A pack does not record `category` or `notes`, so the rebuilt
+        `Component` leaves them empty; neither is rendered in `LICENSES.md`.
+        """
+
+        if not isinstance(payload, Mapping):
+            raise LicenseError("licensing must be a mapping")
+
+        def require(key: str, kind: type) -> Any:
+            value = payload.get(key)
+            if kind is int and isinstance(value, bool):
+                raise LicenseError(f"licensing: {key} must be {kind.__name__}")
+            if not isinstance(value, kind):
+                raise LicenseError(f"licensing: {key} is missing or not {kind.__name__}")
+            return value
+
+        register = require("register", str)
+        mode = require("mode", str)
+        if mode not in MODES:
+            raise LicenseError(f"licensing: mode must be one of {', '.join(sorted(MODES))}")
+        revenue = require("revenue_usd", int)
+        shippable = require("shippable", bool)
+        rows = require("components", list)
+        if not rows:
+            raise LicenseError("licensing: components must be a non-empty list")
+        warnings = payload.get("warnings", [])
+        if not isinstance(warnings, list) or not all(isinstance(item, str) for item in warnings):
+            raise LicenseError("licensing: warnings must be a list of strings")
+
+        components: list[ResolvedComponent] = []
+        for index, row in enumerate(rows, start=1):
+            where = f"licensing.components[{index}]"
+            if not isinstance(row, Mapping):
+                raise LicenseError(f"{where} must be a mapping")
+            cap = row.get("revenue_cap_usd")
+            if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int)):
+                raise LicenseError(f"{where}: revenue_cap_usd must be an integer or null")
+            components.append(
+                ResolvedComponent(
+                    role=_string(row, "role", where),
+                    requested=_string(row, "requested", where),
+                    component=Component(
+                        id=_string(row, "id", where),
+                        name=_string(row, "name", where),
+                        category="",
+                        license=_string(row, "license", where),
+                        model_use=_string(row, "model_use", where),
+                        output_use=_string(row, "output_use", where),
+                        training_use=_string(row, "training_use", where),
+                        revenue_cap_usd=cap,
+                        source=_string(row, "source", where),
+                        evidence=_string(row, "evidence", where),
+                        status=_string(row, "status", where),
+                        notes="",
+                        obligations=_obligations(row, where),
+                    ),
+                )
+            )
+        return cls(
+            register=register,
+            mode=mode,
+            revenue_usd=revenue,
+            shippable=shippable,
+            components=tuple(components),
+            warnings=tuple(warnings),
+        )
+
 
 class LicenseError(SdgaError):
     """A policy decision that blocks this run."""
