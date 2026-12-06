@@ -24,7 +24,7 @@ downscaling, sprite anchoring, 9-slice symmetry, depth→normal conversion, loop
 validation gates, and packaging. That is what makes style consistency a build failure instead of
 an opinion.
 
-**Documentation:** [joeyhammoth.github.io/stable-diff-game-asset-generator](https://joeyhammoth.github.io/stable-diff-game-asset-generator/)
+**Documentation:** [joeyhammoth.github.io/stable-diff-game-asset-generator](https://joeyhammoth.github.io/stable-diff-game-asset-generator/) · **Wiki:** [github.com/JoeyHammoth/stable-diff-game-asset-generator/wiki](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/wiki)
 
 ---
 
@@ -32,7 +32,7 @@ an opinion.
 
 **P0–P6 implemented and CI-verified** on a GPU-less runner: generation, caching, resume, review,
 publishing, integrity-checked audit, retention, and the optional Godot adapter. A full GPU-free run
-is **338 tests** plus an end-to-end fake pipeline.
+is **342 tests** plus an end-to-end fake pipeline.
 
 | Area | State |
 |---|---|
