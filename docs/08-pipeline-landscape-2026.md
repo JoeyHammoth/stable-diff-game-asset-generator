@@ -107,11 +107,16 @@ Set `scale` to 1 for the real 64×64 pixels, and pass a 120–200 word caption: 
 on long plain descriptions, and the pack ships a Caption Writer node that asks an external
 OpenAI-compatible LLM for one.
 
-This does not fit the current profile schema, which is why there is no `profiles/rd-flow-64/`.
-`sdga.toml` requires a `checkpoint` filename that `doctor` resolves against ComfyUI's checkpoints
-combo; RD Flow loads its weights through its own node and has no such file. A profile needs a
-schema decision about checkpoints the pipeline does not load, not a placeholder filename that
-would only satisfy the probe.
+The schema now supports a primary model a custom node loads. `[style.external_model]` records the
+loader `node`, the weights `file`, and an optional ComfyUI `folder`; `doctor` checks the node (and
+the file only when a folder exposes it), `[licensing]` resolves the file under the `model` role,
+and a recipe refers to `${style.external_model.file}`. That removes the old checkpoint-only
+blocker.
+
+There is still no `profiles/rd-flow-64/`. The loader downloads both models itself on first use, so
+there is no installed filename a user chooses to put in `file`, and the profile would be another
+unrun candidate: the GPU comparison in issue #32 has not happened. Ship the profile when both are
+true, and keep the row's non-commercial limit in force until then.
 
 ### Motion
 
@@ -141,7 +146,7 @@ would only satisfy the probe.
 | Video-model motion | **Not implemented** | Wan 2.2 is a tracked modernization item |
 | MusicGen bed | Implemented but **non-commercial** | Prototype only; do not ship its output |
 | Stable Audio 3 / ACE-Step provider | **Not implemented** | Candidate providers are in the register and backlog |
-| Model/licence register | Implemented and opt-in enforced | Checked in CI; `[licensing]` makes `doctor` and `publish` refuse unknown, prohibited, or over-cap components |
+| Model/licence register | Implemented and opt-in enforced | Checked in CI; `[licensing]` makes `doctor` and `publish` refuse unknown, prohibited, or over-cap components, and register obligations reach the pack |
 | Tileset/background assembly | Partially implemented | Tile generation and seams exist; Tiled/LDtk assembly is external |
 | Engine adapter | Implemented for Godot | Data only; no engine binary in CI |
 

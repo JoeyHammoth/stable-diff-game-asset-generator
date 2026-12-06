@@ -20,7 +20,7 @@ from typing import Any
 
 from .canonical import sha256_tagged
 from .errors import ConfigError
-from .model import LoraRef, PaletteRef, SeedPolicy, StyleContract
+from .model import ExternalModel, LoraRef, PaletteRef, SeedPolicy, StyleContract
 from .paths import relative_path
 
 CONFIG_NAME = "sdga.toml"
@@ -43,12 +43,14 @@ _STYLE_KEYS = {
     "palette",
     "palette_colors",
     "checkpoint",
+    "external_model",
     "seed_policy",
     "positive_anchors",
     "negative_anchors",
     "loras",
 }
 _LORA_KEYS = {"name", "strength_model", "strength_clip"}
+_EXTERNAL_MODEL_KEYS = {"node", "file", "folder"}
 _BACKEND_KEYS = {
     "kind",
     "url",
@@ -461,6 +463,33 @@ def load_config(project: str | Path) -> Config:
             )
         )
 
+    # A project has exactly one primary model: a checkpoint, or a file a custom node loads.
+    # Both in one project would leave two answers to "which weights made this art".
+    checkpoint = _str(style_table, "checkpoint", style_where, default="", allow_empty=True)
+    external_model: ExternalModel | None = None
+    if "external_model" in style_table:
+        if checkpoint:
+            raise ConfigError(
+                "set either checkpoint or [style.external_model], not both",
+                location=style_where,
+                remedy="a project has one primary model; delete the key it does not use",
+            )
+        external_where = f"{style_where} [style.external_model]"
+        external_table = _table(style_table, "external_model", style_where)
+        _keys(external_table, _EXTERNAL_MODEL_KEYS, external_where)
+        folder = _str(external_table, "folder", external_where, default="", allow_empty=True)
+        external_model = ExternalModel(
+            node=_str(external_table, "node", external_where, required=True),
+            file=_str(external_table, "file", external_where, required=True),
+            folder=_relative(folder, external_where, "folder") if folder else "",
+        )
+    elif not checkpoint:
+        raise ConfigError(
+            "missing required key 'checkpoint'",
+            location=style_where,
+            remedy="or declare a custom-node loader with [style.external_model]",
+        )
+
     style = StyleContract(
         name=_str(style_table, "name", style_where, default=name),
         # Empty is meaningful: an adapter trained on natural-language prompts has no trigger
@@ -473,7 +502,8 @@ def load_config(project: str | Path) -> Config:
             colors=len(colors),
             sha256=sha256_tagged(palette_file.read_bytes()),
         ),
-        checkpoint=_str(style_table, "checkpoint", style_where, required=True),
+        checkpoint=checkpoint,
+        external_model=external_model,
         loras=tuple(loras),
         positive_anchors=_string_list(style_table, "positive_anchors", style_where),
         negative_anchors=_string_list(style_table, "negative_anchors", style_where),

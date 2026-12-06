@@ -87,6 +87,20 @@ bed_timeout_s = 600.0
 bed_gain_db = -9.0                 # fixed gain of the bed under the melody
 ```
 
+`checkpoint` and `[style.external_model]` are alternatives: a project declares exactly one primary
+model. Use the table when a custom node loads its own weights and no `models/checkpoints` entry
+exists (RD Flow 64's `RDFlow64Loader` is the case this was added for):
+
+```toml
+[style]
+# ... everything above except `checkpoint`
+
+[style.external_model]
+node = "RDFlow64Loader"         # loader class `doctor` must find installed
+file = "rd_flow_64.safetensors" # recorded for licensing; `${style.external_model.file}` in a recipe
+folder = "diffusion_models"     # optional ComfyUI combo; omit when the node manages its own path
+```
+
 ### What the Style Contract hash covers
 
 Exactly `[style]` in full, plus the palette file's content hash. **Not** `[backend]`, `[pack]`,

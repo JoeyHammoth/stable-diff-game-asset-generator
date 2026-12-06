@@ -323,9 +323,13 @@ def _write_licenses(
             "- Record the palette's own licence before distributing this pack.",
             "",
             "## Model files",
-            f"- checkpoint: `{style.checkpoint}`",
         ]
     )
+    external = style.external_model
+    if external is not None:
+        lines.append(f"- model: `{external.file}` loaded by `{external.node}`")
+    else:
+        lines.append(f"- checkpoint: `{style.checkpoint}`")
     lines.extend(f"- lora: `{lora.name}` ({lora.strength_model:g})" for lora in style.loras)
     audio = run.get("audio") or {}
     if audio:

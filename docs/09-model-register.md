@@ -22,6 +22,7 @@ updates the row and `updated`, then regenerates this page. See
 | **Training** | Whether the component may be used to train or fine-tune a model. |
 | **Cap** | Maximum trailing annual revenue for the community licence, when one exists. |
 | **Evidence** | `primary` = owner repository/licence; `secondary` = reputable report; `unverified` = treat as a research lead. |
+| **Obligations** | Attribution or notice text the licence requires when the model itself is redistributed, not when only generated images are shipped. |
 
 A permissive LoRA does **not** make a non-commercial base model commercial. Check the base checkpoint, every adapter, and the training-data provenance separately.
 
@@ -151,6 +152,15 @@ Image-to-video motion route for walk, idle, and run cycles. Expect to pick a loo
 ### LTX-2.5
 
 Large video model with native audio. The revenue cap and VRAM requirements are reported by the research input, not measured here.
+
+## Redistribution obligations
+
+These apply when the model or an adaptation of it is redistributed. Shipping only generated images does not trigger them. A pack copies the resolved rows into its own `LICENSES.md`.
+
+### RD Flow 64
+
+- When redistributing the model or a derivative, ship the RD Flow 64 Model License, the copyright notice, and "RD Flow 64 by Retro Diffusion" linking https://retrodiffusion.ai.
+- Do not use generated images to train or improve any AI model; the licence says this limit survives termination.
 
 ## Current project position
 

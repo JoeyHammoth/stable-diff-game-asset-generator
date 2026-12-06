@@ -51,6 +51,61 @@ def test_style_trigger_token_may_be_empty_for_an_adapter_without_one(tmp_path: P
     assert load_config(tmp_path).style.trigger_token == ""
 
 
+def _external_toml() -> str:
+    return TOML.replace('checkpoint = "sd_v1-5.safetensors"\n', "").replace(
+        "[backend]",
+        "[style.external_model]\n"
+        'node = "RDFlow64Loader"\n'
+        'file = "rd_flow_64.safetensors"\n'
+        'folder = "diffusion_models"\n\n'
+        "[backend]",
+    )
+
+
+def test_an_external_loader_may_replace_the_checkpoint(tmp_path: Path):
+    # RD Flow 64 is loaded by its own node, so there is no checkpoints combo entry to name.
+    make_project(tmp_path, toml=_external_toml())
+    config = load_config(tmp_path)
+
+    assert config.style.checkpoint == ""
+    assert config.style.external_model is not None
+    assert config.style.external_model.node == "RDFlow64Loader"
+    assert config.style.external_model.file == "rd_flow_64.safetensors"
+    assert config.style.external_model.folder == "diffusion_models"
+
+
+def test_a_project_has_exactly_one_primary_model(tmp_path: Path):
+    both = TOML.replace(
+        "[backend]",
+        "[style.external_model]\n"
+        'node = "RDFlow64Loader"\n'
+        'file = "rd_flow_64.safetensors"\n\n'
+        "[backend]",
+    )
+    make_project(tmp_path, toml=both)
+    with pytest.raises(ConfigError) as caught:
+        load_config(tmp_path)
+    assert "not both" in str(caught.value)
+
+    neither = TOML.replace('checkpoint = "sd_v1-5.safetensors"\n', "")
+    make_project(tmp_path / "none", toml=neither)
+    with pytest.raises(ConfigError) as caught:
+        load_config(tmp_path / "none")
+    assert "checkpoint" in str(caught.value)
+    assert "external_model" in (caught.value.remedy or "")
+
+
+def test_the_external_model_enters_the_style_hash(tmp_path: Path):
+    make_project(tmp_path, toml=_external_toml())
+    hashed = load_config(tmp_path).style.contract_hash
+
+    changed = _external_toml().replace(
+        'file = "rd_flow_64.safetensors"', 'file = "other_weights.safetensors"'
+    )
+    make_project(tmp_path / "other", toml=changed)
+    assert load_config(tmp_path / "other").style.contract_hash != hashed
+
+
 def test_palette_count_must_match_the_palette_file(tmp_path: Path):
     broken = TOML.replace("palette_colors = 16", "palette_colors = 32")
     make_project(tmp_path, toml=broken)

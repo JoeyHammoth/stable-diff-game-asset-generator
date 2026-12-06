@@ -96,6 +96,25 @@ class LoraRef:
 
 
 @dataclass(frozen=True)
+class ExternalModel:
+    """A primary model a custom node loads, rather than a ComfyUI checkpoint combo entry.
+
+    RD Flow 64 is the case this exists for: its node pack reads weights with its own
+    `weights_path` input, so there is no `checkpoints` combo entry for `doctor` to resolve and
+    no checkpoint filename for licensing to look up. `folder` is optional because such a loader
+    may not expose a ComfyUI combo at all; without one, `doctor` can check the loader node but
+    not the file.
+    """
+
+    node: str
+    file: str
+    folder: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"node": self.node, "file": self.file, "folder": self.folder}
+
+
+@dataclass(frozen=True)
 class StyleContract:
     """Everything that must be identical across a pack, reduced to a content hash.
 
@@ -116,10 +135,12 @@ class StyleContract:
     positive_anchors: tuple[str, ...]
     negative_anchors: tuple[str, ...]
     seed_policy: SeedPolicy
+    # `None` means the primary model is a checkpoint; see `ExternalModel`.
+    external_model: ExternalModel | None = None
 
     def style_body(self) -> dict[str, Any]:
         """Exactly the `[style]` table, resolved. This is what the hash is taken over."""
-        return {
+        body: dict[str, Any] = {
             "name": self.name,
             "trigger_token": self.trigger_token,
             "grid": self.grid,
@@ -131,6 +152,11 @@ class StyleContract:
             "negative_anchors": list(self.negative_anchors),
             "seed_policy": self.seed_policy.value,
         }
+        # Deliberately omitted when unused: adding the key unconditionally would change the
+        # style hash of every existing project and reshuffle its seeds.
+        if self.external_model is not None:
+            body["external_model"] = self.external_model.to_dict()
+        return body
 
     @property
     def contract_hash(self) -> str:
@@ -295,6 +321,7 @@ __all__ = [
     "SCHEMA",
     "AssetKind",
     "AssetSpec",
+    "ExternalModel",
     "GenerationRequest",
     "LoraRef",
     "PaletteRef",

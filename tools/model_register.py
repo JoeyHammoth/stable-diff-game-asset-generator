@@ -7,7 +7,8 @@ minimum claims that matter to a shipping game:
 * every component has a source URL and an evidence level;
 * a revenue-capped licence has a positive cap;
 * status values are closed sets, so a typo cannot silently mark a model "recomended";
-* ids are unique, so two rows cannot disagree about the same checkpoint.
+* ids are unique, so two rows cannot disagree about the same checkpoint;
+* `obligations`, when present, are non-empty notices rather than a free-form comment.
 
 It is deliberately not a legal analysis. It catches stale or contradictory records; a human
 still reads the exact licence before shipping.
@@ -55,6 +56,8 @@ REQUIRED = {
     "notes",
 }
 
+OPTIONAL = {"obligations"}
+
 STATUS_ORDER = {
     name: index
     for index, name in enumerate(("recommended", "conditional", "legacy", "benchmark", "avoid"))
@@ -79,6 +82,7 @@ class Component:
     evidence: str
     status: str
     notes: str
+    obligations: tuple[str, ...] = ()
 
     @property
     def cap_label(self) -> str:
@@ -128,7 +132,7 @@ def load_register(path: Path) -> tuple[str, tuple[Component, ...]]:
         where = f"components[{index}]"
         if not isinstance(row, Mapping):
             raise RegisterError(f"{where} must be a mapping")
-        unknown = sorted(set(row) - REQUIRED)
+        unknown = sorted(set(row) - (REQUIRED | OPTIONAL))
         if unknown:
             raise RegisterError(f"{where}: unknown key(s): {', '.join(unknown)}")
         missing = sorted(REQUIRED - set(row))
@@ -157,6 +161,12 @@ def load_register(path: Path) -> tuple[str, tuple[Component, ...]]:
         if not source.startswith("https://"):
             raise RegisterError(f"{where}: source must be an https:// URL")
 
+        obligations = row.get("obligations", [])
+        if not isinstance(obligations, list) or not all(
+            isinstance(item, str) and item.strip() for item in obligations
+        ):
+            raise RegisterError(f"{where}: obligations must be a list of non-empty strings")
+
         components.append(
             Component(
                 id=component_id,
@@ -171,6 +181,7 @@ def load_register(path: Path) -> tuple[str, tuple[Component, ...]]:
                 evidence=_choice(row, "evidence", EVIDENCE, where),
                 status=_choice(row, "status", STATUS, where),
                 notes=_string(row, "notes", where),
+                obligations=tuple(item.strip() for item in obligations),
             )
         )
 
@@ -212,6 +223,8 @@ def render_markdown(updated: str, components: Sequence[Component]) -> str:
         "| **Cap** | Maximum trailing annual revenue for the community licence, when one exists. |",
         "| **Evidence** | `primary` = owner repository/licence; `secondary` = reputable report; "
         "`unverified` = treat as a research lead. |",
+        "| **Obligations** | Attribution or notice text the licence requires when the model "
+        "itself is redistributed, not when only generated images are shipped. |",
         "",
         "A permissive LoRA does **not** make a non-commercial base model commercial. Check the "
         "base checkpoint, every adapter, and the training-data provenance separately.",
@@ -244,6 +257,23 @@ def render_markdown(updated: str, components: Sequence[Component]) -> str:
     lines.extend(["", "## Operational notes", ""])
     for item in components:
         lines.extend([f"### {item.name}", "", item.notes, ""])
+
+    with_obligations = [item for item in components if item.obligations]
+    if with_obligations:
+        lines.extend(
+            [
+                "## Redistribution obligations",
+                "",
+                "These apply when the model or an adaptation of it is redistributed. Shipping only "
+                "generated images does not trigger them. A pack copies the resolved rows into its "
+                "own `LICENSES.md`.",
+                "",
+            ]
+        )
+        for item in with_obligations:
+            lines.extend([f"### {item.name}", ""])
+            lines.extend(f"- {obligation}" for obligation in item.obligations)
+            lines.append("")
 
     lines.extend(
         [

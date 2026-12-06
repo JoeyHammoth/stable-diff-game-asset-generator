@@ -1,9 +1,9 @@
 """Runtime licence enforcement (docs/11-licensing-enforcement.md).
 
 The register is data, but data that is consulted before a pack is created. This module
-resolves the configured checkpoint and adapters to register components, applies the
-project's shipping posture, and returns the facts that `LICENSES.md` and `pack.json`
-record.
+resolves the configured primary model (a checkpoint, or a file a custom node loads) and the
+adapters to register components, applies the project's shipping posture, and returns the
+facts, including any redistribution obligations, that `LICENSES.md` and `pack.json` record.
 
 Two rules are deliberate:
 
@@ -53,6 +53,9 @@ class Component:
     evidence: str
     status: str
     notes: str
+    # Attribution or notice text the licence requires when the model itself is redistributed.
+    # Empty for most rows: generated images rarely carry a notice obligation.
+    obligations: tuple[str, ...] = ()
 
     @property
     def cap_label(self) -> str:
@@ -80,6 +83,7 @@ class ResolvedComponent:
             "source": item.source,
             "evidence": item.evidence,
             "status": item.status,
+            "obligations": list(item.obligations),
         }
 
 
@@ -114,6 +118,15 @@ def _string(row: Mapping[str, Any], key: str, where: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise LicenseError(f"{where}: {key} must be a non-empty string")
     return value.strip()
+
+
+def _obligations(row: Mapping[str, Any], where: str) -> tuple[str, ...]:
+    value = row.get("obligations", [])
+    if not isinstance(value, list) or not all(
+        isinstance(item, str) and item.strip() for item in value
+    ):
+        raise LicenseError(f"{where}: obligations must be a list of non-empty strings")
+    return tuple(item.strip() for item in value)
 
 
 def _choice(row: Mapping[str, Any], key: str, allowed: frozenset[str], where: str) -> str:
@@ -194,6 +207,7 @@ def load_register(path: Path) -> tuple[str, tuple[Component, ...]]:
                 evidence=_choice(row, "evidence", EVIDENCE, where),
                 status=_choice(row, "status", STATUS, where),
                 notes=_string(row, "notes", where),
+                obligations=_obligations(row, where),
             )
         )
     return updated, tuple(components)
@@ -283,12 +297,13 @@ def evaluate(config: Config, *, mode: str | None = None) -> LicenseReport:
     register_path = config.root / policy.register
     updated, components = load_register(register_path)
     del updated
+    external = config.style.external_model
     resolved = [
         _resolve_one(
-            config.style.checkpoint,
+            external.file if external is not None else config.style.checkpoint,
             components,
             policy.aliases,
-            role="checkpoint",
+            role="model" if external is not None else "checkpoint",
             register=register_path,
         )
     ]
@@ -374,6 +389,23 @@ def render_section(report: LicenseReport) -> list[str]:
     if report.warnings:
         lines.extend(["", "Warnings:", ""])
         lines.extend(f"- {warning}" for warning in report.warnings)
+    obligations = [
+        (item, obligation)
+        for item in report.components
+        for obligation in item.component.obligations
+    ]
+    if obligations:
+        lines.extend(
+            [
+                "",
+                "Obligations recorded for these components (they apply when the model or an "
+                "adaptation of it is redistributed, not to generated images alone):",
+                "",
+            ]
+        )
+        lines.extend(
+            f"- **{item.component.name}**: {obligation}" for item, obligation in obligations
+        )
     lines.extend(
         [
             "",

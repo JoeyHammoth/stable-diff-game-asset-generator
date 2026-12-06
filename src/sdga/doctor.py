@@ -17,6 +17,7 @@ from .audio.bed import BedBackend
 from .backends import BackendProfile, GenerationBackend
 from .config import Config
 from .errors import BackendError, SdgaError
+from .model import ExternalModel
 
 PASS = "pass"
 WARN = "warn"
@@ -236,6 +237,9 @@ def _bed_checks(bed: BedBackend) -> list[Check]:
 
 
 def _checkpoint_check(config: Config, profile: BackendProfile) -> Check:
+    model = config.style.external_model
+    if model is not None:
+        return _external_model_check(model, profile)
     checkpoint = config.style.checkpoint
     if profile.kind == "fake":
         return Check(
@@ -251,6 +255,32 @@ def _checkpoint_check(config: Config, profile: BackendProfile) -> Check:
         f"{checkpoint} is not in the checkpoints combo",
         remedy=f"place {checkpoint} in ComfyUI's {MODEL_FOLDERS['checkpoints']} folder",
     )
+
+
+def _external_model_check(model: ExternalModel, profile: BackendProfile) -> Check:
+    """A custom-node loader has a node and maybe a folder, never a checkpoints combo entry."""
+    if not profile.has_node(model.node):
+        return Check(
+            "model",
+            FAIL,
+            f"{model.file} needs the {model.node} loader node",
+            remedy=f"install the custom node pack providing {model.node}",
+        )
+    if model.folder and not profile.has_model(model.folder, model.file):
+        return Check(
+            "model",
+            FAIL,
+            f"{model.file} is not in the {model.folder} combo",
+            remedy=(
+                f"place {model.file} in "
+                f"{MODEL_FOLDERS.get(model.folder, 'models/' + model.folder)} "
+                f"where {model.node} reads it"
+            ),
+        )
+    detail = f"{model.file} via {model.node}"
+    if not model.folder:
+        detail += " (loader path, not a ComfyUI combo)"
+    return Check("model", PASS, detail)
 
 
 def _requirement_check(requirement: Requirement, profile: BackendProfile) -> Check:
