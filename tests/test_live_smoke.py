@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
+from PIL import Image
+
 from sdga.backends.comfyui import load_recipes
+from sdga.cli import make_backend
 from sdga.config import load_config
+from sdga.pack import publish
+from sdga.pipeline import execute_run
 from sdga.planning import build_plan, render_size
 from sdga.specs import load_specs
 from tools import live_smoke
@@ -116,6 +122,54 @@ def test_the_sprites_profile_plans_one_four_by_four_sheet(tmp_path: Path):
     assert recipes.for_kind(sheet.kind) is not None
     plan = build_plan(config, specs, recipes=recipes)
     assert [request.asset_id for request in plan.requests] == ["char/hero_sheet"]
+
+
+def _fake_sheet_project(tmp_path: Path) -> Path:
+    """The shipped sprites profile, wired to the fake backend and given a palette."""
+    project = tmp_path / "sheet"
+    shutil.copytree(PROFILES / "flux2-klein-base-4b-sprites", project)
+    (project / "palettes").mkdir()
+    shutil.copy2(EXAMPLES / "palettes" / "example16.png", project / "palettes" / "example16.png")
+    config_path = project / "sdga.toml"
+    config_path.write_text(
+        config_path.read_text(encoding="utf-8").replace('kind = "comfyui"', 'kind = "fake"'),
+        encoding="utf-8",
+    )
+    return project
+
+
+def test_the_sprites_profile_runs_the_whole_sheet_path_on_the_fake_backend(tmp_path: Path):
+    # GPU-free proof of the shipped recipe: it binds, `frame_grid` cuts the 512 render into 4x4
+    # cells, every gate judges the result, and the pack carries the clips. Only a live run can
+    # judge the pixels, which is why issue #24 stays open.
+    config = load_config(_fake_sheet_project(tmp_path))
+    outcome = execute_run(config, make_backend(config))
+
+    assert outcome.status == "complete"
+    assert (outcome.accepted, outcome.rejected, outcome.failed) == (1, 0, 0)
+    record = json.loads((outcome.run_dir / "run.json").read_text(encoding="utf-8"))
+    job = record["jobs"][0]
+    assert job["postprocess"] == [
+        "frame_grid",
+        "alpha_hard",
+        "alpha_trim",
+        "center_anchor",
+        "palette_snap",
+        "pad_to_grid",
+    ]
+    statuses = {gate["gate"]: gate["status"] for gate in job["gates"]}
+    assert statuses["frame_count"] == "pass"
+    assert statuses["frames_aligned"] == "pass"
+    assert statuses["palette_conformance"] == "pass"
+    assert statuses["binary_alpha"] == "pass"
+
+    with Image.open(config.root / job["post"][0]["path"]) as opened:
+        assert opened.size == (128, 128)
+
+    result = publish(config, outcome.run_dir, allow_unreviewed=True)
+    manifest = json.loads((result.path / "pack.json").read_text(encoding="utf-8"))
+    sprite = manifest["assets"][0]["engine"]["sprite"]
+    assert (sprite["cols"], sprite["rows"], sprite["frames"]) == (4, 4, 16)
 
 
 def test_prepare_project_refuses_to_overwrite_by_default(tmp_path: Path):

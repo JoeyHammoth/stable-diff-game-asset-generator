@@ -23,6 +23,7 @@ Every published pack contains `LICENSES.md` with:
 - each LoRA name and strength;
 - the palette file and its content hash;
 - the source guide's model and soundfont provenance where available;
+- any attribution or notice obligations recorded on the resolved register rows;
 - a warning that model weights are not distributed with the pack.
 
 This is an audit trail, not a licence grant. The model register adds the licence facts that the
@@ -37,7 +38,8 @@ is the human view. The checker enforces:
 - a unique id for every component;
 - an owner source URL and an evidence level;
 - a positive revenue cap whenever a licence is marked `capped`;
-- closed status and use vocabularies, so a typo cannot silently downgrade a risk.
+- closed status and use vocabularies, so a typo cannot silently downgrade a risk;
+- obligations, when present, are non-empty strings rather than a free-form comment.
 
 Run it with:
 
@@ -87,7 +89,8 @@ Before adding a model:
 1. Add a register row with the owner's licence URL.
 2. Use `primary` evidence only when the licence itself was read; otherwise mark it `secondary`.
 3. State output and training rights separately.
-4. Record any revenue cap and deployer duty in the notes.
+4. Record any revenue cap, deployer duty, and required attribution in the row: duties in `notes`,
+   and attribution or notice text under `obligations` so packs carry it.
 5. Add the recipe and a live evaluation.
 6. Update the generated docs with `python tools/model_register.py render`.
 

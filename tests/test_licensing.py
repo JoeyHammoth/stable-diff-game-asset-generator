@@ -46,6 +46,8 @@ components:
     evidence: primary
     status: recommended
     notes: Test adapter.
+    obligations:
+      - Ship this notice when the weights are redistributed.
   - id: flux-9b
     name: FLUX.2 klein 9B
     category: image
@@ -245,3 +247,28 @@ def test_pack_records_licence_facts_in_pack_json_and_licenses_md(tmp_path: Path)
     assert "CreativeML OpenRAIL-M" in licenses
     assert "primary" in licenses
     assert "https://example.com/mit-lora" in licenses
+    assert "Ship this notice when the weights are redistributed." in licenses
+    assert manifest["licensing"]["components"][1]["obligations"] == [
+        "Ship this notice when the weights are redistributed."
+    ]
+
+
+def test_an_external_loader_resolves_the_model_component(tmp_path: Path):
+    root = _project(tmp_path)
+    toml = (root / "sdga.toml").read_text(encoding="utf-8")
+    toml = (
+        toml.replace('checkpoint = "sd_v1-5.safetensors"\n', "")
+        .replace('"sd_v1-5.safetensors" = "sd-1-5"\n', '"custom_base.safetensors" = "sd-1-5"\n')
+        .replace(
+            "[backend]",
+            "[style.external_model]\n"
+            'node = "RDFlow64Loader"\n'
+            'file = "custom_base.safetensors"\n\n'
+            "[backend]",
+        )
+    )
+    (root / "sdga.toml").write_text(toml, encoding="utf-8")
+
+    report = evaluate(load_config(root))
+    assert [item.role for item in report.components] == ["model", "lora:1"]
+    assert [item.component.id for item in report.components] == ["sd-1-5", "mit-lora"]

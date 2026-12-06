@@ -89,16 +89,22 @@ pack adds:
       "revenue_cap_usd": null,
       "source": "https://huggingface.co/runwayml/stable-diffusion-v1-5",
       "evidence": "primary",
-      "status": "legacy"
+      "status": "legacy",
+      "obligations": []
     }
   ],
   "warnings": []
 }
 ```
 
+The `role` is `checkpoint` for a `[style.checkpoint]` project, `model` when
+`[style.external_model]` names a file a custom node loads, and `lora:N` for each adapter.
+
 The same facts appear in a **Licensing decision** table in `LICENSES.md`: role, installed file,
-component name, register id, licence, cap, output use, evidence, and source. The pack still does
-not distribute weights, and the policy does not grant rights the licence withholds.
+component name, register id, licence, cap, output use, evidence, and source. Rows whose register
+entry carries `obligations` also get those notices listed below the table, because a pack may be
+one redistribution away from needing them. The pack still does not distribute weights, and the
+policy does not grant rights the licence withholds.
 
 Warnings are recorded but do not fail a shippable commercial pack: `evidence` other than `primary`,
 and register status `benchmark` or `avoid`, are prompts to re-read the licence. A prohibited or

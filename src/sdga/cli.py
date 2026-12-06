@@ -286,12 +286,13 @@ def make_backend(config: Config) -> GenerationBackend:
         # The fake reports the models the style actually asks for, so doctor is telling
         # the truth about this project rather than about a hardcoded fixture.
         style = config.style
-        return FakeBackend(
-            models={
-                "checkpoints": (style.checkpoint,),
-                "loras": tuple(lora.name for lora in style.loras),
-            }
-        )
+        models: dict[str, tuple[str, ...]] = {
+            "checkpoints": (style.checkpoint,) if style.checkpoint else (),
+            "loras": tuple(lora.name for lora in style.loras),
+        }
+        if style.external_model is not None and style.external_model.folder:
+            models[style.external_model.folder] = (style.external_model.file,)
+        return FakeBackend(models=models)
     # The project root lets the adapter upload references by content address (T17).
     return ComfyUIBackend(config.backend, project_root=config.root)
 

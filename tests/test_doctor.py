@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from _project import make_project
+from _project import TOML, make_project
 
 from sdga import doctor
 from sdga.backends import CapabilityGap, FakeBackend
@@ -91,6 +91,27 @@ def test_checkpoint_is_skipped_on_the_fake_backend(project: Path):
     config = load_config(project)
     report = doctor.run(config, FakeBackend())
     assert _check(report, "checkpoint").status == "skipped"
+
+
+def test_an_external_loader_is_checked_as_a_node_not_a_checkpoint(tmp_path: Path):
+    toml = TOML.replace('checkpoint = "sd_v1-5.safetensors"\n', "").replace(
+        "[backend]",
+        "[style.external_model]\n"
+        'node = "RDFlow64Loader"\n'
+        'file = "rd_flow_64.safetensors"\n\n'
+        "[backend]",
+    )
+    config = load_config(make_project(tmp_path, toml=toml))
+
+    missing = doctor.run(config, FakeBackend())
+    assert _check(missing, "model").status == "fail"
+    assert "RDFlow64Loader" in _check(missing, "model").detail
+    assert not missing.ok
+
+    present = doctor.run(config, FakeBackend(nodes=("RDFlow64Loader",)))
+    check = _check(present, "model")
+    assert check.status == "pass"
+    assert "not a ComfyUI combo" in check.detail
 
 
 def test_unreachable_backend_is_a_failing_check(project: Path):

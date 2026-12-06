@@ -168,6 +168,14 @@ components:
       https://retrodiffusion.ai. Code is MIT; the prompt reader is Apache-2.0. The
       model card's prose still says CC BY-NC 4.0; the licence file (v1.0, 25
       November 2026) replaced it, so read the licence file.
+    obligations:
+      - >-
+        When redistributing the model or a derivative, ship the RD Flow 64 Model
+        License, the copyright notice, and "RD Flow 64 by Retro Diffusion" linking
+        https://retrodiffusion.ai.
+      - >-
+        Do not use generated images to train or improve any AI model; the licence says
+        this limit survives termination.
 
   - id: wan-2-2
     name: Wan 2.2

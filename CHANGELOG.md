@@ -36,6 +36,11 @@ All notable changes to this project are documented here. The format follows
 - A Tiled and LDtk handoff walkthrough covering parallax layers, pack import hints, and Material
   Maker for PBR and lit-2D textures.
 - An OpenSSF Scorecard workflow, with every third-party action pinned to a commit SHA.
+- `[style.external_model]` for primary models a custom node loads instead of a ComfyUI
+  checkpoint, with `doctor` node checks, `model`-role licence resolution, and
+  `${style.external_model.file}` in recipes.
+- Optional `obligations` on register rows, rendered into the generated register page and copied
+  into a pack's `LICENSES.md` and `pack.json` when the row is resolved.
 
 ### Changed
 
