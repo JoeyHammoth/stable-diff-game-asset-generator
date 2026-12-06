@@ -1,0 +1,13 @@
+stable-diff-game-asset-generator
+Copyright (c) 2026 James Nikolas Putradi
+
+The MIT License in LICENSE applies to the source code and documentation authored in this
+repository. It does not grant rights to third-party model weights, checkpoints, LoRAs, training
+datasets, palettes, fonts, soundfonts, reference art, or generated assets. Those components carry
+their own terms.
+
+The repository does not distribute model weights or training data. The model and tool register
+records the licence facts known at the register date; it is not legal advice and does not replace
+the licence shipped with a checkpoint.
+
+See docs/licensing.md and model-register.yaml for the current inventory.

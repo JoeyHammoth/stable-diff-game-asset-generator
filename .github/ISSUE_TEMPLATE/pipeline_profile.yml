@@ -1,0 +1,63 @@
+name: Model or pipeline profile
+description: Propose a new base model, adapter, motion route, or audio provider.
+title: "profile: "
+labels: ["area: models", "needs:triage", "type: research"]
+assignees: ["JoeyHammoth"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A model is not supported because it produced one good image. Read the verification protocol
+        in `docs/08-pipeline-landscape-2026.md` and the licensing rules before opening this.
+  - type: input
+    id: component
+    attributes:
+      label: Component and exact checkpoint
+      placeholder: "FLUX.2 klein 4B Base, black-forest-labs/FLUX.2-klein-4B"
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence and source URL
+      description: Link the licence itself, not a blog. Note any revenue cap, output restriction, or training ban.
+      placeholder: "Apache-2.0, https://huggingface.co/..."
+    validations:
+      required: true
+  - type: textarea
+    id: fit
+    attributes:
+      label: Fit in the pipeline
+      description: Which asset kinds, which recipe family, and which stage replaces or augments the baseline?
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Runtime requirements
+      description: ComfyUI version, custom nodes, model folders, VRAM, and any offload/quantisation.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence plan
+      description: What representative assets, gates, comparison, and live smoke will prove support?
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks
+      description: Licence, quality, identity drift, VRAM, supply chain, or maintenance risk.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: The licence is linked from the owner, not only a roundup.
+          required: true
+        - label: I have not added model weights or training data to the repository.
+          required: true
+        - label: I understand a register row is not a support claim.
+          required: true
