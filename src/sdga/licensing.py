@@ -14,6 +14,7 @@ Two rules are deliberate:
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -176,6 +177,42 @@ class LicenseReport:
             components=tuple(components),
             warnings=tuple(warnings),
         )
+
+
+def read_pack_report(root: Path, pack: str | Path) -> LicenseReport:
+    """Read the licensing block a published pack recorded, without the project's register.
+
+    A recipient of a pack has the pack, not the project: this is how they read the facts
+    that decided `shippable` without reproducing the author's policy or trusting prose.
+    """
+    path = Path(pack)
+    if not path.is_absolute() and not (path / "pack.json").is_file():
+        path = root / path
+    manifest = path / "pack.json"
+    if not manifest.is_file():
+        raise SdgaError(
+            f"no pack.json in {path}",
+            remedy="pass the directory `sdga publish` wrote, e.g. packs/mygame-2026-12-07-01",
+        )
+    try:
+        document = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SdgaError(
+            f"cannot read {manifest.as_posix()}: {exc}", remedy="re-publish the pack"
+        ) from None
+    if not isinstance(document, Mapping):
+        raise SdgaError(f"{manifest.as_posix()} is not a JSON object", remedy="re-publish the pack")
+    stored = document.get("licensing")
+    if stored is None:
+        raise SdgaError(
+            "this pack records no licensing block",
+            location=manifest.as_posix(),
+            remedy=(
+                "the project had no [licensing] policy when it was published; re-publish "
+                "with one, or read the project policy instead"
+            ),
+        )
+    return LicenseReport.from_dict(stored)
 
 
 class LicenseError(SdgaError):
@@ -495,5 +532,6 @@ __all__ = [
     "ResolvedComponent",
     "evaluate",
     "load_register",
+    "read_pack_report",
     "render_section",
 ]

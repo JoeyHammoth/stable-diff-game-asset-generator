@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from _project import REPO_ROOT, make_project
+from _project import REPO_ROOT, TOML, make_project
 
 from sdga.backends.comfyui.recipe import load_recipe, load_recipes
 from sdga.config import load_config
@@ -82,6 +82,44 @@ def test_loads_the_shipped_terrain_recipe():
     assert "seamless_tile" in recipe.gates
     assert "KSampler" in recipe.requires_nodes
     assert recipe.requires_models["checkpoints"] == ("${style.checkpoint}",)
+
+
+def test_a_recipe_binds_the_external_model_file_under_a_custom_loader(tmp_path: Path):
+    # A project with [style.external_model] has no `checkpoint`, so a recipe that needs the
+    # base weights must name `style.external_model.file`; both `requires` and `bind` resolve it.
+    root = make_project(
+        tmp_path,
+        toml=TOML.replace('checkpoint = "sd_v1-5.safetensors"\n', "").replace(
+            "[[style.loras]]",
+            "[style.external_model]\n"
+            'node = "ExampleExternalLoader"\n'
+            'file = "example_base.safetensors"\n'
+            "\n[[style.loras]]",
+        ),
+    )
+    recipe_yaml = root / "recipes" / "terrain_tile.yaml"
+    recipe_yaml.write_text(
+        recipe_yaml.read_text(encoding="utf-8").replace(
+            'checkpoints: ["${style.checkpoint}"]',
+            'checkpoints: ["${style.external_model.file}"]',
+        ),
+        encoding="utf-8",
+    )
+    graph_path = root / "recipes" / "terrain_tile.graph.json"
+    graph = json.loads(graph_path.read_text(encoding="utf-8"))
+    graph["1"]["inputs"]["ckpt_name"] = "${style.external_model.file}"
+    graph_path.write_text(json.dumps(graph), encoding="utf-8")
+
+    config = load_config(root)
+    requirement = next(
+        item
+        for item in load_recipes(config).requirements(config.style)
+        if item.recipe.startswith("terrain_tile")
+    )
+    assert requirement.models["checkpoints"] == ("example_base.safetensors",)
+
+    bound = load_recipe(recipe_yaml).bind(_context(style=config.style.style_body()))
+    assert bound["1"]["inputs"]["ckpt_name"] == "example_base.safetensors"
 
 
 def test_binding_preserves_types():

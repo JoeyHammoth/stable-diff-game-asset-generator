@@ -13,7 +13,7 @@ from sdga.backends.comfyui import load_recipes
 from sdga.canonical import hash_file
 from sdga.cli import main, make_backend
 from sdga.config import load_config
-from sdga.errors import SdgaError
+from sdga.errors import EXIT_FAILURE, SdgaError
 from sdga.licensing import evaluate
 from sdga.pack import publish
 from sdga.pipeline import execute_run, verify_pack
@@ -283,6 +283,50 @@ def test_the_licenses_command_prints_the_decision_and_obligations(tmp_path: Path
 
     assert main(["licenses", "--project", str(root), "--prototype"]) == 0
     assert "shippable: no" in capsys.readouterr().out
+
+
+def test_licenses_reads_a_published_pack_without_the_project_register(tmp_path: Path, capsys):
+    # --pack is a read-out of what the pack recorded: a recipient has the pack, not the
+    # author's register, and must still be able to see why it is non-shippable.
+    root = _project(tmp_path, base="flux-9b", mode="prototype")
+    config = load_config(root)
+    outcome = execute_run(config, make_backend(config), assets=["terrain/moss_stone"])
+    result = publish(config, outcome.run_dir, allow_unreviewed=True)
+    (root / "register.yaml").unlink()
+
+    relative = result.path.relative_to(root).as_posix()
+    assert main(["licenses", "--project", str(root), "--pack", relative]) == 0
+    out = capsys.readouterr().out
+    assert "FLUX Non-Commercial License" in out
+    assert "shippable: no" in out
+
+    assert main(["licenses", "--project", str(root), "--pack", relative, "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["mode"] == "prototype"
+    assert [item["id"] for item in payload["components"]] == ["flux-9b", "mit-lora"]
+
+
+def test_licenses_refuses_to_combine_pack_with_prototype(tmp_path: Path, capsys):
+    root = _project(tmp_path)
+    config = load_config(root)
+    outcome = execute_run(config, make_backend(config), assets=["terrain/moss_stone"])
+    result = publish(config, outcome.run_dir, allow_unreviewed=True)
+
+    code = main(["licenses", "--project", str(root), "--pack", str(result.path), "--prototype"])
+
+    assert code == 2
+    assert "cannot be combined with --pack" in capsys.readouterr().err
+
+
+def test_licenses_says_so_when_a_pack_records_no_licensing_block(tmp_path: Path, capsys):
+    config = load_config(make_project(tmp_path))
+    outcome = execute_run(config, make_backend(config), assets=["terrain/moss_stone"])
+    result = publish(config, outcome.run_dir, allow_unreviewed=True)
+
+    code = main(["licenses", "--project", str(tmp_path), "--pack", str(result.path)])
+
+    assert code == EXIT_FAILURE
+    assert "records no licensing block" in capsys.readouterr().err
 
 
 def test_validate_compares_licenses_md_with_pack_json(tmp_path: Path):

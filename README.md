@@ -97,7 +97,8 @@ sdga status [--run ID] [--json] # backend queue + latest run state
 sdga validate [PACK|RUN]        # re-run gates and byte-level integrity; no backend
 sdga review  [--asset ID] [--approve|--reject] [--note]
 sdga publish [--run ID]         # write packs/<pack_id>/
-sdga licenses [--prototype]     # resolved licence facts and obligations; no backend
+sdga licenses [--prototype|--pack DIR]
+                                # licence facts and obligations; no backend
 sdga palette extract IMAGE      # author a palette once; never per asset
 sdga adapt   --engine godot     # optional engine data from a pack
 sdga gc      [--keep-runs N]    # provenance-safe retention

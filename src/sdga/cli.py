@@ -138,6 +138,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="evaluate as a non-shippable prototype instead of the configured mode",
     )
+    licenses_cmd.add_argument(
+        "--pack",
+        default=None,
+        metavar="DIR",
+        help="read the licensing block a published pack recorded instead of the project policy",
+    )
     licenses_cmd.add_argument("--json", action="store_true", help="emit the report as JSON")
     licenses_cmd.set_defaults(func=cmd_licenses)
 
@@ -436,11 +442,26 @@ def cmd_publish(args: argparse.Namespace) -> int:
 
 def cmd_licenses(args: argparse.Namespace) -> int:
     config = load_config(args.project)
-    report = licensing.evaluate(config, mode="prototype" if args.prototype else None)
+    if args.pack is not None:
+        if args.prototype:
+            raise UsageError(
+                "--prototype evaluates the project policy, so it cannot be combined with --pack",
+                remedy="read the pack as published, or drop --pack to evaluate the project",
+            )
+        # A pack is a record: it is read as published, never re-evaluated against today's
+        # register, so a recipient can check the facts without the author's policy files.
+        report = licensing.read_pack_report(config.root, args.pack)
+    else:
+        report = licensing.evaluate(config, mode="prototype" if args.prototype else None)
     if args.json:
         print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
         return EXIT_OK
 
+    _print_license_report(report)
+    return EXIT_OK
+
+
+def _print_license_report(report: licensing.LicenseReport) -> None:
     headers = ("ROLE", "INSTALLED FILE", "COMPONENT", "LICENCE", "OUTPUT", "EVIDENCE")
     rows = [
         (
@@ -475,7 +496,6 @@ def cmd_licenses(args: argparse.Namespace) -> int:
         print("obligations: none recorded for these components")
     for warning in report.warnings:
         print(f"warning: {warning}")
-    return EXIT_OK
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
