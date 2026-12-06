@@ -122,6 +122,19 @@ assets:
     params: { height_strength: 2.0, flip_g: false }
 """
 
+LIVE_ASSETS = (
+    DEFAULT_ASSETS
+    + """\
+  - id: concept/ranger_portrait
+    kind: concept
+    prompt: portrait bust of the forest ranger, front view, flat colours
+    size: [64, 64]
+    references:
+      style_anchor: concepts/cleaned/ranger.png
+    gates: { aa_suspect: warn }
+"""
+)
+
 REFS: dict[str, tuple[tuple[int, int], tuple[tuple[int, int, int, int], ...]]] = {
     "concepts/cleaned/floor.png": ((64, 64), ((31, 34, 41, 255), (58, 99, 64, 255))),
     "concepts/cleaned/ranger.png": ((64, 64), ((31, 34, 41, 255), (198, 214, 163, 255))),

@@ -1,0 +1,49 @@
+schema: 1
+name: example-style
+trigger_token: ExampleStyle
+rights_confirmed: false # set true only after a human has checked every image's rights
+license:
+  id: CC-BY-4.0
+  url: https://creativecommons.org/licenses/by/4.0/
+  permits_training: true
+  permits_derivatives: true
+  attribution: Replace with the rights holder
+base_model: runwayml/stable-diffusion-v1-5
+training:
+  rank: 8
+  alpha: 4
+  epochs: 10
+  save_every_n_epochs: 5
+  resolution: 512
+  batch_size: 1
+  repeats: 10
+  learning_rate: 0.0001
+  text_encoder_learning_rate: 0.00005
+  seed: 1234
+  optimizer: AdamW
+  train_text_encoder: false
+# Replace this block with the real, licensed dataset. The three sample entries show the
+# required shape; `lora.py validate` requires at least eight training images and a real
+# sha256 for each. Run `lora.py hash` after the final crop and paste the hashes here.
+images:
+  - file: images/01.png
+    caption: ExampleStyle, flat colours, crisp outlines, limited palette, dungeon stone
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    source: Owned commission
+    split: train
+  - file: images/02.png
+    caption: ExampleStyle, flat colours, crisp outlines, limited palette, moss and stone
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    source: Owned commission
+    split: train
+  - file: images/03.png
+    caption: ExampleStyle, flat colours, crisp outlines, limited palette, forest cloth
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    source: Owned commission
+    split: train
+# Three unseen assets are evaluated after training; they are not training images.
+eval_assets:
+  - terrain/moss_stone
+  - concept/ranger_portrait
+  - ui/button_normal
+  - terrain/moss_stone_normal
