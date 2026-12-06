@@ -104,12 +104,39 @@ Warnings are recorded but do not fail a shippable commercial pack: `evidence` ot
 and register status `benchmark` or `avoid`, are prompts to re-read the licence. A prohibited or
 over-cap component is a failure, not a warning.
 
+## Register freshness
+
+The policy can only enforce what the register records. To keep the records from silently aging,
+`tools/model_register.py check` accepts a review window:
+
+```bash
+python tools/model_register.py check --max-age-days 90 --docs docs/09-model-register.md
+```
+
+It fails when `updated` is older than the window, when the review date is in the future, or when
+the generated page is out of sync. Pull requests use **90 days**. The
+[`register-freshness` workflow](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/blob/main/.github/workflows/register-freshness.yml)
+runs monthly with a **120-day** window; when the check fails it opens or updates one
+**Licence register review (stale)** issue instead of touching the register.
+
+The review issue is a checklist, not an automatic licence update:
+
+- re-read every row's primary source for caps, output rights, and training bans;
+- keep or change the source URL and evidence level deliberately;
+- update `updated` only after the review;
+- regenerate `docs/09-model-register.md` and run the same check.
+
+No workflow commits a licence change without a human. The scheduled job cannot know whether a
+new term is acceptable for your product; it can only keep an unreviewed register from looking
+fresh.
+
 ## Tests and limits
 
 The deterministic tests cover allowed, prohibited, capped-above, capped-below, unknown, prototype,
 and pack-output cases. They use a fixture register and do not download weights.
 
 The policy reads the fields in the register; it does not verify that a licence page still says what
-the register recorded. Register freshness is a separate backlog item. The policy also cannot see
-training-data rights, platform disclosure rules, or obligations that are not represented in the
-register schema. Those remain human checks.
+the register recorded. The freshness check forces a periodic human review, but it cannot decide
+whether new terms are acceptable. The policy also cannot see training-data rights, platform
+disclosure rules, or obligations that are not represented in the register schema. Those remain
+human checks.

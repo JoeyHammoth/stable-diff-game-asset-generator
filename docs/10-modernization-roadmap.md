@@ -149,6 +149,27 @@ carries enough hints for import; no engine binary enters CI.
 
 ---
 
+## Phase M8 — Keep the register fresh
+
+**Problem:** a licence register becomes dangerous when it is treated as permanent. Caps, output
+rights, and training bans change between model releases, and a checked document can silently
+become wrong.
+
+**Work:**
+
+1. Add an age check to `tools/model_register.py`.
+2. Use a PR-sized window in CI and a longer scheduled window.
+3. Open or update one review issue when the scheduled check fails; never edit a licence
+   automatically.
+4. Give the reviewer a primary-source checklist for caps, output rights, and training bans.
+
+**Acceptance:** a stale register fails visibly, the scheduled job maintains a single issue, and
+the generated docs link the policy. See [Register freshness](11-licensing-enforcement.md#register-freshness).
+
+**Status:** implemented with a 90-day PR window and a 120-day monthly workflow.
+
+---
+
 ## Out of scope
 
 - Hosting or downloading model weights.

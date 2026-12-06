@@ -32,7 +32,7 @@ jobs:
           python -m pip install -r requirements-docs.txt
 
       - name: Model register is current
-        run: python tools/model_register.py check --docs docs/09-model-register.md
+        run: python tools/model_register.py check --docs docs/09-model-register.md --max-age-days 90
 
       - name: Build the site in strict mode
         run: mkdocs build --strict

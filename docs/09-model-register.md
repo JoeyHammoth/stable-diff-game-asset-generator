@@ -4,6 +4,14 @@
 
 Register date: **2026-12-06**. This is a licence inventory, not legal advice.
 
+## Freshness policy
+
+Pull requests check that `updated` is no more than **90 days** old. A monthly scheduled
+workflow checks a **120-day** limit and opens or updates one review issue when the
+register is stale. The check never edits a licence fact; a human re-reads the source,
+updates the row and `updated`, then regenerates this page. See
+[Register freshness](11-licensing-enforcement.md#register-freshness).
+
 ## How to read it
 
 | Field | Meaning |
@@ -146,7 +154,7 @@ Large video model with native audio. The revenue cap and VRAM requirements are r
 ## Current project position
 
 - The **verified baseline** is SD 1.5 with a pixel-art LoRA. That is what the live GPU smoke test exercises today.
-- **FLUX.2 klein 4B + a compatible LoRA** is the preferred commercially clean modernisation target. It still needs a recipe, a capability probe entry, and a verified live run before this project can claim support.
+- **FLUX.2 klein 4B + a compatible LoRA** is the preferred commercially clean modernisation target. A checked-in live-smoke profile and runner guide exist, but this project cannot claim support until a real GPU run is attached.
 - **RD Flow 64** is an anchor-sprite option for non-commercial work only.
 - **MusicGen** remains available as a prototype bed backend. Its weights are non-commercial, so it must not produce a shipped soundtrack.
 - New model families become supported by adding a recipe and a live evaluation, not by adding a row to this table.

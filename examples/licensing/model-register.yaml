@@ -1,0 +1,23 @@
+schema: 1
+updated: "2026-12-06"
+scope: >-
+  A one-row teaching register for examples/licensing. The canonical inventory is the
+  repository-root model-register.yaml; copy the relevant rows into a real project and keep
+  their source and evidence fields intact.
+
+components:
+  - id: sd-1-5
+    name: Stable Diffusion 1.5
+    category: image
+    license: CreativeML OpenRAIL-M
+    model_use: allowed
+    output_use: allowed
+    training_use: restricted
+    revenue_cap_usd: null
+    source: https://huggingface.co/runwayml/stable-diffusion-v1-5
+    evidence: primary
+    status: legacy
+    notes: >-
+      Example baseline row. Commercial use is permitted subject to the OpenRAIL-M use
+      restrictions; record those restrictions in the pack. This example has no adapter,
+      so there is no LoRA row to resolve.

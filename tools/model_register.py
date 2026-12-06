@@ -20,6 +20,7 @@ import re
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -191,6 +192,14 @@ def render_markdown(updated: str, components: Sequence[Component]) -> str:
         "",
         f"Register date: **{updated}**. This is a licence inventory, not legal advice.",
         "",
+        "## Freshness policy",
+        "",
+        "Pull requests check that `updated` is no more than **90 days** old. A monthly scheduled",
+        "workflow checks a **120-day** limit and opens or updates one review issue when the",
+        "register is stale. The check never edits a licence fact; a human re-reads the source,",
+        "updates the row and `updated`, then regenerates this page. See",
+        "[Register freshness](11-licensing-enforcement.md#register-freshness).",
+        "",
         "## How to read it",
         "",
         "| Field | Meaning |",
@@ -242,8 +251,8 @@ def render_markdown(updated: str, components: Sequence[Component]) -> str:
             "- The **verified baseline** is SD 1.5 with a pixel-art LoRA. That is what the live "
             "GPU smoke test exercises today.",
             "- **FLUX.2 klein 4B + a compatible LoRA** is the preferred commercially clean "
-            "modernisation target. It still needs a recipe, a capability probe entry, and a "
-            "verified live run before this project can claim support.",
+            "modernisation target. A checked-in live-smoke profile and runner guide exist, "
+            "but this project cannot claim support until a real GPU run is attached.",
             "- **RD Flow 64** is an anchor-sprite option for non-commercial work only.",
             "- **MusicGen** remains available as a prototype bed backend. Its weights are "
             "non-commercial, so it must not produce a shipped soundtrack.",
@@ -255,8 +264,37 @@ def render_markdown(updated: str, components: Sequence[Component]) -> str:
     return "\n".join(lines)
 
 
-def check(register: Path, docs: Path | None = None) -> tuple[str, tuple[Component, ...]]:
+def check(
+    register: Path,
+    docs: Path | None = None,
+    *,
+    max_age_days: int | None = None,
+    today: date | None = None,
+) -> tuple[str, tuple[Component, ...]]:
+    """Validate the register, optionally fail when its review date is too old.
+
+    Freshness is a human-review prompt, not a licence change: the only outcome is a clear
+    failure that names the register and the re-check checklist. `today` is injectable so the
+    policy has deterministic tests.
+    """
     updated, components = load_register(register)
+    if max_age_days is not None:
+        if max_age_days < 0:
+            raise RegisterError("max age must be zero or more days")
+        current = today or date.today()
+        reviewed = date.fromisoformat(updated)
+        age = (current - reviewed).days
+        if age < 0:
+            raise RegisterError(
+                f"register review date {updated} is in the future; "
+                "use the date the sources were actually checked"
+            )
+        if age > max_age_days:
+            raise RegisterError(
+                f"register is stale: reviewed {updated}, {age} days old, "
+                f"maximum {max_age_days}. Re-read the primary sources for caps, output "
+                "rights, and training bans, then update `updated` and regenerate the docs"
+            )
     if docs is not None:
         expected = render_markdown(updated, components)
         try:
@@ -276,14 +314,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     check_parser = sub.add_parser("check", help="validate the register and optionally the docs")
     check_parser.add_argument("--docs", type=Path)
+    check_parser.add_argument(
+        "--max-age-days",
+        type=int,
+        default=None,
+        metavar="DAYS",
+        help="fail when `updated` is older than this many days",
+    )
     render_parser = sub.add_parser("render", help="write the Markdown register")
     render_parser.add_argument("--docs", type=Path, default=DEFAULT_DOCS)
     args = parser.parse_args(argv)
 
     try:
         if args.command == "check":
-            updated, components = check(args.register, args.docs)
-            print(f"ok: {len(components)} component(s), updated {updated}")
+            updated, components = check(
+                args.register,
+                args.docs,
+                max_age_days=args.max_age_days,
+            )
+            suffix = ""
+            if args.max_age_days is not None:
+                age = (date.today() - date.fromisoformat(updated)).days
+                suffix = f" ({age} day(s) old, max {args.max_age_days})"
+            print(f"ok: {len(components)} component(s), updated {updated}{suffix}")
             return 0
         updated, components = load_register(args.register)
         args.docs.write_text(render_markdown(updated, components), encoding="utf-8")
