@@ -576,9 +576,7 @@ def load_config(project: str | Path) -> Config:
                 location=licensing_where,
                 remedy="known modes: commercial, prototype",
             )
-        revenue_usd = _int(
-            licensing_table, "revenue_usd", licensing_where, default=0, minimum=0
-        )
+        revenue_usd = _int(licensing_table, "revenue_usd", licensing_where, default=0, minimum=0)
         alias_table = _table(licensing_table, "aliases", licensing_where, required=False)
         aliases: dict[str, str] = {}
         for filename, component_id in alias_table.items():
