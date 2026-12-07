@@ -465,7 +465,9 @@ def test_all_refuses_a_profile_directory_missing_from_profile_names(
     # `--all` iterates PROFILE_NAMES, so a directory the tuple does not list would be rehearsed by
     # nobody. Naming it up front beats finding out from the summary after every other profile ran.
     root = tmp_path / "profiles"
-    for name in ("baseline", "mystery"):
+    for name in (*live_smoke.PROFILE_NAMES, "mystery"):
+        if name == "baseline":
+            continue
         (root / name).mkdir(parents=True)
         (root / name / "sdga.toml").write_text("", encoding="utf-8")
     monkeypatch.setattr(live_smoke, "PROFILES", root)
@@ -474,7 +476,7 @@ def test_all_refuses_a_profile_directory_missing_from_profile_names(
 
     assert code == 2
     err = capsys.readouterr().err
-    assert "profile directories missing from PROFILE_NAMES: mystery" in err
+    assert "mystery: profile directory has no PROFILE_NAMES entry" in err
     # It stopped before rehearsing anything, including the profiles it does know.
     assert not (tmp_path / "work" / "sdga-rehearsal-baseline").exists()
 
@@ -499,3 +501,80 @@ def test_all_rehearsal_runs_a_profile_through_every_step(tmp_path: Path):
         "adapt",
     ]
     assert (rehearsal / "godot").is_dir()
+
+
+def test_the_shipped_tree_agrees_with_the_registry():
+    # Both directions of the check are empty on a healthy checkout, so a real disagreement stands
+    # out instead of hiding among known ones.
+    assert live_smoke.registry_problems() == []
+
+
+def test_all_refuses_a_registered_profile_with_no_project_directory(
+    tmp_path: Path, monkeypatch, capsys
+):
+    # A directory without an sdga.toml is not a project, so prepare_project would fail deep in the
+    # copy with a FileNotFoundError. The guard names the profile before anything starts.
+    root = tmp_path / "profiles"
+    for name in live_smoke.PROFILE_NAMES:
+        if name == "baseline":
+            continue
+        (root / name).mkdir(parents=True)
+    monkeypatch.setattr(live_smoke, "PROFILES", root)
+
+    code = live_smoke.main(["--fake", "--all", "--dry-run", "--workdir", str(tmp_path / "work")])
+
+    assert code == 2
+    assert "flux2-klein-4b: no project directory at" in capsys.readouterr().err
+
+
+def test_prepare_project_names_a_missing_registry_row(tmp_path: Path, monkeypatch):
+    models = dict(live_smoke.PROFILE_MODELS)
+    models.pop("flux2-klein-4b")
+    monkeypatch.setattr(live_smoke, "PROFILE_MODELS", models)
+
+    with pytest.raises(live_smoke.SmokeError, match="is incomplete: missing from PROFILE_MODELS"):
+        live_smoke.prepare_project(
+            tmp_path / "work",
+            url="http://127.0.0.1:8188",
+            checkpoint="flux2-klein-4b.safetensors",
+            lora="flux2_pixel_art.safetensors",
+            profile="flux2-klein-4b",
+        )
+
+
+def test_list_prints_every_profile_and_writes_nothing(tmp_path: Path, capsys):
+    code = live_smoke.main(["--list", "--workdir", str(tmp_path)])
+
+    assert code == 0
+    out = capsys.readouterr().out
+    for profile in live_smoke.PROFILE_NAMES:
+        checkpoint, lora = live_smoke.PROFILE_MODELS[profile]
+        assert profile in out
+        assert checkpoint in out
+        assert lora in out
+    baseline = live_smoke.profile_dir("baseline") / live_smoke.BASELINE_NAME
+    assert f"{baseline.as_posix()} (present)" in out
+    # `--list` is a read-out: it must not create the workdir or a project.
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_list_json_is_the_same_registry_as_data(capsys):
+    code = live_smoke.main(["--list", "--json"])
+
+    assert code == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [row["profile"] for row in rows] == list(live_smoke.PROFILE_NAMES)
+    assert all(row["baseline_present"] for row in rows), rows
+    assert rows[0]["assets"] == list(live_smoke.PROFILE_ASSETS["baseline"])
+
+
+def test_list_names_a_registry_gap_instead_of_raising(monkeypatch, capsys):
+    models = {name: value for name, value in live_smoke.PROFILE_MODELS.items()}
+    models.pop("flux2-klein-base-4b-sprites")
+    monkeypatch.setattr(live_smoke, "PROFILE_MODELS", models)
+
+    code = live_smoke.main(["--list"])
+
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "flux2-klein-base-4b-sprites: missing from PROFILE_MODELS" in err

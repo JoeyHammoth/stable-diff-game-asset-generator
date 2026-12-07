@@ -41,8 +41,15 @@ gates as `drift` rows next to the error.
 
 `--fake --all` rehearses every shipped profile in one command, each into
 `<workdir>/sdga-rehearsal-<profile>`, which is the layout CI's artifact and summary expect. It
-refuses to start when a directory under `profiles/` has no `PROFILE_NAMES` entry, so a new
-profile cannot be left out of the rehearsal without anyone noticing.
+refuses to start when `profiles/` and the registry tables disagree in either direction: a profile
+directory with no `PROFILE_NAMES` entry, or an entry with no project directory or no
+`PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row. A listed profile with a missing row used to
+fail later with a `KeyError` or `FileNotFoundError`; now the disagreement is named before anything
+starts.
+
+`--list` prints that registry instead of running anything: each profile's checkpoint, LoRA,
+assets, and rehearsal baseline, with any disagreement named first. It writes nothing, needs no
+server, and `--list --json` is the same rows as data.
 """
 
 from __future__ import annotations
@@ -170,6 +177,83 @@ def unregistered_profiles(root: Path | None = None) -> list[str]:
     return [name for name in _shipped_profiles(root or PROFILES) if name not in PROFILE_NAMES]
 
 
+def _profile_gaps(profile: str, directory: Path | None = None) -> list[str]:
+    """What a profile's project directory or the registry tables are missing.
+
+    `prepare_project` passes the directory it copies from, so a caller that redirects
+    `profile_dir` to another baseline does not fail this check on a file it never reads.
+    """
+    gaps: list[str] = []
+    if directory is None:
+        directory = profile_dir(profile)
+    if not (directory / "sdga.toml").is_file():
+        gaps.append(f"no project directory at {directory.as_posix()}")
+    tables = (
+        ("PROFILE_MODELS", PROFILE_MODELS),
+        ("PROFILE_ASSETS", PROFILE_ASSETS),
+        ("PROFILE_RECIPES", PROFILE_RECIPES),
+    )
+    gaps.extend(f"missing from {name}" for name, table in tables if profile not in table)
+    return gaps
+
+
+def registry_problems(root: Path | None = None) -> list[str]:
+    """Every disagreement between `profiles/` and the registry tables, one line each.
+
+    Both directions matter: an unlisted directory would be rehearsed by nobody, while a listed
+    profile with no directory or no table row fails several steps later with a `KeyError` or
+    `FileNotFoundError`. `--all` and `--list` name the disagreement before starting.
+    """
+    listed = [
+        f"{name}: profile directory has no PROFILE_NAMES entry"
+        for name in unregistered_profiles(root)
+    ]
+    return listed + [
+        f"{profile}: {gap}" for profile in PROFILE_NAMES for gap in _profile_gaps(profile)
+    ]
+
+
+def profile_rows() -> list[dict[str, Any]]:
+    """One row per registered profile: the models, assets, and baseline a rehearsal uses."""
+    rows: list[dict[str, Any]] = []
+    for name in PROFILE_NAMES:
+        baseline = profile_dir(name) / BASELINE_NAME
+        checkpoint, lora = PROFILE_MODELS[name]
+        rows.append(
+            {
+                "profile": name,
+                "checkpoint": checkpoint,
+                "lora": lora,
+                "assets": list(PROFILE_ASSETS[name]),
+                "baseline": baseline.as_posix(),
+                "baseline_present": baseline.is_file(),
+            }
+        )
+    return rows
+
+
+def print_profiles(rows: Sequence[Mapping[str, Any]]) -> None:
+    """The registry as a human reads it: one block per profile, no table to squint at."""
+    for row in rows:
+        state = "present" if row["baseline_present"] else "missing"
+        print(row["profile"])
+        print(f"  checkpoint: {row['checkpoint']}")
+        print(f"  lora:       {row['lora']}")
+        print(f"  assets:     {', '.join(row['assets'])}")
+        print(f"  baseline:   {row['baseline']} ({state})")
+
+
+def _print_registry_problems(problems: Sequence[str]) -> None:
+    print("profile registry problems:", file=sys.stderr)
+    for problem in problems:
+        print(f"  {problem}", file=sys.stderr)
+    print(
+        "keep profiles/, PROFILE_NAMES, PROFILE_MODELS, PROFILE_ASSETS, and PROFILE_RECIPES in "
+        "step, then run --list again",
+        file=sys.stderr,
+    )
+
+
 def gate_snapshot(run_record: Mapping[str, Any]) -> dict[str, Any]:
     """The gates a run measured, in a shape that diffs cleanly across machines.
 
@@ -274,6 +358,10 @@ def prepare_project(
     """Create the smallest project that still exercises real generation and validation."""
     if profile not in PROFILE_NAMES:
         raise SmokeError(f"unknown profile {profile!r}; choose one of {', '.join(PROFILE_NAMES)}")
+    source = EXAMPLES if profile == "baseline" else PROFILES / profile
+    gaps = _profile_gaps(profile, source)
+    if gaps:
+        raise SmokeError(f"profile {profile!r} is incomplete: " + "; ".join(gaps))
     workdir = Path(workdir)
     project = workdir / "project"
     if project.exists():
@@ -282,7 +370,6 @@ def prepare_project(
         shutil.rmtree(project)
     project.mkdir(parents=True)
 
-    source = EXAMPLES if profile == "baseline" else PROFILES / profile
     old_checkpoint, old_lora = PROFILE_MODELS[profile]
     _copy(source / "sdga.toml", project / "sdga.toml")
     _copy(source / "assets" / "world.yaml", project / "assets" / "world.yaml")
@@ -450,6 +537,11 @@ def main(argv: list[str] | None = None) -> int:
         help="rehearse every shipped profile under --workdir, one sdga-rehearsal-<profile> each",
     )
     parser.add_argument(
+        "--list",
+        action="store_true",
+        help="print each profile's checkpoint, LoRA, assets, and baseline; write nothing",
+    )
+    parser.add_argument(
         "--profile",
         choices=PROFILE_NAMES,
         default="baseline",
@@ -458,22 +550,25 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.write_baseline and not args.fake:
         parser.error("--write-baseline records fake-backend values; pass --fake as well")
+    if args.list:
+        problems = registry_problems()
+        if problems:
+            _print_registry_problems(problems)
+            return 2
+        rows = profile_rows()
+        if args.json:
+            print(json.dumps(rows, indent=2, sort_keys=True))
+        else:
+            print_profiles(rows)
+        return 0
     if args.all:
         if not args.fake:
             parser.error("--all runs the fake rehearsal; pass --fake as well")
         if args.write_baseline:
             parser.error("--write-baseline records one profile; run it per profile instead")
-        unregistered = unregistered_profiles()
-        if unregistered:
-            print(
-                "profile directories missing from PROFILE_NAMES: " + ", ".join(unregistered),
-                file=sys.stderr,
-            )
-            print(
-                "add each profile to PROFILE_NAMES, PROFILE_MODELS, PROFILE_ASSETS, and "
-                "PROFILE_RECIPES so --all rehearses it",
-                file=sys.stderr,
-            )
+        problems = registry_problems()
+        if problems:
+            _print_registry_problems(problems)
             return 2
         root = args.workdir or Path(tempfile.mkdtemp(prefix="sdga-rehearsal-"))
         root.mkdir(parents=True, exist_ok=True)

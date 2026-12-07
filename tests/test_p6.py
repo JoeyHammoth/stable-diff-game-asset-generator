@@ -24,9 +24,10 @@ from sdga.cli import main, make_backend
 from sdga.config import load_config
 from sdga.pack import publish
 from sdga.pipeline import execute_run, verify_pack, verify_run
-from sdga.retention import collect_garbage
+from sdga.retention import GcResult, GcTarget, collect_garbage
 
 TILE = "terrain/moss_stone"
+DOCS = Path(__file__).resolve().parents[1] / "docs" / "07-testing-and-operations.md"
 
 KILL_DRIVER = """
 import os, sys
@@ -254,6 +255,44 @@ def test_gc_render_names_what_it_keeps_and_protects(project: Path):
     assert any(line.startswith(f"would delete runs/{middle.run_id} (") for line in lines)
     # Kept runs are named last, after the deletion plan and the protected rows.
     assert lines[-1] == f"kept runs/{newest.run_id} (within --keep-runs 1)"
+
+
+def _gc_target(kind: str, name: str, size: int, reason: str) -> GcTarget:
+    return GcTarget(
+        kind=kind,
+        name=name,
+        path=Path(name),
+        display=f"{kind}/{name}",
+        bytes=size,
+        reason=reason,
+    )
+
+
+def _documented_gc_plan() -> list[str]:
+    """The sample output under the `gc` command in the docs/07 §6.2 worked example."""
+    lines = DOCS.read_text(encoding="utf-8").splitlines()
+    start = lines.index("$ sdga gc --keep-runs 1 --keep-packs all --dry-run") + 1
+    return lines[start : lines.index("```", start)]
+
+
+def test_the_documented_gc_plan_is_what_render_prints():
+    # The sample is illustrative data, but its reasons, order, and size format come from
+    # `GcResult.render()`: if that output changes, the documentation has to change with it.
+    target = _gc_target("runs", "20261205T140000-ef56", 13_002_342, "older than --keep-runs")
+    result = GcResult(
+        dry_run=True,
+        targets=(target,),
+        deleted=(),
+        protected=(
+            _gc_target("runs", "20261204T120000-9a0b", 0, "interrupted; resumable"),
+            _gc_target("runs", "20261206T090000-cd34", 0, "published by pack-20261206T091500"),
+        ),
+        kept=(_gc_target("runs", "20261207T101500-ab12", 0, "within --keep-runs 1"),),
+        kept_runs=1,
+        kept_packs=1,
+    )
+
+    assert _documented_gc_plan() == result.render().splitlines()
 
 
 def test_gc_opt_ins_remove_stale_runs_and_unreadable_packs(project: Path):
