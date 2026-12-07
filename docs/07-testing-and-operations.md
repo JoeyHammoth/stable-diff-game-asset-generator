@@ -116,7 +116,7 @@ ruff check .                       # lint, src and tests
 ruff format --check .              # formatting is checked, not just linted
 mypy                               # src/sdga; sdga.model is strict (see pyproject)
 python tools/model_register.py check --docs docs/09-model-register.md
-pytest -m "not slow and not gpu"   # no network, no GPU, no torch
+pytest -m "not gpu"                # no network, no GPU, no torch; includes `slow`
 sdga plan    --project examples && git diff --exit-code examples/plan.json
 sdga run     --project examples --asset terrain/moss_stone
 sdga publish --project examples --allow-unreviewed
@@ -161,8 +161,13 @@ before spending GPU time. It proves the recipes bind and every post-generation s
 cannot judge pixels, so it never substitutes for the live run. CI runs it for every shipped
 profile and uploads the reports as `fake-rehearsal-reports`, and `report.json` is shape-checked
 before it is written. Each fake run also compares its gate values with the profile's
-`rehearsal-baseline.json`, so an unintended recipe or threshold change fails CI instead of
-quietly producing different numbers.
+`rehearsal-baseline.json` — the `baseline` profile keeps its file in `examples/` — so an
+unintended recipe or threshold change fails CI instead of quietly producing different numbers.
+The drift message names each gate that moved with its recorded and observed value, so a threshold
+change is judged from the failure rather than by diffing JSON by hand.
+
+`slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
+marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.
 
 ### 5.1 Style-LoRA training
 

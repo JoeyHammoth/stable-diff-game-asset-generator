@@ -17,6 +17,7 @@ examples/
 ├── style/skeletons/           # pose reference (authored, not detector output)
 ├── style/wireframes/          # UI wireframe
 ├── licensing/                 # minimal policy + alias example (no GPU)
+├── rehearsal-baseline.json    # fake-backend gate values for the smoke's drift check
 └── plan.json                  # generated, committed on purpose: CI diffs it
 ```
 
@@ -32,6 +33,14 @@ Regenerate `plan.json` after changing a spec, and commit it:
 ```bash
 sdga plan --project examples
 ```
+
+## Rehearsal baseline
+
+`python tools/live_smoke.py --fake --profile baseline` runs doctor, run, publish, validate, and
+adapt on this project with no server or weights, and compares the resulting gate values with
+`rehearsal-baseline.json`. Those values describe fake pixels, so the file is a drift check on the
+recipes and thresholds, not a quality baseline; CI runs the same comparison. If an intended
+change moves a gate, re-record it with `--fake --write-baseline` and review the diff.
 
 The palette is a `.png` swatch grid rather than a `.gpl`, so the example project covers the
 image loader path (`read_palette`) as well as the text one; each opaque pixel is one colour,
