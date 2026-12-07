@@ -26,10 +26,16 @@ updates:
       time: "06:15"
       timezone: Etc/UTC
     open-pull-requests-limit: 5
+    # Minor and patch bumps arrive as one pull request, majors as another: an action major is
+    # usually a runtime refresh across several actions, which is easier to review and pin as a
+    # set than as five separate pull requests. Neither group gets a lighter review.
     groups:
       actions-minor:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      actions-major:
+        patterns: ["*"]
+        update-types: ["major"]
     labels:
       - dependencies
       - area: ci

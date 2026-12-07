@@ -83,7 +83,9 @@ new commit, and the next workflow run executes it with this repository's token. 
 move. The comment keeps the pin readable and is what Dependabot matches on.
 
 **Reviewing an update.** Dependabot opens the bump because the `github-actions` ecosystem is
-configured in `.github/dependabot.yml`. For each pin bump:
+configured in `.github/dependabot.yml`. Minor and patch bumps arrive grouped in one pull request
+and majors in another, so a Node runtime refresh is reviewed as the set of pins it moves; the
+group is a delivery detail, not a lighter review. For each pin bump:
 
 1. Check that the comment is a release, not a branch or a pre-release.
    A `vN` bump that only raises the Node runtime still gets this review, because the runtime is a

@@ -30,6 +30,7 @@ from ..canonical import pretty_json, sha256_tagged
 from ..config import Config
 from ..errors import SdgaError, UsageError
 from ..model import SCHEMA
+from ..pack import latest_pack
 
 ENGINE = "godot"
 DEFAULT_FPS = 8
@@ -425,21 +426,7 @@ def adapt_godot(pack_dir: Path, out_dir: Path, *, fps: int = DEFAULT_FPS) -> Ada
 def resolve_pack(config: Config, pack: str | Path | None) -> Path:
     """`--pack` if given, else the newest published pack."""
     if pack is None:
-        directory = config.root / config.project.packs_dir
-        candidates = (
-            sorted(
-                (path for path in directory.glob("*") if (path / "pack.json").is_file()),
-                key=lambda path: path.name,
-            )
-            if directory.is_dir()
-            else []
-        )
-        if not candidates:
-            raise SdgaError(
-                "no published packs yet",
-                remedy="run `sdga publish`, or pass --pack <pack directory>",
-            )
-        return candidates[-1]
+        return latest_pack(config)
 
     path = Path(pack)
     if not path.is_absolute() and not (path / "pack.json").is_file():

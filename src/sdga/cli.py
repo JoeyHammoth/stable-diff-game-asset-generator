@@ -26,7 +26,7 @@ from .errors import (
     UsageError,
 )
 from .model import AssetKind
-from .pack import publish
+from .pack import latest_pack, publish
 from .palettes import extract_palette, write_palette
 from .pipeline import collect, execute_run, run_dir_for, runs_root, verify_pack, verify_run
 from .planning import build_plan
@@ -150,7 +150,12 @@ def build_parser() -> argparse.ArgumentParser:
     validate_cmd = sub.add_parser(
         "validate", parents=[common], help="re-run gates over a pack or run; no backend needed"
     )
-    validate_cmd.add_argument("target", nargs="?", default=None, help="path to a pack directory")
+    validate_cmd.add_argument(
+        "target",
+        nargs="?",
+        default=None,
+        help="path to a pack directory (default: the newest published pack)",
+    )
     validate_cmd.add_argument("--run", dest="run_id", default=None, help="validate a run instead")
     validate_cmd.add_argument("--json", action="store_true", help="emit rows as JSON")
     validate_cmd.set_defaults(func=cmd_validate)
@@ -505,15 +510,12 @@ def cmd_validate(args: argparse.Namespace) -> int:
     if args.run_id:
         ok, rows = verify_run(config, run_dir_for(config, args.run_id), recipes)
     else:
-        if not args.target:
-            raise UsageError(
-                "validate needs a pack path, a run path, or --run <run_id>",
-                remedy="for example: sdga validate packs/example-2026-11-13-01",
-            )
-        target = Path(args.target)
+        # No target means the pack published last, the default `publish` and `adapt` also use:
+        # naming a target stays supported, but nobody has to build `ls | tail -1` to find it.
+        target = latest_pack(config) if args.target is None else Path(args.target)
         if not target.is_absolute() and not target.exists():
             target = config.root / target
-        run_as_id = runs_root(config) / args.target
+        run_as_id = runs_root(config) / target.name
         if (target / "run.json").is_file():
             ok, rows = verify_run(config, target, recipes)
         elif (run_as_id / "run.json").is_file():

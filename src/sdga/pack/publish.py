@@ -53,6 +53,27 @@ def _packs_dir(config: Config) -> Path:
     return config.root / config.project.packs_dir
 
 
+def latest_pack(config: Config) -> Path:
+    """The pack published last.
+
+    Ordered by `pack.json` mtime rather than by pack id, for the same reason runs are: the id is
+    built from a free-form `[pack] id_template`, so only the default `{date}-{seq}` template is
+    correctly sorted by name. The name breaks a tie between two packs written in the same tick.
+    """
+    directory = _packs_dir(config)
+    candidates = (
+        [path for path in directory.glob("*") if (path / "pack.json").is_file()]
+        if directory.is_dir()
+        else []
+    )
+    if not candidates:
+        raise SdgaError(
+            "no published packs yet",
+            remedy="run `sdga publish`, or pass a pack directory",
+        )
+    return max(candidates, key=lambda path: ((path / "pack.json").stat().st_mtime_ns, path.name))
+
+
 def next_pack_id(config: Config, *, today: str | None = None) -> str:
     """`{project}-{date}-{seq}`, with the sequence chosen past anything already on disk."""
     date = today or datetime.now(UTC).strftime("%Y-%m-%d")
