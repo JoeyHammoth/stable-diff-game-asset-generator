@@ -173,10 +173,13 @@ so a slow or drifted rehearsal is visible without downloading the artifact. That
 by `tools/rehearsal_summary.py`, which is tested against healthy, failed, drifted, and unreadable
 reports, so a failed rehearsal is still explained rather than silently skipped, and `--expect` fails the
 step when a profile's report never arrived. `--fake --all` covers every profile in
-`PROFILE_NAMES` and refuses to start when a directory under `profiles/` has no entry there, so a
-new profile cannot be left out of the rehearsal by accident. Inside Actions it also names the ref,
-commit, and event, and links the run page where the uploaded `fake-rehearsal-reports` artifact
-lives.
+`PROFILE_NAMES` and refuses to start when the tree and the registry disagree in either direction:
+a profile directory with no entry, or an entry with no project directory or no
+`PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row. `--list` prints that registry — each
+profile's checkpoint, LoRA, assets, and baseline — and writes nothing; `--list --json` is the same
+rows as data, and both name a disagreement instead of raising. Inside Actions it also names the
+ref, commit, and event, and links the run page where the uploaded `fake-rehearsal-reports`
+artifact lives.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.
@@ -260,7 +263,8 @@ The four runs appear once each — one `kept` by the count, two `protected` for 
 verify, one target — and `--json` reports the same groups as `kept`, `protected`, and `targets`.
 Names are alphabetical within a list; `run.json`'s record time, not the name, decides which run the
 count treats as newest. `--keep-packs all` makes every pack ineligible, and packs retained by a
-count are counted in `kept_packs` rather than listed one by one.
+count are counted in `kept_packs` rather than listed one by one. `tests/test_p6.py` compares this
+block with `GcResult.render()`, so the sample cannot drift from the command.
 
 ### 6.3 Upgrading models or ComfyUI
 

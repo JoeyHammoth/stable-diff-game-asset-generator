@@ -81,6 +81,14 @@ All notable changes to this project are documented here. The format follows
   other profile had already run.
 - A `slow` test that runs `--fake --all` for one profile end to end, so the batch entry point
   itself cannot rot while each profile's own smoke stays green.
+- `tools/live_smoke.py --list` (and `--list --json`), which prints each profile's checkpoint,
+  LoRA, assets, and rehearsal baseline without writing anything, and names a registry gap instead
+  of raising a `KeyError` or `FileNotFoundError`.
+- `--fake --all` and `prepare_project` now report a registered profile with no project directory
+  or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
+  refuses an unregistered profile directory.
+- A test that compares the docs/07 worked `gc` plan with `GcResult.render()`, so the documented
+  sample cannot drift from the command's output.
 - `tools/gates.py`, which holds the P3-P6 end-to-end gates (cache and resume, eight tracks from
   one leitmotif, the two byte-identical Godot adapters, retention and tamper detection) that used to
   be YAML and inline heredocs in `ci.yml`, so the same gates run locally with no GPU.
