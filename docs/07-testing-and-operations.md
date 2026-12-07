@@ -196,6 +196,12 @@ but the profile directory does not ship is a registry problem like a missing row
 and `--list` name it and exit 2 before any rehearsal starts, and `prepare_project` refuses a
 project whose config names a model other than the one it was told to install, so a
 substitution that stops matching cannot leave every gate describing the wrong weights.
+`--list` compares each profile's own `sdga.toml` with its `PROFILE_MODELS` row for the same
+reason: that file is where `prepare_project` finds the names it substitutes, so a config
+that already names another model is a registry problem. The summary step is red when any
+report says `ok: false`, not only when one is missing or names other weights, so a failed
+profile cannot leave a green page with a red row inside it, and a successful report must
+list all five smoke steps before `check_report` accepts it.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

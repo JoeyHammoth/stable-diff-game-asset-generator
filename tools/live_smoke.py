@@ -55,7 +55,9 @@ repository-relative, so the block pasted into a log or an issue means the same t
 checkout, and a flag that would make the command act (`--all`, `--profile`, `--write-baseline`)
 is refused rather than quietly ignored. A recipe file the registry names but the profile
 directory does not ship is a registry problem, so `--list` and `--all` both name it and
-exit 2 instead of rehearsing a profile whose copy would fail.
+exit 2 instead of rehearsing a profile whose copy would fail. The same check covers the
+profile's own `sdga.toml`: it must name the checkpoint and LoRA its `PROFILE_MODELS` row
+holds, because `prepare_project` can only substitute the names it finds there.
 """
 
 from __future__ import annotations
@@ -68,6 +70,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -131,6 +134,9 @@ REPORT_SCHEMA = 1
 # The keys every consumer reads. `steps` exists only on success, and a failed report must carry
 # the error that stopped it, so nobody has to guess what a partial report means.
 REPORT_KEYS = ("schema", "ok", "fake", "profile", "project", "models")
+# Every step a successful smoke claims to run. A report missing one describes a
+# different run than the pipeline performs, so it is refused rather than counted.
+SMOKE_STEPS = ("doctor", "run", "publish", "validate", "adapt")
 
 
 class SmokeError(RuntimeError):
@@ -155,8 +161,16 @@ def check_report(report: Mapping[str, Any]) -> None:
         raise SmokeError("report models must name the checkpoint the run used")
     if not isinstance(models.get("loras"), list):
         raise SmokeError("report models.loras must be a list")
-    if report["ok"] and "steps" not in report:
-        raise SmokeError("a successful report must list the steps it ran")
+    if report["ok"]:
+        steps = report.get("steps")
+        if not isinstance(steps, list):
+            raise SmokeError("a successful report must list the steps it ran")
+        ran = {step.get("step") for step in steps if isinstance(step, Mapping)}
+        skipped = [name for name in SMOKE_STEPS if name not in ran]
+        if skipped:
+            raise SmokeError(
+                "a successful report must list every smoke step; missing " + ", ".join(skipped)
+            )
     if not report["ok"] and not report.get("error"):
         raise SmokeError("a failed report must carry the error that stopped it")
 
@@ -212,6 +226,21 @@ def _profile_gaps(profile: str, directory: Path | None = None) -> list[str]:
         for recipe in PROFILE_RECIPES.get(profile, ())
         if not (directory / "recipes" / recipe).is_file()
     )
+    if profile in PROFILE_MODELS and (directory / "sdga.toml").is_file():
+        # `prepare_project` substitutes the registry pair into this file, so a config
+        # that already names something else would make every gate describe other
+        # weights. Reading it here names that drift before anything is copied.
+        expected = PROFILE_MODELS[profile]
+        try:
+            shipped = _config_models(directory)
+        except (OSError, tomllib.TOMLDecodeError) as exc:
+            gaps.append(f"sdga.toml could not be read: {exc}")
+        else:
+            if shipped != {"checkpoint": expected[0], "loras": [expected[1]]}:
+                gaps.append(
+                    f"sdga.toml names {shipped['checkpoint']!r} with LoRAs "
+                    f"{shipped['loras']!r}, not {expected[0]!r} with {[expected[1]]!r}"
+                )
     return gaps
 
 
@@ -221,8 +250,9 @@ def registry_problems(root: Path | None = None) -> list[str]:
     Both directions matter: an unlisted directory would be rehearsed by nobody, while a listed
     profile with no directory or no table row fails several steps later with a `KeyError` or
     `FileNotFoundError`. A recipe row whose file the directory does not ship is the same
-    kind of gap, and a cheap one to find before a rehearsal copies anything. `--all` and
-    `--list` name the disagreement before starting.
+    kind of gap, and a cheap one to find before a rehearsal copies anything, as is a
+    config that already names another model than the row does. `--all` and `--list`
+    name the disagreement before starting.
     """
     listed = [
         f"{name}: profile directory has no PROFILE_NAMES entry"
@@ -378,6 +408,24 @@ def compare_baseline(profile: str, assets: Mapping[str, Any]) -> None:
 def _copy(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, target)
+
+
+def _config_models(directory: Path) -> dict[str, Any]:
+    """The checkpoint and LoRAs a profile's `sdga.toml` names, as the file spells them.
+
+    `load_config` opens the palette and other relative files, which a profile directory
+    does not ship (a prepared project copies them in), so a check of a profile reads its
+    table alone rather than failing on a file the rehearsal supplies later.
+    """
+    with (directory / "sdga.toml").open("rb") as handle:
+        document = tomllib.load(handle)
+    style = document.get("style") or {}
+    external = style.get("external_model") or {}
+    loras = [lora for lora in style.get("loras") or [] if isinstance(lora, Mapping)]
+    return {
+        "checkpoint": style.get("checkpoint") or external.get("file") or "",
+        "loras": [lora.get("name") for lora in loras],
+    }
 
 
 def project_models(project: Path) -> dict[str, Any]:

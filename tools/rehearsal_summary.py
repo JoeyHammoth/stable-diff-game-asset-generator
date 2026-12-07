@@ -11,6 +11,7 @@ report that cannot be parsed is named in the summary instead of ending the step.
 The expected set comes from `--expect` or from the shipped profile tree (`--expect-profiles`), so a
 profile added to the repository cannot be left quietly unrehearsed, and a fake report whose
 models disagree with `PROFILE_MODELS` fails the step instead of showing the wrong weights on
+a green page. A report that says it failed fails the step too, so a red row cannot sit inside
 a green page.
 """
 
@@ -139,6 +140,23 @@ def model_mismatches(paths: Iterable[Path]) -> list[str]:
     return problems
 
 
+def failed_reports(paths: Iterable[Path]) -> list[str]:
+    """Reports that say the rehearsal did not finish, in report order.
+
+    A failing rehearsal still writes a report so the table can explain it, but the step
+    has to be red: a failed profile must not leave a green job page with a red row.
+    """
+    failed: list[str] = []
+    for path in paths:
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(report, dict) and not report.get("ok"):
+            failed.append(str(report.get("profile") or path.parent.name))
+    return failed
+
+
 def _missing_line(missing: Sequence[str]) -> str:
     names = ", ".join(f"`{profile}`" for profile in missing)
     return f"Missing rehearsal reports for {names}."
@@ -246,15 +264,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     paths = report_paths(args.patterns or [DEFAULT_PATTERN])
     mismatched = model_mismatches(paths)
+    failed = failed_reports(paths)
     # The summary is written even when a profile is missing, so the job page explains the failure
     # the non-zero exit is about.
     sys.stdout.write(summarize(paths, env=os.environ, expected=expected))
     for line in mismatched:
         print(f"models disagree with the registry: {line}", file=sys.stderr)
+    for profile in failed:
+        print(f"report says the rehearsal failed: {profile}", file=sys.stderr)
     missing = missing_profiles(paths, expected)
     if missing:
         print(f"missing rehearsal report(s): {', '.join(missing)}", file=sys.stderr)
-    return 1 if missing or mismatched else 0
+    return 1 if missing or mismatched or failed else 0
 
 
 if __name__ == "__main__":

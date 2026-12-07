@@ -267,7 +267,7 @@ def _report(**overrides: object) -> dict[str, object]:
         "profile": "baseline",
         "project": "project",
         "models": {"checkpoint": "sd_v1-5.safetensors", "loras": ["example_style.safetensors"]},
-        "steps": [{"step": "doctor", "ok": True}],
+        "steps": [{"step": step, "ok": True, "seconds": 0.1} for step in live_smoke.SMOKE_STEPS],
     }
     report.update(overrides)
     return report
@@ -287,6 +287,14 @@ def test_a_successful_report_must_list_its_steps():
     del report["steps"]
 
     with pytest.raises(live_smoke.SmokeError, match="steps"):
+        live_smoke.check_report(report)
+
+
+def test_a_successful_report_must_list_every_smoke_step():
+    report = _report()
+    report["steps"] = [{"step": "doctor", "ok": True}]
+
+    with pytest.raises(live_smoke.SmokeError, match="missing run, publish, validate, adapt"):
         live_smoke.check_report(report)
 
 
@@ -604,6 +612,39 @@ def test_prepare_project_refuses_a_config_that_names_another_model(tmp_path: Pat
             checkpoint="sd_v1-5.safetensors",
             lora="my_style.safetensors",
         )
+
+
+def test_list_names_a_profile_config_that_names_another_model(monkeypatch, capsys):
+    # `prepare_project` substitutes the registry pair into this file, so a config that
+    # already names something else would make the row describe weights no smoke loads.
+    real = live_smoke._config_models
+
+    def wrong(project: Path) -> dict[str, object]:
+        if Path(project).name == "flux2-klein-4b":
+            return {
+                "checkpoint": "flux2-klein-base-4b.safetensors",
+                "loras": ["pixel_spritesheet.safetensors"],
+            }
+        return real(project)
+
+    monkeypatch.setattr(live_smoke, "_config_models", wrong)
+
+    assert live_smoke.main(["--list"]) == 2
+
+    err = capsys.readouterr().err
+    assert "flux2-klein-4b: sdga.toml names 'flux2-klein-base-4b.safetensors'" in err
+    assert "'flux2-klein-4b.safetensors'" in err
+
+
+def test_list_names_a_profile_config_it_cannot_read(monkeypatch, capsys):
+    def broken(project: Path) -> dict[str, object]:
+        raise OSError("permission denied")
+
+    monkeypatch.setattr(live_smoke, "_config_models", broken)
+
+    assert live_smoke.main(["--list"]) == 2
+
+    assert "sdga.toml could not be read" in capsys.readouterr().err
 
 
 def test_list_names_a_recipe_the_profile_directory_does_not_ship(monkeypatch, capsys):
