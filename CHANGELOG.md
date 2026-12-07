@@ -89,6 +89,12 @@ All notable changes to this project are documented here. The format follows
   and exiting 0 as if it had done what they ask.
 - CI prints `--list` at the start of the rehearsal step, so the checkpoint, LoRA, and baseline
   behind each profile's report are in the job log even when the rehearsal fails.
+- `--list` also prints each profile's recipe files, so a renamed recipe is visible before a
+  rehearsal fails to bind it, and a test runs it from another directory to prove the relative
+  paths do not depend on the working directory.
+- Every rehearsal report names the primary model and LoRAs the prepared project configured
+  (`models`), and `check_report` refuses a report without them, so an uploaded artifact's gates
+  can be traced to the weights behind them.
 - `--fake --all` and `prepare_project` now report a registered profile with no project directory
   or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
   refuses an unregistered profile directory.

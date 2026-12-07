@@ -208,6 +208,9 @@ def test_fake_mode_runs_the_whole_smoke_pipeline_without_a_gpu(tmp_path: Path):
     assert report["fake"] is True
     assert report["schema"] == live_smoke.REPORT_SCHEMA
     live_smoke.check_report(report)
+    # The report names the weights behind its gates, read from the prepared project.
+    checkpoint, lora = live_smoke.PROFILE_MODELS["flux2-klein-base-4b-sprites"]
+    assert report["models"] == {"checkpoint": checkpoint, "loras": [lora]}
     assert report["gates"]["char/hero_sheet"]["frame_count"]["status"] == "pass"
     # The run must agree with the checked-in fake baseline; CI relies on this comparison.
     live_smoke.compare_baseline("flux2-klein-base-4b-sprites", report["gates"])
@@ -263,6 +266,7 @@ def _report(**overrides: object) -> dict[str, object]:
         "fake": True,
         "profile": "baseline",
         "project": "project",
+        "models": {"checkpoint": "sd_v1-5.safetensors", "loras": ["example_style.safetensors"]},
         "steps": [{"step": "doctor", "ok": True}],
     }
     report.update(overrides)
@@ -552,6 +556,8 @@ def test_list_prints_every_profile_and_writes_nothing(tmp_path: Path, capsys):
         assert profile in out
         assert checkpoint in out
         assert lora in out
+        for recipe in live_smoke.PROFILE_RECIPES[profile]:
+            assert recipe in out
     # Repository-relative, so the block pasted into an issue reads the same on another checkout.
     assert "baseline:   examples/rehearsal-baseline.json (present)" in out
     # `--list` is a read-out: it must not create the workdir or a project.
@@ -566,6 +572,7 @@ def test_list_json_is_the_same_registry_as_data(capsys):
     assert [row["profile"] for row in rows] == list(live_smoke.PROFILE_NAMES)
     assert all(row["baseline_present"] for row in rows), rows
     assert rows[0]["assets"] == list(live_smoke.PROFILE_ASSETS["baseline"])
+    assert rows[0]["recipes"] == list(live_smoke.PROFILE_RECIPES["baseline"])
     assert all(not Path(row["baseline"]).is_absolute() for row in rows), rows
 
 
@@ -579,6 +586,32 @@ def test_list_names_a_registry_gap_instead_of_raising(monkeypatch, capsys):
     assert code == 2
     err = capsys.readouterr().err
     assert "flux2-klein-base-4b-sprites: missing from PROFILE_MODELS" in err
+
+
+def test_a_report_must_name_the_models_the_run_used():
+    report = _report()
+    del report["models"]
+
+    with pytest.raises(live_smoke.SmokeError, match="missing models"):
+        live_smoke.check_report(report)
+
+    with pytest.raises(live_smoke.SmokeError, match="checkpoint"):
+        live_smoke.check_report(_report(models={"checkpoint": "", "loras": []}))
+
+    with pytest.raises(live_smoke.SmokeError, match="loras"):
+        live_smoke.check_report(_report(models={"checkpoint": "sd_v1-5.safetensors", "loras": "x"}))
+
+
+def test_list_is_the_same_registry_from_another_directory(tmp_path: Path, monkeypatch, capsys):
+    # The paths are relative to the checkout, not to wherever the command was started, so a
+    # block pasted from a log means the same thing on the next machine.
+    monkeypatch.chdir(tmp_path)
+
+    assert live_smoke.main(["--list"]) == 0
+
+    out = capsys.readouterr().out
+    assert "baseline:   examples/rehearsal-baseline.json (present)" in out
+    assert live_smoke.REPO_ROOT.as_posix() not in out
 
 
 @pytest.mark.parametrize(

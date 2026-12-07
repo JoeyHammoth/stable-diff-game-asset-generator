@@ -37,7 +37,8 @@ binding on any machine, and it cannot judge pixels: only the live run does that.
 compares its gate values with the profile's checked-in `rehearsal-baseline.json` (the `baseline`
 profile keeps its file in `examples/`), so a recipe or threshold change that nobody intended fails
 instead of passing quietly. The report times every step, and a drift failure records the changed
-gates as `drift` rows next to the error.
+gates as `drift` rows next to the error. It also names the primary model and LoRAs the prepared
+project configured, so a gate value can be traced to the weights that produced it.
 
 `--fake --all` rehearses every shipped profile in one command, each into
 `<workdir>/sdga-rehearsal-<profile>`, which is the layout CI's artifact and summary expect. It
@@ -48,11 +49,11 @@ fail later with a `KeyError` or `FileNotFoundError`; now the disagreement is nam
 starts.
 
 `--list` prints that registry instead of running anything: each profile's checkpoint, LoRA,
-assets, and rehearsal baseline, with any disagreement named first. It writes nothing, needs no
-server, and `--list --json` is the same rows as data. Baseline paths are repository-relative,
-so the block pasted into a log or an issue means the same thing on another checkout, and a
-flag that would make the command act (`--all`, `--profile`, `--write-baseline`) is refused
-rather than quietly ignored.
+assets, recipes, and rehearsal baseline, with any disagreement named first. It writes nothing,
+needs no server, and `--list --json` is the same rows as data. Baseline paths are
+repository-relative, so the block pasted into a log or an issue means the same thing on another
+checkout, and a flag that would make the command act (`--all`, `--profile`, `--write-baseline`)
+is refused rather than quietly ignored.
 """
 
 from __future__ import annotations
@@ -127,7 +128,7 @@ BASELINE_NAME = "rehearsal-baseline.json"
 REPORT_SCHEMA = 1
 # The keys every consumer reads. `steps` exists only on success, and a failed report must carry
 # the error that stopped it, so nobody has to guess what a partial report means.
-REPORT_KEYS = ("schema", "ok", "fake", "profile", "project")
+REPORT_KEYS = ("schema", "ok", "fake", "profile", "project", "models")
 
 
 class SmokeError(RuntimeError):
@@ -147,6 +148,11 @@ def check_report(report: Mapping[str, Any]) -> None:
         raise SmokeError(f"report is missing {', '.join(missing)}")
     if report["schema"] != REPORT_SCHEMA:
         raise SmokeError(f"report schema {report['schema']!r} is not {REPORT_SCHEMA}")
+    models = report["models"]
+    if not isinstance(models, Mapping) or not models.get("checkpoint"):
+        raise SmokeError("report models must name the checkpoint the run used")
+    if not isinstance(models.get("loras"), list):
+        raise SmokeError("report models.loras must be a list")
     if report["ok"] and "steps" not in report:
         raise SmokeError("a successful report must list the steps it ran")
     if not report["ok"] and not report.get("error"):
@@ -241,6 +247,7 @@ def profile_rows() -> list[dict[str, Any]]:
                 "checkpoint": checkpoint,
                 "lora": lora,
                 "assets": list(PROFILE_ASSETS[name]),
+                "recipes": list(PROFILE_RECIPES[name]),
                 "baseline": display_path(baseline),
                 "baseline_present": baseline.is_file(),
             }
@@ -256,6 +263,7 @@ def print_profiles(rows: Sequence[Mapping[str, Any]]) -> None:
         print(f"  checkpoint: {row['checkpoint']}")
         print(f"  lora:       {row['lora']}")
         print(f"  assets:     {', '.join(row['assets'])}")
+        print(f"  recipes:    {', '.join(row['recipes'])}")
         print(f"  baseline:   {row['baseline']} ({state})")
 
 
@@ -455,6 +463,18 @@ def _newest_pack(project: Path) -> Path:
         raise SmokeError(f"no published pack under {project / 'packs'}") from exc
 
 
+def project_models(project: Path) -> dict[str, Any]:
+    """The models the prepared project's config names: what a run will actually load.
+
+    Read from the project rather than from the caller's arguments, so a report describes the
+    config `sdga run` read, including a custom-node model that replaces a checkpoint.
+    """
+    style = load_config(project).style
+    external = style.external_model
+    primary = style.checkpoint or (external.file if external is not None else "")
+    return {"checkpoint": primary, "loras": [lora.name for lora in style.loras]}
+
+
 def run_smoke(
     project: Path,
     *,
@@ -473,6 +493,7 @@ def run_smoke(
         "profile": profile,
         "project": str(project),
         "workdir": str(workdir),
+        "models": project_models(project),
         "assets": list(assets),
         "steps": [],
     }
@@ -555,7 +576,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--list",
         action="store_true",
-        help="print each profile's checkpoint, LoRA, assets, and baseline; write nothing",
+        help="print each profile's checkpoint, LoRA, assets, recipes, and baseline; write nothing",
     )
     parser.add_argument(
         "--profile",
@@ -665,6 +686,7 @@ def main(argv: list[str] | None = None) -> int:
                 "fake": args.fake,
                 "profile": args.profile,
                 "project": str(project),
+                "models": project_models(project),
                 "steps": [],
             }
         )
