@@ -71,6 +71,14 @@ The base card states roughly 13 GB. The 512x512 render and the smaller sheet mak
 cheaper than the 1024 profiles, but 50 non-distilled steps still dominate. Run `sdga doctor` on the
 target machine and attach its JSON to issue #24 rather than quoting a vendor figure.
 
+## Rehearsal baseline
+
+`python tools/live_smoke.py --fake --profile flux2-klein-base-4b-sprites` runs the five steps on
+the fake backend and compares its gate values with `rehearsal-baseline.json`. Those values
+describe fake pixels, so the file is a drift check on the recipe, not a quality baseline; CI runs
+the same comparison. If an intended recipe change moves a gate, re-record it with `--fake
+--write-baseline` and review the diff.
+
 ## Run it
 
 ```bash

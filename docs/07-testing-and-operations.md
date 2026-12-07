@@ -160,7 +160,9 @@ filenames: no server, no weights, no GPU. Use it to rehearse a profile and the s
 before spending GPU time. It proves the recipes bind and every post-generation step works; it
 cannot judge pixels, so it never substitutes for the live run. CI runs it for every shipped
 profile and uploads the reports as `fake-rehearsal-reports`, and `report.json` is shape-checked
-before it is written.
+before it is written. Each fake run also compares its gate values with the profile's
+`rehearsal-baseline.json`, so an unintended recipe or threshold change fails CI instead of
+quietly producing different numbers.
 
 ### 5.1 Style-LoRA training
 

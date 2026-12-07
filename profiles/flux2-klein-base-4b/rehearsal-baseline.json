@@ -1,0 +1,59 @@
+{
+  "assets": {
+    "terrain/moss_stone": {
+      "dimensions_exact": {
+        "status": "pass",
+        "value": [
+          32,
+          32
+        ]
+      },
+      "grid_divisible": {
+        "status": "pass",
+        "value": [
+          0,
+          0
+        ]
+      },
+      "max_unique_colors": {
+        "status": "pass",
+        "value": 1
+      },
+      "palette_conformance": {
+        "status": "pass",
+        "value": 0
+      },
+      "seamless_tile": {
+        "status": "pass",
+        "value": 0.0
+      }
+    },
+    "terrain/moss_stone_normal": {
+      "dimensions_exact": {
+        "status": "pass",
+        "value": [
+          32,
+          32
+        ]
+      },
+      "grid_divisible": {
+        "status": "pass",
+        "value": [
+          0,
+          0
+        ]
+      },
+      "normal_map_valid": {
+        "status": "pass",
+        "value": {
+          "mean_z": 1.0,
+          "unit_fraction": 1.0,
+          "zero": 0
+        }
+      }
+    }
+  },
+  "backend": "fake",
+  "profile": "flux2-klein-base-4b",
+  "schema": 1
+}

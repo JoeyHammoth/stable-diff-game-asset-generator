@@ -69,8 +69,9 @@ python tools/live_smoke.py --fake --profile flux2-klein-base-4b-sprites \
 ```
 
 This runs doctor, run, publish, validate, and adapt with no server or weights and writes the same
-`report.json` with `"fake": true`. It cannot judge pixels, so it does not stand in for the live
-run.
+`report.json` with `"fake": true`. Gate values are compared with the profile's
+`rehearsal-baseline.json` and drift fails the run. It cannot judge pixels, so it does not stand in
+for the live run.
 
 ## Run the baseline smoke
 

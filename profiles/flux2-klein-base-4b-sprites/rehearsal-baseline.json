@@ -1,0 +1,50 @@
+{
+  "assets": {
+    "char/hero_sheet": {
+      "alpha_required": {
+        "status": "pass",
+        "value": "RGBA"
+      },
+      "binary_alpha": {
+        "status": "pass",
+        "value": 0
+      },
+      "dimensions_exact": {
+        "status": "pass",
+        "value": [
+          128,
+          128
+        ]
+      },
+      "frame_count": {
+        "status": "pass",
+        "value": [
+          16,
+          [
+            4,
+            4
+          ]
+        ]
+      },
+      "frames_aligned": {
+        "status": "pass",
+        "value": 0
+      },
+      "grid_consistency": {
+        "status": "skipped",
+        "value": null
+      },
+      "max_unique_colors": {
+        "status": "pass",
+        "value": 1
+      },
+      "palette_conformance": {
+        "status": "pass",
+        "value": 0
+      }
+    }
+  },
+  "backend": "fake",
+  "profile": "flux2-klein-base-4b-sprites",
+  "schema": 1
+}

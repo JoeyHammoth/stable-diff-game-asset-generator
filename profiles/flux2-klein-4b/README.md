@@ -55,6 +55,14 @@ Do not describe this profile as an 8 GB path. The model card reviewed for the re
 roughly 13 GB VRAM, and the real figure depends on precision, offload, and the ComfyUI build. Run
 `sdga doctor` on the target machine and attach its JSON to the issue.
 
+## Rehearsal baseline
+
+`python tools/live_smoke.py --fake --profile flux2-klein-4b` runs the five steps on the fake
+backend and compares its gate values with `rehearsal-baseline.json`. Those values describe fake
+pixels, so the file is a drift check on the recipe, not a quality baseline; CI runs the same
+comparison. If an intended recipe change moves a gate, re-record it with `--fake
+--write-baseline` and review the diff.
+
 ## Run it
 
 ```bash
