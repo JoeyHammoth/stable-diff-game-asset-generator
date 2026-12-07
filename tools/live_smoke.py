@@ -33,7 +33,9 @@ placeholder filenames.
 
 `--fake` keeps the profile's recipes and assets but runs the same doctor → run → publish →
 validate → adapt path on the fake backend. It rehearses the smoke itself and a profile's graph
-binding on any machine, and it cannot judge pixels: only the live run does that.
+binding on any machine, and it cannot judge pixels: only the live run does that. A fake run also
+compares its gate values with the profile's checked-in `rehearsal-baseline.json`, so a recipe or
+threshold change that nobody intended fails instead of passing quietly.
 """
 
 from __future__ import annotations
@@ -100,6 +102,7 @@ PROFILE_RECIPES = {
 REFERENCES = ("concepts/cleaned/dungeon_floor.png", "palettes/example16.png")
 
 
+BASELINE_NAME = "rehearsal-baseline.json"
 REPORT_SCHEMA = 1
 # The keys every consumer reads. `steps` exists only on success, and a failed report must carry
 # the error that stopped it, so nobody has to guess what a partial report means.
@@ -126,6 +129,66 @@ def check_report(report: Mapping[str, Any]) -> None:
 def _write_report(path: Path, report: dict[str, Any]) -> None:
     check_report(report)
     path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def profile_dir(profile: str) -> Path:
+    """Where a profile's checked-in files live."""
+    return EXAMPLES if profile == "baseline" else PROFILES / profile
+
+
+def gate_snapshot(run_record: Mapping[str, Any]) -> dict[str, Any]:
+    """The gates a run measured, in a shape that diffs cleanly across machines.
+
+    Floats are rounded because a platform may differ in the last bits of a division; the value
+    being compared is a gate measurement, not a hash.
+    """
+    assets: dict[str, Any] = {}
+    for job in run_record.get("jobs", []):
+        if job.get("status") != "accepted":
+            continue
+        gates: dict[str, Any] = {}
+        for gate in job.get("gates", []):
+            value = gate.get("value")
+            if isinstance(value, float):
+                value = round(value, 3)
+            gates[str(gate["gate"])] = {"status": gate["status"], "value": value}
+        assets[str(job["asset_id"])] = dict(sorted(gates.items()))
+    return dict(sorted(assets.items()))
+
+
+def _newest_run_record(project: Path) -> dict[str, Any]:
+    runs = sorted((project / "runs").glob("*/run.json"), key=lambda path: path.stat().st_mtime_ns)
+    if not runs:
+        raise SmokeError(f"no run.json under {project / 'runs'}")
+    return json.loads(runs[-1].read_text(encoding="utf-8"))
+
+
+def write_baseline(profile: str, assets: Mapping[str, Any]) -> Path:
+    """Record the fake backend's gate values for a profile, for the next rehearsal to compare."""
+    path = profile_dir(profile) / BASELINE_NAME
+    document = {"schema": 1, "backend": "fake", "profile": profile, "assets": assets}
+    path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def compare_baseline(profile: str, assets: Mapping[str, Any]) -> None:
+    """Fail on gate drift from the committed fake baseline, naming the asset and gate."""
+    path = profile_dir(profile) / BASELINE_NAME
+    if not path.is_file():
+        return
+    expected = json.loads(path.read_text(encoding="utf-8")).get("assets", {})
+    if expected == assets:
+        return
+    changed = [
+        f"{asset}/{gate}"
+        for asset in sorted(set(expected) | set(assets))
+        for gate in sorted(set(expected.get(asset, {})) | set(assets.get(asset, {})))
+        if expected.get(asset, {}).get(gate) != assets.get(asset, {}).get(gate)
+    ]
+    raise SmokeError(
+        f"gate values drifted from {path.as_posix()}: {', '.join(changed[:5])}"
+        " (re-record with --fake --write-baseline only when the change is intended)"
+    )
 
 
 def _copy(source: Path, target: Path) -> None:
@@ -226,7 +289,12 @@ def _newest_pack(project: Path) -> Path:
 
 
 def run_smoke(
-    project: Path, *, workdir: Path, profile: str = "baseline", fake: bool = False
+    project: Path,
+    *,
+    workdir: Path,
+    profile: str = "baseline",
+    fake: bool = False,
+    check_baseline: bool = True,
 ) -> dict[str, Any]:
     """Run the smoke path and return the report written next to the workdir."""
     sdga = [sys.executable, "-m", "sdga"]
@@ -249,6 +317,9 @@ def run_smoke(
     asset_args = [part for asset in assets for part in ("--asset", asset)]
     _run([*sdga, "run", "--project", str(project), *asset_args], cwd=REPO_ROOT)
     report["steps"].append({"step": "run", "ok": True})
+    report["gates"] = gate_snapshot(_newest_run_record(project))
+    if fake and check_baseline:
+        compare_baseline(profile, report["gates"])
 
     _run([*sdga, "publish", "--project", str(project), "--allow-unreviewed"], cwd=REPO_ROOT)
     pack = _newest_pack(project)
@@ -297,6 +368,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="run every step on the fake backend: no server, weights, or GPU",
     )
+    parser.add_argument(
+        "--write-baseline",
+        action="store_true",
+        help="record this fake run's gate values as the profile's rehearsal baseline",
+    )
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument(
         "--profile",
@@ -305,6 +381,8 @@ def main(argv: list[str] | None = None) -> int:
         help="project profile to run (default: baseline)",
     )
     args = parser.parse_args(argv)
+    if args.write_baseline and not args.fake:
+        parser.error("--write-baseline records fake-backend values; pass --fake as well")
 
     if args.fake:
         # A rehearsal needs no server: the profile's placeholder filenames are enough, and an
@@ -355,7 +433,13 @@ def main(argv: list[str] | None = None) -> int:
 
     report_path = workdir / "report.json"
     try:
-        report = run_smoke(project, workdir=workdir, profile=args.profile, fake=args.fake)
+        report = run_smoke(
+            project,
+            workdir=workdir,
+            profile=args.profile,
+            fake=args.fake,
+            check_baseline=not args.write_baseline,
+        )
     except SmokeError as exc:
         report = {
             "schema": REPORT_SCHEMA,
@@ -371,6 +455,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     _write_report(report_path, report)
+    if args.write_baseline:
+        print(f"wrote {write_baseline(args.profile, report['gates'])}", flush=True)
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:

@@ -206,6 +206,9 @@ def test_fake_mode_runs_the_whole_smoke_pipeline_without_a_gpu(tmp_path: Path):
     assert report["fake"] is True
     assert report["schema"] == live_smoke.REPORT_SCHEMA
     live_smoke.check_report(report)
+    assert report["gates"]["char/hero_sheet"]["frame_count"]["status"] == "pass"
+    # The run must agree with the checked-in fake baseline; CI relies on this comparison.
+    live_smoke.compare_baseline("flux2-klein-base-4b-sprites", report["gates"])
     assert [step["step"] for step in report["steps"]] == [
         "doctor",
         "run",
@@ -248,6 +251,31 @@ def test_a_successful_report_must_list_its_steps():
 def test_a_failed_report_must_carry_its_error():
     with pytest.raises(live_smoke.SmokeError, match="error"):
         live_smoke.check_report(_report(ok=False, steps=None))
+
+
+def test_gate_drift_names_the_asset_and_the_gate(tmp_path: Path, monkeypatch):
+    (tmp_path / live_smoke.BASELINE_NAME).write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "backend": "fake",
+                "profile": "test",
+                "assets": {"a": {"g": {"status": "pass", "value": 1}}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(live_smoke, "profile_dir", lambda profile: tmp_path)
+
+    with pytest.raises(live_smoke.SmokeError, match="a/g"):
+        live_smoke.compare_baseline("test", {"a": {"g": {"status": "fail", "value": 1}}})
+
+
+def test_write_baseline_is_refused_without_the_fake_flag():
+    with pytest.raises(SystemExit) as caught:
+        live_smoke.main(["--write-baseline", "--workdir", "unused"])
+
+    assert caught.value.code == 2
 
 
 def test_prepare_project_refuses_to_overwrite_by_default(tmp_path: Path):

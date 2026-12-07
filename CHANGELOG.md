@@ -51,6 +51,8 @@ All notable changes to this project are documented here. The format follows
   profile on the fake backend, so a profile and the script itself can be rehearsed with no GPU.
   CI runs it for each shipped profile and uploads the reports, and the report shape is checked
   against a contract before it is written.
+- A checked-in fake-backend gate baseline (`rehearsal-baseline.json`) per shipped profile, compared
+  by the fake rehearsal so unintended recipe or threshold drift fails CI.
 
 ### Changed
 
