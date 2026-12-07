@@ -228,3 +228,34 @@ def test_a_pipe_in_a_model_name_cannot_break_the_table(tmp_path: Path):
     path = _report(tmp_path, models={"checkpoint": "a|b", "loras": []})
 
     assert r"`a\|b`" in rehearsal_summary.summarize([path])
+
+
+def test_a_fake_report_that_names_another_model_fails_the_step(tmp_path: Path, capsys):
+    _report(
+        tmp_path,
+        fake=True,
+        models={"checkpoint": "flux2-klein-4b.safetensors", "loras": ["pixel.safetensors"]},
+    )
+
+    code = rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")])
+
+    assert code == 1
+    assert "pixel.safetensors" in capsys.readouterr().err
+
+
+def test_a_fake_report_that_matches_its_registry_row_passes(tmp_path: Path, capsys):
+    _report(tmp_path, fake=True)
+
+    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 0
+    assert "registry" not in capsys.readouterr().err
+
+
+def test_a_live_report_is_not_held_to_the_registry_placeholders(tmp_path: Path, capsys):
+    _report(
+        tmp_path,
+        fake=False,
+        models={"checkpoint": "installed.safetensors", "loras": ["mine.safetensors"]},
+    )
+
+    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 0
+    assert "registry" not in capsys.readouterr().err

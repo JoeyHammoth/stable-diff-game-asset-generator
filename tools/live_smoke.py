@@ -53,8 +53,9 @@ assets, recipes, and rehearsal baseline, with any disagreement named first. It w
 needs no server, and `--list --json` is the same rows as data. Baseline paths are
 repository-relative, so the block pasted into a log or an issue means the same thing on another
 checkout, and a flag that would make the command act (`--all`, `--profile`, `--write-baseline`)
-is refused rather than quietly ignored. A recipe the profile directory does not ship is
-named on its own line, the way a missing baseline is.
+is refused rather than quietly ignored. A recipe file the registry names but the profile
+directory does not ship is a registry problem, so `--list` and `--all` both name it and
+exit 2 instead of rehearsing a profile whose copy would fail.
 """
 
 from __future__ import annotations
@@ -204,6 +205,13 @@ def _profile_gaps(profile: str, directory: Path | None = None) -> list[str]:
         ("PROFILE_RECIPES", PROFILE_RECIPES),
     )
     gaps.extend(f"missing from {name}" for name, table in tables if profile not in table)
+    # A row without the file it names only fails later, when `prepare_project` copies the
+    # recipes one at a time; naming it here fails the step before any rehearsal starts.
+    gaps.extend(
+        f"recipes/{recipe} is missing from the profile directory"
+        for recipe in PROFILE_RECIPES.get(profile, ())
+        if not (directory / "recipes" / recipe).is_file()
+    )
     return gaps
 
 
@@ -212,7 +220,9 @@ def registry_problems(root: Path | None = None) -> list[str]:
 
     Both directions matter: an unlisted directory would be rehearsed by nobody, while a listed
     profile with no directory or no table row fails several steps later with a `KeyError` or
-    `FileNotFoundError`. `--all` and `--list` name the disagreement before starting.
+    `FileNotFoundError`. A recipe row whose file the directory does not ship is the same
+    kind of gap, and a cheap one to find before a rehearsal copies anything. `--all` and
+    `--list` name the disagreement before starting.
     """
     listed = [
         f"{name}: profile directory has no PROFILE_NAMES entry"
@@ -249,11 +259,6 @@ def profile_rows() -> list[dict[str, Any]]:
                 "lora": lora,
                 "assets": list(PROFILE_ASSETS[name]),
                 "recipes": list(PROFILE_RECIPES[name]),
-                "missing_recipes": [
-                    recipe
-                    for recipe in PROFILE_RECIPES[name]
-                    if not (profile_dir(name) / "recipes" / recipe).is_file()
-                ],
                 "baseline": display_path(baseline),
                 "baseline_present": baseline.is_file(),
             }
@@ -270,8 +275,6 @@ def print_profiles(rows: Sequence[Mapping[str, Any]]) -> None:
         print(f"  lora:       {row['lora']}")
         print(f"  assets:     {', '.join(row['assets'])}")
         print(f"  recipes:    {', '.join(row['recipes'])}")
-        if row["missing_recipes"]:
-            print(f"  missing:    {', '.join(row['missing_recipes'])}")
         print(f"  baseline:   {row['baseline']} ({state})")
 
 
