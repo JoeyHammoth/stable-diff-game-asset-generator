@@ -76,6 +76,11 @@ All notable changes to this project are documented here. The format follows
   `sdga-rehearsal-<profile>` directory, so `ci.yml` no longer lists the profiles and a profile added
   to the tool is rehearsed without editing the workflow. Every profile runs even if one fails, and
   the step fails if any did.
+- `tools/live_smoke.py --fake --all` refuses to start when a directory under `profiles/` is
+  missing from `PROFILE_NAMES`, which used to surface only in CI's summary step after every
+  other profile had already run.
+- A `slow` test that runs `--fake --all` for one profile end to end, so the batch entry point
+  itself cannot rot while each profile's own smoke stays green.
 - `tools/gates.py`, which holds the P3-P6 end-to-end gates (cache and resume, eight tracks from
   one leitmotif, the two byte-identical Godot adapters, retention and tamper detection) that used to
   be YAML and inline heredocs in `ci.yml`, so the same gates run locally with no GPU.

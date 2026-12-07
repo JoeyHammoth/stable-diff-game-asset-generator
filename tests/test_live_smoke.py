@@ -457,3 +457,45 @@ def test_all_runs_every_profile_and_reports_each_failure(tmp_path: Path, capsys)
     assert [argv[argv.index("--profile") + 1] for argv in calls] == list(live_smoke.PROFILE_NAMES)
     assert all("--fake" in argv and "--workdir" in argv for argv in calls)
     assert "rehearsal failed for: flux2-klein-4b" in capsys.readouterr().err
+
+
+def test_all_refuses_a_profile_directory_missing_from_profile_names(
+    tmp_path: Path, monkeypatch, capsys
+):
+    # `--all` iterates PROFILE_NAMES, so a directory the tuple does not list would be rehearsed by
+    # nobody. Naming it up front beats finding out from the summary after every other profile ran.
+    root = tmp_path / "profiles"
+    for name in ("baseline", "mystery"):
+        (root / name).mkdir(parents=True)
+        (root / name / "sdga.toml").write_text("", encoding="utf-8")
+    monkeypatch.setattr(live_smoke, "PROFILES", root)
+
+    code = live_smoke.main(["--fake", "--all", "--dry-run", "--workdir", str(tmp_path / "work")])
+
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "profile directories missing from PROFILE_NAMES: mystery" in err
+    # It stopped before rehearsing anything, including the profiles it does know.
+    assert not (tmp_path / "work" / "sdga-rehearsal-baseline").exists()
+
+
+@pytest.mark.slow
+# The `--all` entry point end to end for one profile: prepare, five CLI steps, report on disk.
+def test_all_rehearsal_runs_a_profile_through_every_step(tmp_path: Path):
+    workdir = tmp_path / "rehearsal"
+
+    assert live_smoke.rehearse_all(workdir, profiles=("baseline",)) == 0
+
+    rehearsal = workdir / "sdga-rehearsal-baseline"
+    report = json.loads((rehearsal / "report.json").read_text(encoding="utf-8"))
+    live_smoke.check_report(report)
+    assert report["ok"] is True
+    assert report["profile"] == "baseline"
+    assert [step["step"] for step in report["steps"]] == [
+        "doctor",
+        "run",
+        "publish",
+        "validate",
+        "adapt",
+    ]
+    assert (rehearsal / "godot").is_dir()
