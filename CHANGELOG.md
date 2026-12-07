@@ -63,6 +63,10 @@ All notable changes to this project are documented here. The format follows
   the workflow, with tests for healthy, failed, drifted, and unreadable reports.
 - `sdga.pack.latest_pack`, so "the newest published pack" is one rule in the code (`validate` and
   `adapt` also use it) instead of a `ls | tail -1` in CI and the docs.
+- `sdga publish --json`, so CI names the pack a step just wrote by that command's own output
+  instead of a `python -c` lookup of the newest one.
+- The rehearsal summary names the ref, commit, and event, and links the run page where the uploaded
+  `fake-rehearsal-reports` artifact lives; outside Actions the line is omitted rather than faked.
 
 ### Changed
 
@@ -94,6 +98,7 @@ All notable changes to this project are documented here. The format follows
 
 - Commands that default to the latest run now pick the record written last instead of the largest
   run id, so a resumed run is not shadowed by a newer run that finished earlier.
+- `tools/live_smoke.py` asks `sdga.pack.latest_pack` for the newest pack, so that rule exists once.
 - `sdga validate` with no target checks the newest published pack, the same default `publish` and
   `adapt` use, instead of requiring a path; the pack written last wins, not the id that sorts last.
 - Dependabot groups major GitHub Actions bumps into one pull request as well as minor and patch

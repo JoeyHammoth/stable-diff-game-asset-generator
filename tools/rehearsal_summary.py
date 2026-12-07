@@ -12,12 +12,39 @@ from __future__ import annotations
 
 import glob
 import json
+import os
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 DEFAULT_PATTERN = "/tmp/sdga-rehearsal-*/report.json"
+DEFAULT_ARTIFACT = "fake-rehearsal-reports"
+
+
+def context_line(env: Mapping[str, str]) -> str | None:
+    """Which commit and run this summary is about, when it is rendered inside Actions.
+
+    Outside Actions there is no run to link to, so the line is omitted rather than faked.
+    """
+    server = env.get("GITHUB_SERVER_URL")
+    repo = env.get("GITHUB_REPOSITORY")
+    run_id = env.get("GITHUB_RUN_ID")
+    if not (server and repo and run_id):
+        return None
+    parts: list[str] = []
+    sha = env.get("GITHUB_SHA")
+    ref = env.get("GITHUB_REF_NAME")
+    if sha:
+        parts.append(f"`{sha[:7]}`" + (f" on `{ref}`" if ref else ""))
+    event = env.get("GITHUB_EVENT_NAME")
+    if event:
+        parts.append(event)
+    parts.append(f"[run {run_id}]({server}/{repo}/actions/runs/{run_id})")
+    parts.append(f"artifact `{DEFAULT_ARTIFACT}`")
+    # An HTML entity, not a literal dot: this is written to whatever encoding the runner uses,
+    # and a mojibake bullet on the job page is worse than ASCII in the source.
+    return " &middot; ".join(parts)
 
 
 def report_paths(patterns: Sequence[str]) -> list[Path]:
@@ -36,27 +63,32 @@ def _seconds(steps: Sequence[Any]) -> float:
     return round(total, 1)
 
 
-def summarize(paths: Iterable[Path]) -> str:
+def summarize(paths: Iterable[Path], *, env: Mapping[str, str] | None = None) -> str:
     """The whole summary as Markdown. Never raises over a bad report."""
-    lines = ["## Fake rehearsals", ""]
+    problems: list[str] = []
     reports: list[tuple[Path, dict[str, Any]]] = []
     for path in paths:
         try:
             report = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
-            lines.append(f"- `{_cell(path)}` could not be read: {_cell(exc)}")
+            problems.append(f"- `{_cell(path)}` could not be read: {_cell(exc)}")
             continue
         if not isinstance(report, dict):
-            lines.append(f"- `{_cell(path)}` is not a report object")
+            problems.append(f"- `{_cell(path)}` is not a report object")
             continue
         reports.append((path, report))
 
-    if not reports:
-        if len(lines) == 2:
-            lines.append("No rehearsal report was written.")
-        return "\n".join(lines) + "\n"
-    if len(lines) > 2:
+    lines = ["## Fake rehearsals", ""]
+    context = context_line(env or {})
+    if context:
+        lines.extend([context, ""])
+    if problems:
+        lines.extend(problems)
         lines.append("")
+    if not reports:
+        if not problems:
+            lines.append("No rehearsal report was written.")
+        return "\n".join(lines).rstrip("\n") + "\n"
 
     lines.append("| Profile | Result | Steps | Time |")
     lines.append("| --- | --- | --- | --- |")
@@ -88,7 +120,7 @@ def summarize(paths: Iterable[Path]) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     patterns = list(sys.argv[1:] if argv is None else argv) or [DEFAULT_PATTERN]
-    sys.stdout.write(summarize(report_paths(patterns)))
+    sys.stdout.write(summarize(report_paths(patterns), env=os.environ))
     return 0
 
 

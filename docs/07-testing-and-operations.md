@@ -170,7 +170,9 @@ error, and every step records its elapsed seconds, so the uploaded artifact says
 time went and why the run failed. The job page gets the same facts as a per-profile summary table,
 so a slow or drifted rehearsal is visible without downloading the artifact. That table is rendered
 by `tools/rehearsal_summary.py`, which is tested against healthy, failed, drifted, and unreadable
-reports, so a failed rehearsal is still explained rather than silently skipped.
+reports, so a failed rehearsal is still explained rather than silently skipped. Inside Actions it
+also names the ref, commit, and event, and links the run page where the uploaded
+`fake-rehearsal-reports` artifact lives.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

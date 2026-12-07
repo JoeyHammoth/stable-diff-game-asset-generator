@@ -210,9 +210,9 @@ jobs:
           assert all(target["path"] for target in report["targets"])
           assert all(target["path"] for target in report["protected"])
           PY
-          # The same rule `sdga validate` uses: the pack written last, not the one that
-          # sorts last.
-          PACK=$(python -c 'from sdga.config import load_config; from sdga.pack import latest_pack; print(latest_pack(load_config("examples")))')
+          # Tamper with a pack this step wrote, named by publish's own output rather than by a
+          # guess at which directory sorts or was touched last. `path` is project-relative.
+          PACK="examples/$(sdga publish --project examples --allow-unreviewed --json | jq -r .path)"
           rm -rf /tmp/tampered-pack
           cp -r "$PACK" /tmp/tampered-pack
           printf 'tampered' >> /tmp/tampered-pack/assets/terrain/moss_stone.png

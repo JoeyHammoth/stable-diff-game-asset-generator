@@ -207,6 +207,19 @@ def test_cli_run_publish_validate_round_trip(project: Path, capsys):
     assert out.strip().endswith("ok")
 
 
+def test_cli_publish_json_names_the_pack_it_wrote(project: Path, capsys):
+    assert main(["run", "--project", str(project), "--asset", "terrain/moss_stone"]) == 0
+    capsys.readouterr()
+
+    assert main(["publish", "--project", str(project), "--allow-unreviewed", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["schema"] == 1
+    assert payload["assets"] == ["terrain/moss_stone"]
+    assert payload["path"].endswith(payload["pack_id"])
+    assert (project / payload["path"] / "pack.json").is_file()
+
+
 def test_cli_run_exits_one_when_a_gate_rejects(tmp_path: Path, capsys):
     make_project(tmp_path, toml=TOML.replace("max_unique_colors = 16", "max_unique_colors = 0"))
     assert main(["run", "--project", str(tmp_path), "--asset", "terrain/moss_stone"]) == 1
