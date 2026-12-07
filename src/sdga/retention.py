@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -128,17 +129,21 @@ def _dir_size(path: Path) -> int:
     return total
 
 
-def _record_order(path: Path) -> tuple[int, str]:
-    """Newest first by the record written last, then by id.
+def _record_order(record: str) -> Callable[[Path], tuple[int, str]]:
+    """Newest first by the record written last, then by name.
 
-    `run --resume latest` uses the same rule: a resumed run keeps its id while its record is
-    rewritten, so a name sort would call it old. Ids differ only by a random suffix within a
+    `run_dir_for` and `latest_pack` use the same rule: a resumed run keeps its id while its record
+    is rewritten, so a name sort would call it old, and run ids differ by a random suffix within a
     second, which makes the name a tie-break rather than the order.
     """
-    try:
-        return ((path / "run.json").stat().st_mtime_ns, path.name)
-    except OSError:
-        return (0, path.name)
+
+    def key(path: Path) -> tuple[int, str]:
+        try:
+            return ((path / record).stat().st_mtime_ns, path.name)
+        except OSError:
+            return (0, path.name)
+
+    return key
 
 
 def _run_dirs(config: Config) -> list[Path]:
@@ -147,7 +152,7 @@ def _run_dirs(config: Config) -> list[Path]:
         return []
     return sorted(
         (path for path in root.iterdir() if path.is_dir() and (path / "run.json").is_file()),
-        key=_record_order,
+        key=_record_order("run.json"),
         reverse=True,
     )
 
@@ -170,7 +175,7 @@ def _pack_dirs(config: Config) -> list[Path]:
         return []
     return sorted(
         (path for path in root.iterdir() if path.is_dir() and (path / "pack.json").is_file()),
-        key=lambda path: path.name,
+        key=_record_order("pack.json"),
         reverse=True,
     )
 

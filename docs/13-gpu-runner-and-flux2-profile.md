@@ -73,6 +73,9 @@ This runs doctor, run, publish, validate, and adapt with no server or weights an
 `rehearsal-baseline.json` and drift fails the run. It cannot judge pixels, so it does not stand in
 for the live run.
 
+`python tools/live_smoke.py --fake --all --workdir /tmp` rehearses every shipped profile this way,
+one `/tmp/sdga-rehearsal-<profile>` each; that is the command CI runs.
+
 ## Run the baseline smoke
 
 Dispatch **live-comfyui** with `profile: baseline`, or run it by hand:

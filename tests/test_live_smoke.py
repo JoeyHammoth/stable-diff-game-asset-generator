@@ -431,3 +431,29 @@ def test_prepare_project_refuses_to_overwrite_by_default(tmp_path: Path):
         assert "already exists" in str(exc)
     else:
         raise AssertionError("prepare_project overwrote an existing project")
+
+
+def test_all_rehearses_every_profile_into_its_own_workdir(tmp_path: Path, capsys):
+    code = live_smoke.main(["--fake", "--all", "--dry-run", "--workdir", str(tmp_path)])
+
+    assert code == 0
+    out = capsys.readouterr().out
+    for profile in live_smoke.PROFILE_NAMES:
+        workdir = tmp_path / f"sdga-rehearsal-{profile}"
+        assert f"== {profile} -> {workdir}" in out
+        assert (workdir / "project" / "sdga.toml").is_file()
+
+
+def test_all_runs_every_profile_and_reports_each_failure(tmp_path: Path, capsys):
+    calls: list[list[str]] = []
+
+    def runner(argv: list[str]) -> int:
+        calls.append(argv)
+        return 1 if "flux2-klein-4b" in argv else 0
+
+    code = live_smoke.rehearse_all(tmp_path, runner=runner)
+
+    assert code == 1
+    assert [argv[argv.index("--profile") + 1] for argv in calls] == list(live_smoke.PROFILE_NAMES)
+    assert all("--fake" in argv and "--workdir" in argv for argv in calls)
+    assert "rehearsal failed for: flux2-klein-4b" in capsys.readouterr().err

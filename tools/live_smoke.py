@@ -38,6 +38,9 @@ compares its gate values with the profile's checked-in `rehearsal-baseline.json`
 profile keeps its file in `examples/`), so a recipe or threshold change that nobody intended fails
 instead of passing quietly. The report times every step, and a drift failure records the changed
 gates as `drift` rows next to the error.
+
+`--fake --all` rehearses every shipped profile in one command, each into
+`<workdir>/sdga-rehearsal-<profile>`, which is the layout CI's artifact and summary expect.
 """
 
 from __future__ import annotations
@@ -50,7 +53,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -423,6 +426,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument(
+        "--all",
+        action="store_true",
+        help="rehearse every shipped profile under --workdir, one sdga-rehearsal-<profile> each",
+    )
+    parser.add_argument(
         "--profile",
         choices=PROFILE_NAMES,
         default="baseline",
@@ -431,6 +439,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.write_baseline and not args.fake:
         parser.error("--write-baseline records fake-backend values; pass --fake as well")
+    if args.all:
+        if not args.fake:
+            parser.error("--all runs the fake rehearsal; pass --fake as well")
+        if args.write_baseline:
+            parser.error("--write-baseline records one profile; run it per profile instead")
+        root = args.workdir or Path(tempfile.mkdtemp(prefix="sdga-rehearsal-"))
+        root.mkdir(parents=True, exist_ok=True)
+        return rehearse_all(root, dry_run=args.dry_run)
 
     if args.fake:
         # A rehearsal needs no server: the profile's placeholder filenames are enough, and an
@@ -517,6 +533,36 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{label}: ok ({len(report['steps'])} steps in {seconds}s, profile {args.profile})")
         print(f"pack: {report['pack']}")
         print(f"wrote {report_path}")
+    return 0
+
+
+def rehearse_all(
+    root: Path,
+    *,
+    profiles: Sequence[str] = PROFILE_NAMES,
+    dry_run: bool = False,
+    runner: Callable[[list[str]], int] | None = None,
+) -> int:
+    """Run the fake rehearsal for every profile, one workdir each.
+
+    Each profile gets `<root>/sdga-rehearsal-<profile>`, the layout CI's artifact glob and
+    `tools/rehearsal_summary.py` expect. Every profile runs even after one fails, so a single broken
+    profile cannot hide the rest; the exit status is 1 if any of them failed.
+    """
+    run = runner or main
+    failed: list[str] = []
+    for profile in profiles:
+        workdir = root / f"sdga-rehearsal-{profile}"
+        print(f"== {profile} -> {workdir}", flush=True)
+        # Each profile owns its directory, so a repeat rehearsal replaces the previous one.
+        argv = ["--fake", "--profile", profile, "--workdir", str(workdir), "--force"]
+        if dry_run:
+            argv.append("--dry-run")
+        if run(argv) != 0:
+            failed.append(profile)
+    if failed:
+        print(f"rehearsal failed for: {', '.join(failed)}", file=sys.stderr)
+        return 1
     return 0
 
 

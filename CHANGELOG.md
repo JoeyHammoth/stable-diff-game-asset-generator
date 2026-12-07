@@ -72,6 +72,10 @@ All notable changes to this project are documented here. The format follows
 - `tools/rehearsal_summary.py --expect-profiles DIR`, which expects a report for every project under
   `DIR` (each subdirectory with an `sdga.toml`), so CI derives the expected profiles from the shipped
   `profiles/` tree instead of a hand-maintained list.
+- `tools/live_smoke.py --fake --all`, which rehearses every shipped profile into its own
+  `sdga-rehearsal-<profile>` directory, so `ci.yml` no longer lists the profiles and a profile added
+  to the tool is rehearsed without editing the workflow. Every profile runs even if one fails, and
+  the step fails if any did.
 - `tools/gates.py`, which holds the P3-P6 end-to-end gates (cache and resume, eight tracks from
   one leitmotif, the two byte-identical Godot adapters, retention and tamper detection) that used to
   be YAML and inline heredocs in `ci.yml`, so the same gates run locally with no GPU.
@@ -124,8 +128,9 @@ All notable changes to this project are documented here. The format follows
 - `gc` lists every run it keeps (`within --keep-runs N`) instead of only the ones it spares, and
   puts that list in its own `kept` array, so `protected` always means retention would otherwise have
   deleted the directory. `gc --json` gains the `kept` key.
-- Retention orders runs by the record written last and then by id, the same rule `run --resume
-  latest` and `validate` use, so a resumed run counts as the newest instead of as its old id.
+- Retention orders runs and packs by the record written last (`run.json`, `pack.json`) and then
+  by name, the same rule `run --resume latest`, `validate`, and `adapt` use, so a resumed run or a
+  republished pack counts as the newest instead of as its old id.
 
 ## [0.1.0] - 2026-11-16
 
