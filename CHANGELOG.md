@@ -52,7 +52,10 @@ All notable changes to this project are documented here. The format follows
   CI runs it for each shipped profile and uploads the reports, and the report shape is checked
   against a contract before it is written.
 - A checked-in fake-backend gate baseline (`rehearsal-baseline.json`) per shipped profile, compared
-  by the fake rehearsal so unintended recipe or threshold drift fails CI.
+  by the fake rehearsal so unintended recipe or threshold drift fails CI. The `baseline` profile's
+  file lives in `examples/`, so the example project is drift-checked like the FLUX profiles.
+- Drift failures now print the recorded and observed status and value for each gate that moved, and
+  say how many further gates drifted, instead of only naming the assets and gates.
 
 ### Changed
 
@@ -64,6 +67,8 @@ All notable changes to this project are documented here. The format follows
 - `doctor` reports licensing as skipped when no policy is configured, rather than claiming a
   licence check happened.
 - Workflows pin actions by commit SHA, and `SECURITY.md` records why and how to review an update.
+- Tests that spawn a real `sdga` process are marked `slow`, so the local loop can skip them; CI
+  runs them, because the marker is a convenience rather than a coverage switch.
 - An empty `style.trigger_token` is accepted, for adapters that are driven by a descriptive
   prompt rather than a trained token.
 - The landscape and candidate review quote RD Flow 64's current model licence (which replaced the

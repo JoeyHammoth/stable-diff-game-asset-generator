@@ -45,8 +45,10 @@ jobs:
       - name: Model and licence register is valid and current
         run: python tools/model_register.py check --docs docs/09-model-register.md --max-age-days 90
 
+      # `slow` marks the subprocess end-to-end tests; the marker exists to shorten the local loop,
+      # not to drop coverage, so CI runs everything that does not need a GPU.
       - name: Tests
-        run: pytest -m "not slow and not gpu"
+        run: pytest -m "not gpu"
 
       - name: Doctor on the example project
         run: sdga doctor --project examples
@@ -56,7 +58,7 @@ jobs:
       # visible in a run artifact without a GPU runner; only the live job judges the pixels.
       - name: Rehearse every live profile on the fake backend
         run: |
-          for profile in flux2-klein-4b flux2-klein-base-4b flux2-klein-base-4b-sprites; do
+          for profile in baseline flux2-klein-4b flux2-klein-base-4b flux2-klein-base-4b-sprites; do
             python tools/live_smoke.py --fake --profile "$profile" \
               --workdir "/tmp/sdga-rehearsal-$profile"
           done
@@ -109,7 +111,12 @@ jobs:
           grep -q "8 accepted, 0 rejected" /tmp/p4.log
           python - <<'PY'
           import json, pathlib
-          run = sorted(pathlib.Path("examples/runs").glob("*/run.json"))[-1]
+          # Run ids start with a one-second timestamp, so two runs can share a prefix and
+          # sort'ing the paths can pick the older one. The newest write is what this gate ran.
+          run = max(
+              pathlib.Path("examples/runs").glob("*/run.json"),
+              key=lambda path: path.stat().st_mtime,
+          )
           record = json.loads(run.read_text(encoding="utf-8"))
           jobs = [job for job in record["jobs"] if job["kind"] == "music_track"]
           assert len(jobs) == 8, len(jobs)

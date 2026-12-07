@@ -315,6 +315,8 @@ def test_validate_requires_provenance_on_each_asset(project: Path):
 # ------------------------------------------------------- T41 resumed-pack equality
 
 
+@pytest.mark.slow
+# Two full projects and a real killed interpreter, so resuming is proven against a real process.
 def test_a_resumed_run_publishes_the_same_assets_as_an_uninterrupted_run(tmp_path: Path):
     steady = make_project(tmp_path / "steady")
     interrupted = make_project(tmp_path / "interrupted")

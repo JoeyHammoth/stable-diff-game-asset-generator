@@ -188,6 +188,8 @@ def test_prepare_project_fake_mode_stays_off_the_network(tmp_path: Path):
     assert 'kind = "comfyui"' not in config
 
 
+@pytest.mark.slow
+# Five real CLI invocations: the point of the test, but not something the fast loop should pay.
 def test_fake_mode_runs_the_whole_smoke_pipeline_without_a_gpu(tmp_path: Path):
     # The GPU-free half of the live smoke: the shipped profile's recipes bind, run, publish,
     # validate, and adapt here. Only judging the pixels needs the GPU (#24).
@@ -253,7 +255,7 @@ def test_a_failed_report_must_carry_its_error():
         live_smoke.check_report(_report(ok=False, steps=None))
 
 
-def test_gate_drift_names_the_asset_and_the_gate(tmp_path: Path, monkeypatch):
+def test_gate_drift_names_the_asset_the_gate_and_both_values(tmp_path: Path, monkeypatch):
     (tmp_path / live_smoke.BASELINE_NAME).write_text(
         json.dumps(
             {
@@ -267,8 +269,48 @@ def test_gate_drift_names_the_asset_and_the_gate(tmp_path: Path, monkeypatch):
     )
     monkeypatch.setattr(live_smoke, "profile_dir", lambda profile: tmp_path)
 
-    with pytest.raises(live_smoke.SmokeError, match="a/g"):
-        live_smoke.compare_baseline("test", {"a": {"g": {"status": "fail", "value": 1}}})
+    with pytest.raises(live_smoke.SmokeError) as caught:
+        live_smoke.compare_baseline("test", {"a": {"g": {"status": "fail", "value": 2}}})
+
+    message = str(caught.value)
+    assert "a/g: expected pass 1, got fail 2" in message
+    assert "--fake --write-baseline" in message
+
+
+def test_a_baseline_recorded_for_a_missing_gate_says_absent(tmp_path: Path, monkeypatch):
+    (tmp_path / live_smoke.BASELINE_NAME).write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "backend": "fake",
+                "profile": "test",
+                "assets": {"a": {"g": {"status": "pass", "value": 1}}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(live_smoke, "profile_dir", lambda profile: tmp_path)
+
+    with pytest.raises(live_smoke.SmokeError, match="a/g: expected pass 1, got absent"):
+        live_smoke.compare_baseline("test", {"a": {}})
+
+
+def test_every_profile_commits_a_baseline_for_the_assets_its_smoke_runs():
+    # The rehearsal compares against these files, so a new profile without one would silently
+    # skip the drift check instead of failing.
+    for profile in live_smoke.PROFILE_NAMES:
+        path = live_smoke.profile_dir(profile) / live_smoke.BASELINE_NAME
+        document = json.loads(path.read_text(encoding="utf-8"))
+        assert document["profile"] == profile, path
+        assert document["backend"] == "fake", path
+        assert sorted(document["assets"]) == sorted(live_smoke.PROFILE_ASSETS[profile]), path
+        statuses = {
+            gate["status"] for gates in document["assets"].values() for gate in gates.values()
+        }
+        # A gate may be `skipped` on the fake backend; recording a `fail` would mean the baseline
+        # blesses a rejection.
+        assert "fail" not in statuses, path
+        assert all(document["assets"].values()), path
 
 
 def test_write_baseline_is_refused_without_the_fake_flag():

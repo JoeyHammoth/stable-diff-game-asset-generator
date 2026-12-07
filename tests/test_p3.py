@@ -191,6 +191,8 @@ execute_run(load_config(sys.argv[1]), KillAfter())
 """
 
 
+@pytest.mark.slow
+# Spawns a real interpreter so the kill is a process death, not an exception.
 def test_a_killed_run_resumes_without_duplicate_generations(project: Path, tmp_path: Path):
     driver = tmp_path / "kill_mid_run.py"
     driver.write_text(KILL_DRIVER, encoding="utf-8")

@@ -160,13 +160,15 @@ The original end-to-end guide is retained as the domain reference:
 ruff check .
 ruff format --check .
 mypy
-pytest -m "not slow and not gpu"
+pytest -m "not slow and not gpu"   # fast loop: skips the subprocess end-to-end tests
+pytest -m "not gpu"                # everything CI runs
 python tools/model_register.py check --docs docs/09-model-register.md
 mkdocs build --strict
 ```
 
 The default suite has **no GPU, no ComfyUI, and no torch**. A live test belongs behind
-`@pytest.mark.gpu`; the CI workflow installs no model weights.
+`@pytest.mark.gpu`; the CI workflow installs no model weights. `slow` marks the tests that spawn a
+real `sdga` process, so the marker is a local convenience rather than a coverage switch.
 
 - [Contributing](CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)

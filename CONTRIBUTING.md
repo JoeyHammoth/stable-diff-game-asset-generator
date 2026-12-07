@@ -30,13 +30,15 @@ Useful commands:
 ruff check .
 ruff format --check .
 mypy
-pytest -m "not slow and not gpu"
+pytest -m "not slow and not gpu"   # fast loop
+pytest -m "not gpu"                # what CI runs, including the subprocess tests
 python tools/model_register.py check --docs docs/09-model-register.md
 mkdocs build --strict
 ```
 
 The normal test suite must run with **no GPU, no ComfyUI, and no torch**. A test that needs a live
-backend belongs behind `@pytest.mark.gpu` and must not enter the default CI job.
+backend belongs behind `@pytest.mark.gpu` and must not enter the default CI job. `@pytest.mark.slow`
+is for a test that spawns real processes: it keeps the local loop quick, and CI still runs it.
 
 ## The rules that make the project work
 

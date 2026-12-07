@@ -34,8 +34,9 @@ placeholder filenames.
 `--fake` keeps the profile's recipes and assets but runs the same doctor → run → publish →
 validate → adapt path on the fake backend. It rehearses the smoke itself and a profile's graph
 binding on any machine, and it cannot judge pixels: only the live run does that. A fake run also
-compares its gate values with the profile's checked-in `rehearsal-baseline.json`, so a recipe or
-threshold change that nobody intended fails instead of passing quietly.
+compares its gate values with the profile's checked-in `rehearsal-baseline.json` (the `baseline`
+profile keeps its file in `examples/`), so a recipe or threshold change that nobody intended fails
+instead of passing quietly.
 """
 
 from __future__ import annotations
@@ -171,22 +172,35 @@ def write_baseline(profile: str, assets: Mapping[str, Any]) -> Path:
     return path
 
 
+def _gate_line(entry: Mapping[str, Any] | None) -> str:
+    """One side of a drift report: what the gate said and measured."""
+    if entry is None:
+        return "absent"
+    return f"{entry.get('status')} {json.dumps(entry.get('value'), sort_keys=True)}"
+
+
 def compare_baseline(profile: str, assets: Mapping[str, Any]) -> None:
-    """Fail on gate drift from the committed fake baseline, naming the asset and gate."""
+    """Fail on gate drift from the committed fake baseline, naming what moved and how."""
     path = profile_dir(profile) / BASELINE_NAME
     if not path.is_file():
         return
     expected = json.loads(path.read_text(encoding="utf-8")).get("assets", {})
     if expected == assets:
         return
-    changed = [
-        f"{asset}/{gate}"
+    # A bare list of names says work happened; the two values say what to review, so a threshold
+    # change is judged from the failure rather than by re-running and diffing JSON by hand.
+    changes = [
+        f"{asset}/{gate}: expected {_gate_line(expected.get(asset, {}).get(gate))},"
+        f" got {_gate_line(assets.get(asset, {}).get(gate))}"
         for asset in sorted(set(expected) | set(assets))
         for gate in sorted(set(expected.get(asset, {})) | set(assets.get(asset, {})))
         if expected.get(asset, {}).get(gate) != assets.get(asset, {}).get(gate)
     ]
+    detail = "; ".join(changes[:5])
+    if len(changes) > 5:
+        detail += f"; and {len(changes) - 5} more"
     raise SmokeError(
-        f"gate values drifted from {path.as_posix()}: {', '.join(changed[:5])}"
+        f"gate drift against {path.as_posix()}: {detail}"
         " (re-record with --fake --write-baseline only when the change is intended)"
     )
 
