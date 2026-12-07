@@ -83,7 +83,12 @@ All notable changes to this project are documented here. The format follows
   itself cannot rot while each profile's own smoke stays green.
 - `tools/live_smoke.py --list` (and `--list --json`), which prints each profile's checkpoint,
   LoRA, assets, and rehearsal baseline without writing anything, and names a registry gap instead
-  of raising a `KeyError` or `FileNotFoundError`.
+  of raising a `KeyError` or `FileNotFoundError`. Baseline paths are repository-relative, so the
+  block pasted into a log or an issue means the same thing on another checkout.
+- `--list` refuses `--all`, `--profile`, and `--write-baseline` instead of printing the registry
+  and exiting 0 as if it had done what they ask.
+- CI prints `--list` at the start of the rehearsal step, so the checkpoint, LoRA, and baseline
+  behind each profile's report are in the job log even when the rehearsal fails.
 - `--fake --all` and `prepare_project` now report a registered profile with no project directory
   or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
   refuses an unregistered profile directory.

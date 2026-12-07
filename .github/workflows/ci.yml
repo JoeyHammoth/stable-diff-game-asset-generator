@@ -59,7 +59,11 @@ jobs:
       - name: Rehearse every live profile on the fake backend
         # One command, because the profile list lives in `tools/live_smoke.py` where it is tested;
         # each profile writes /tmp/sdga-rehearsal-<profile>/report.json for the artifact below.
-        run: python tools/live_smoke.py --fake --all --workdir /tmp
+        # The registry first: a profile whose checkpoint, LoRA, or baseline changed shows up in
+        # the job log even when the rehearsal fails, without downloading an artifact.
+        run: |
+          python tools/live_smoke.py --list
+          python tools/live_smoke.py --fake --all --workdir /tmp
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

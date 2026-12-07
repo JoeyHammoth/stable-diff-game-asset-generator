@@ -552,8 +552,8 @@ def test_list_prints_every_profile_and_writes_nothing(tmp_path: Path, capsys):
         assert profile in out
         assert checkpoint in out
         assert lora in out
-    baseline = live_smoke.profile_dir("baseline") / live_smoke.BASELINE_NAME
-    assert f"{baseline.as_posix()} (present)" in out
+    # Repository-relative, so the block pasted into an issue reads the same on another checkout.
+    assert "baseline:   examples/rehearsal-baseline.json (present)" in out
     # `--list` is a read-out: it must not create the workdir or a project.
     assert list(tmp_path.iterdir()) == []
 
@@ -566,6 +566,7 @@ def test_list_json_is_the_same_registry_as_data(capsys):
     assert [row["profile"] for row in rows] == list(live_smoke.PROFILE_NAMES)
     assert all(row["baseline_present"] for row in rows), rows
     assert rows[0]["assets"] == list(live_smoke.PROFILE_ASSETS["baseline"])
+    assert all(not Path(row["baseline"]).is_absolute() for row in rows), rows
 
 
 def test_list_names_a_registry_gap_instead_of_raising(monkeypatch, capsys):
@@ -578,3 +579,32 @@ def test_list_names_a_registry_gap_instead_of_raising(monkeypatch, capsys):
     assert code == 2
     err = capsys.readouterr().err
     assert "flux2-klein-base-4b-sprites: missing from PROFILE_MODELS" in err
+
+
+@pytest.mark.parametrize(
+    ("argv", "flag"),
+    [
+        (["--list", "--all"], "--all"),
+        (["--list", "--profile", "flux2-klein-4b"], "--profile"),
+        (["--list", "--write-baseline"], "--write-baseline"),
+    ],
+)
+def test_list_refuses_a_flag_that_would_make_it_act(argv: list[str], flag: str, capsys):
+    # Otherwise the read-out prints the registry and exits 0, leaving the caller to believe it
+    # selected a profile, rehearsed every one, or recorded a baseline.
+    with pytest.raises(SystemExit) as caught:
+        live_smoke.main(argv)
+
+    assert caught.value.code == 2
+    assert f"--list writes nothing; drop {flag}" in capsys.readouterr().err
+
+
+def test_a_redirected_profile_keeps_its_full_path(tmp_path: Path, monkeypatch):
+    # A directory outside the checkout has no place in the repository, so a relative path would
+    # name a file that does not exist there.
+    monkeypatch.setattr(live_smoke, "profile_dir", lambda profile: tmp_path / "elsewhere")
+
+    shown = live_smoke.display_path(tmp_path / "elsewhere" / live_smoke.BASELINE_NAME)
+
+    assert Path(shown).is_absolute()
+    assert shown.endswith(f"elsewhere/{live_smoke.BASELINE_NAME}")
