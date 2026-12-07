@@ -101,12 +101,18 @@ All notable changes to this project are documented here. The format follows
 - The summary step fails when a fake report names a checkpoint or LoRA other than the pair
   `PROFILE_MODELS` holds for its profile, so a registry row and a profile's `sdga.toml` cannot
   drift apart while CI stays green.
+- The summary step fails when any report says `ok: false`, not only when one is missing, so
+  a failed profile cannot leave a green page with a red row inside it.
+- A successful report must list all five smoke steps, so a run that skipped one cannot pass
+  `check_report` as a complete rehearsal.
 - A recipe file the registry names but a profile directory does not ship is a registry problem,
   so `--all` and `--list` name it and exit 2 before a rehearsal starts instead of copying files
   until one turns out to be missing.
 - `prepare_project` refuses a project whose config names a model other than the one it was told
   to install, so a substitution that stops matching cannot make every report describe the wrong
   weights.
+- `--list` and `--all` compare each profile's own `sdga.toml` with its `PROFILE_MODELS` row,
+  so a config that already names another model is named before a rehearsal copies it.
 - `--fake --all` and `prepare_project` now report a registered profile with no project directory
   or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
   refuses an unregistered profile directory.

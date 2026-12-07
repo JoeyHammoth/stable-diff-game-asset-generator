@@ -139,6 +139,17 @@ def test_a_run_with_no_reports_still_links_the_run():
     assert "No rehearsal report was written." in text
 
 
+def test_a_failed_report_fails_the_step_and_names_the_profile(tmp_path: Path, capsys):
+    _report(tmp_path, ok=False, error="command failed (1) after 4.0s: sdga validate")
+
+    code = rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")])
+
+    assert code == 1
+    captured = capsys.readouterr()
+    assert "| failed: command failed (1)" in captured.out
+    assert "report says the rehearsal failed: baseline" in captured.err
+
+
 def test_a_missing_profile_fails_the_step_and_is_named(tmp_path: Path, capsys):
     _report(tmp_path)
     pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
