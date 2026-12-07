@@ -115,6 +115,9 @@ All notable changes to this project are documented here. The format follows
   ones, so a runtime refresh is reviewed as the set of pins it moves.
 - `ci.yml` calls `python tools/gates.py p3|p4|p5|p6` instead of carrying each gate's shell and
   inline Python, so a developer runs exactly what the runner runs.
+- The P6 gate publishes its own run and asks retention with `--keep-runs 0`, so its protection
+  assertion no longer depends on an earlier gate having published or on which of two runs written
+  in the same second sorts first.
 
 ## [0.1.0] - 2026-11-16
 
