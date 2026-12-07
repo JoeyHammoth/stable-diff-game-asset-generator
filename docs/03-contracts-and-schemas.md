@@ -450,7 +450,7 @@ sdga run   [--asset ID…] [--dry-run] [--resume [RUN]] [--force] [--no-cache]
 sdga status [--run ID] [--json] # backend queue + where the latest run got to
 sdga validate [PACK|RUN]        # re-run gates; defaults to the newest published pack
 sdga review  [--asset ID] [--approve|--reject] [--note]
-sdga publish [--run ID]         # write packs/<pack_id>/
+sdga publish [--run ID] [--json]  # write packs/<pack_id>/
 sdga licenses [--prototype] [--pack DIR] [--json]
                                 # resolved licence facts and obligations, no backend
 sdga palette extract IMAGE [--colors N] [--out PATH] [--force]
@@ -475,7 +475,10 @@ ignores the cache (and the backend history) and regenerates; `--no-cache` neithe
 writes it. `status` is informational and exits 0 even when the backend is unreachable — the
 unreachable queue is printed as the answer, which is more useful than a stack trace.
 
-`validate` accepts a pack directory, a run directory, or a bare run id; with no target it
+`publish --json` prints `{"schema": 1, "pack_id", "path", "assets": [...]}` with the same
+project-relative `path` the human output shows, so a script can name the pack a step just wrote
+instead of guessing at the newest one. `validate` accepts a pack directory, a run directory, or a
+bare run id; with no target it
 validates the newest published pack, which is the one whose `pack.json` was written last rather
 than the id that sorts last, because `[pack] id_template` is free-form. `--json` emits
 `{"schema": 1, "ok": bool, "failures": n, "rows": [...]}` — sorted, so two invocations diff

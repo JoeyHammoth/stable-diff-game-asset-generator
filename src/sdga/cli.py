@@ -126,6 +126,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="publish restricted weights as a non-shippable prototype",
     )
+    publish_cmd.add_argument(
+        "--json",
+        action="store_true",
+        help="emit the pack id, path, and assets as JSON",
+    )
     publish_cmd.set_defaults(func=cmd_publish)
 
     licenses_cmd = sub.add_parser(
@@ -438,6 +443,23 @@ def cmd_publish(args: argparse.Namespace) -> int:
         allow_unreviewed=args.allow_unreviewed,
         prototype=args.prototype,
     )
+    if args.json:
+        # A script needs the pack this command wrote, not a later guess at the newest one. The
+        # path is project-relative, like the human output, and absolute paths stay out of it.
+        print(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "pack_id": result.pack_id,
+                    "path": _display(result.path, config.root),
+                    "assets": list(result.asset_ids),
+                    "prototype": bool(args.prototype),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return EXIT_OK
     print(f"published {result.pack_id} with {len(result.asset_ids)} asset(s)")
     print(f"wrote {_display(result.path, config.root)}")
     if args.prototype:

@@ -54,6 +54,10 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from sdga.config import load_config
+from sdga.errors import SdgaError
+from sdga.pack import latest_pack
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO_ROOT / "examples"
 PROFILES = REPO_ROOT / "profiles"
@@ -319,13 +323,11 @@ def _run(command: list[str], *, cwd: Path) -> tuple[str, float]:
 
 
 def _newest_pack(project: Path) -> Path:
-    packs = sorted(
-        (path.parent for path in (project / "packs").glob("*/pack.json")),
-        key=lambda path: path.stat().st_mtime_ns,
-    )
-    if not packs:
-        raise SmokeError(f"no published pack under {project / 'packs'}")
-    return packs[-1]
+    """The pack the smoke just published, by the rule `sdga validate` and `adapt` use."""
+    try:
+        return latest_pack(load_config(project))
+    except SdgaError as exc:
+        raise SmokeError(f"no published pack under {project / 'packs'}") from exc
 
 
 def run_smoke(

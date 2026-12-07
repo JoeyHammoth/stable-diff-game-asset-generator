@@ -96,6 +96,41 @@ def test_patterns_are_expanded_and_deduplicated(tmp_path: Path):
     ]
 
 
+ACTIONS_ENV = {
+    "GITHUB_SERVER_URL": "https://github.com",
+    "GITHUB_REPOSITORY": "JoeyHammoth/stable-diff-game-asset-generator",
+    "GITHUB_RUN_ID": "1234",
+    "GITHUB_SHA": "0123456789abcdef",
+    "GITHUB_REF_NAME": "main",
+    "GITHUB_EVENT_NAME": "push",
+}
+
+
+def test_the_summary_links_the_run_that_wrote_the_reports(tmp_path: Path):
+    text = rehearsal_summary.summarize([_report(tmp_path)], env=ACTIONS_ENV)
+
+    assert "`0123456` on `main`" in text
+    assert "push" in text
+    assert (
+        "[run 1234](https://github.com/JoeyHammoth/stable-diff-game-asset-generator"
+        "/actions/runs/1234)" in text
+    )
+    assert "artifact `fake-rehearsal-reports`" in text
+
+
+def test_outside_actions_there_is_no_context_line(tmp_path: Path):
+    text = rehearsal_summary.summarize([_report(tmp_path)], env={})
+
+    assert text.startswith("## Fake rehearsals\n\n| Profile")
+
+
+def test_a_run_with_no_reports_still_links_the_run():
+    text = rehearsal_summary.summarize([], env=ACTIONS_ENV)
+
+    assert "/actions/runs/1234" in text
+    assert "No rehearsal report was written." in text
+
+
 def test_the_cli_writes_the_summary_to_stdout(tmp_path: Path, capsys):
     pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
 
