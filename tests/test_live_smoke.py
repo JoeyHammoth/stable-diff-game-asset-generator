@@ -4,6 +4,7 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from sdga.backends.comfyui import load_recipes
@@ -203,6 +204,8 @@ def test_fake_mode_runs_the_whole_smoke_pipeline_without_a_gpu(tmp_path: Path):
     assert code == 0
     report = json.loads((tmp_path / "work" / "report.json").read_text(encoding="utf-8"))
     assert report["fake"] is True
+    assert report["schema"] == live_smoke.REPORT_SCHEMA
+    live_smoke.check_report(report)
     assert [step["step"] for step in report["steps"]] == [
         "doctor",
         "run",
@@ -210,6 +213,41 @@ def test_fake_mode_runs_the_whole_smoke_pipeline_without_a_gpu(tmp_path: Path):
         "validate",
         "adapt",
     ]
+
+
+def _report(**overrides: object) -> dict[str, object]:
+    report: dict[str, object] = {
+        "schema": live_smoke.REPORT_SCHEMA,
+        "ok": True,
+        "fake": True,
+        "profile": "baseline",
+        "project": "project",
+        "steps": [{"step": "doctor", "ok": True}],
+    }
+    report.update(overrides)
+    return report
+
+
+def test_the_report_contract_names_what_a_consumer_needs():
+    live_smoke.check_report(_report())
+
+    with pytest.raises(live_smoke.SmokeError, match="missing profile"):
+        broken = _report()
+        del broken["profile"]
+        live_smoke.check_report(broken)
+
+
+def test_a_successful_report_must_list_its_steps():
+    report = _report()
+    del report["steps"]
+
+    with pytest.raises(live_smoke.SmokeError, match="steps"):
+        live_smoke.check_report(report)
+
+
+def test_a_failed_report_must_carry_its_error():
+    with pytest.raises(live_smoke.SmokeError, match="error"):
+        live_smoke.check_report(_report(ok=False, steps=None))
 
 
 def test_prepare_project_refuses_to_overwrite_by_default(tmp_path: Path):
