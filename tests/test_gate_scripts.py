@@ -39,8 +39,5 @@ def test_the_helpers_target_the_project_they_are_given(tmp_path: Path):
 # A real publish, gc dry run, and byte edit, so the gate is exercised as CI runs it.
 def test_the_p6_gate_passes_on_a_fresh_copy_of_the_examples(tmp_path: Path):
     project = _example_copy(tmp_path)
-    # P5 publishes before P6 runs in CI; P6's retention dry run assumes a published run exists.
-    gates.sdga("run", "--asset", "terrain/moss_stone", project=project)
-    gates.sdga("publish", "--allow-unreviewed", project=project)
 
     assert gates.main(["p6", "--project", str(project), "--workdir", str(tmp_path)]) == 0

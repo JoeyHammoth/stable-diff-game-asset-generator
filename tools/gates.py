@@ -195,20 +195,26 @@ def p5(workdir: Path, project: Path = EXAMPLES) -> None:
 
 def p6(workdir: Path, project: Path = EXAMPLES) -> None:
     """Retention protects a published run, and a byte edit that passes the art gates fails."""
-    # A run to publish, and a cached one when the earlier steps already made it.
+    # Run and publish here instead of leaning on an earlier gate's pack, then add one unpublished
+    # run. `--keep-runs 0` puts every run up for deletion, so the assertion does not depend on
+    # which of two runs written in the same second sorts first.
     sdga("run", "--asset", "terrain/moss_stone", project=project)
-    retention = ["gc", "--keep-runs", "1", "--keep-packs", "all", "--dry-run", "--json"]
+    published = json.loads(sdga("publish", "--allow-unreviewed", "--json", project=project))
+    sdga("run", "--asset", "terrain/moss_stone", project=project)
+
+    retention = ["gc", "--keep-runs", "0", "--keep-packs", "all", "--dry-run", "--json"]
     report = json.loads(sdga(*retention, project=project))
     assert report["schema"] == 1
     assert report["dry_run"] is True
     assert report["deleted"] == []
-    assert report["protected"], "published runs must be protected"
+    reasons = {target["reason"] for target in report["protected"]}
+    assert f"published by {published['pack_id']}" in reasons, reasons
+    assert report["targets"], "an unpublished run must be a target"
     assert all(target["path"] for target in report["targets"])
     assert all(target["path"] for target in report["protected"])
 
     # Tamper with the pack this gate wrote, named by publish's own output rather than by a guess
     # at which directory sorts or was touched last. `path` is project-relative.
-    published = json.loads(sdga("publish", "--allow-unreviewed", "--json", project=project))
     tampered = workdir / "tampered-pack"
     shutil.rmtree(tampered, ignore_errors=True)
     shutil.copytree(project / published["path"], tampered)
