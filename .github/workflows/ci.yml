@@ -75,43 +75,8 @@ jobs:
       - name: Summarize the rehearsals
         if: always()
         run: |
-          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          import pathlib
-
-          reports = sorted(pathlib.Path("/tmp").glob("sdga-rehearsal-*/report.json"))
-          print("## Fake rehearsals\n")
-          if not reports:
-              print("No rehearsal report was written.")
-              raise SystemExit(0)
-
-          def cell(value: object) -> str:
-              return str(value).replace("|", r"\|").replace("\n", " ")
-
-          print("| Profile | Result | Steps | Time |")
-          print("| --- | --- | --- | --- |")
-          for path in reports:
-              report = json.loads(path.read_text(encoding="utf-8"))
-              steps = report.get("steps") or []
-              seconds = round(sum(step.get("seconds") or 0 for step in steps), 1)
-              result = "ok" if report.get("ok") else "failed: " + cell(report.get("error", "unknown"))
-              print(f"| {cell(report.get('profile', path.parent.name))} | {result} | {len(steps)} | {seconds}s |")
-
-          for path in reports:
-              report = json.loads(path.read_text(encoding="utf-8"))
-              steps = report.get("steps") or []
-              if steps:
-                  print(f"\n### {report['profile']} steps\n")
-                  print("| Step | Seconds |")
-                  print("| --- | --- |")
-                  for step in steps:
-                      print(f"| {cell(step['step'])} | {step.get('seconds', 'n/a')} |")
-              for row in report.get("drift") or []:
-                  print(
-                      f"\n- drift `{row['asset']}/{row['gate']}`: "
-                      f"expected {row['expected']}, got {row['got']}"
-                  )
-          PY
+          python tools/rehearsal_summary.py "/tmp/sdga-rehearsal-*/report.json" \
+            >> "$GITHUB_STEP_SUMMARY"
 
       - name: plan.json is byte-stable
         run: |
@@ -125,7 +90,9 @@ jobs:
         run: sdga publish --project examples --allow-unreviewed
 
       - name: Validate the pack with no backend
-        run: sdga validate --project examples "$(ls -d examples/packs/* | head -1)"
+        # No target: the newest published pack, chosen by pack.json mtime rather than a
+        # name sort the shell would do differently.
+        run: sdga validate --project examples
 
       # P3's whole claim is "nothing changed means nothing regenerated". A second run of the
       # same asset must be one cache hit and zero generations; a resumed run of a complete
@@ -182,10 +149,9 @@ jobs:
           sdga run --project examples | tee /tmp/p5.log
           grep -q "16 accepted, 0 rejected" /tmp/p5.log
           sdga publish --project examples --allow-unreviewed
-          PACK=$(ls -d examples/packs/* | tail -1)
-          sdga validate --project examples "$PACK"
-          sdga adapt --project examples --pack "$PACK" --out /tmp/godot-a --fps 8
-          sdga adapt --project examples --pack "$PACK" --out /tmp/godot-b --fps 8
+          sdga validate --project examples
+          sdga adapt --project examples --out /tmp/godot-a --fps 8
+          sdga adapt --project examples --out /tmp/godot-b --fps 8
           diff -r /tmp/godot-a /tmp/godot-b
           python - <<'PY'
           import json, pathlib
@@ -204,7 +170,9 @@ jobs:
           covered = [index for clip in sprite["animations"].values() for index in clip["frames"]]
           assert sorted(covered) == list(range(sprite["frames"])), sprite["animations"]
           pack = json.loads(
-              sorted(pathlib.Path("examples/packs").glob("*/pack.json"))[-1].read_text(encoding="utf-8")
+              (pathlib.Path("examples/packs") / manifest["pack_id"] / "pack.json").read_text(
+                  encoding="utf-8"
+              )
           )
           ui = next(asset for asset in pack["assets"] if asset["kind"] == "ui_element")
           assert ninepatch["assets"]["ui/button_normal"]["margins"] == {
@@ -242,7 +210,9 @@ jobs:
           assert all(target["path"] for target in report["targets"])
           assert all(target["path"] for target in report["protected"])
           PY
-          PACK=$(ls -d examples/packs/* | tail -1)
+          # The same rule `sdga validate` uses: the pack written last, not the one that
+          # sorts last.
+          PACK=$(python -c 'from sdga.config import load_config; from sdga.pack import latest_pack; print(latest_pack(load_config("examples")))')
           rm -rf /tmp/tampered-pack
           cp -r "$PACK" /tmp/tampered-pack
           printf 'tampered' >> /tmp/tampered-pack/assets/terrain/moss_stone.png

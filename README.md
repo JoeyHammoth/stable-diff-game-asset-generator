@@ -60,7 +60,7 @@ python -m pip install -e ".[dev]"
 sdga doctor --project examples
 sdga run --project examples --asset terrain/moss_stone
 sdga publish --project examples --allow-unreviewed
-sdga validate --project examples "$(ls -d examples/packs/* | tail -1)"
+sdga validate --project examples   # the newest pack; no backend
 ```
 
 The example uses the deterministic fake backend, so this works with no GPU, no ComfyUI, and no

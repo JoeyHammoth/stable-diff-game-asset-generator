@@ -35,7 +35,7 @@ sdga doctor --project examples
 sdga plan --project examples
 sdga run --project examples --asset terrain/moss_stone
 sdga publish --project examples --allow-unreviewed
-sdga validate --project examples "$(ls -d examples/packs/* | tail -1)"
+sdga validate --project examples   # the newest pack; no backend
 ```
 
 A successful run reports one accepted asset and writes a pack containing `pack.json`,

@@ -59,7 +59,10 @@ All notable changes to this project are documented here. The format follows
   `report.json` keeps the same changes as structured `drift` rows next to the error.
 - The live smoke records how long each step took, in the report and in its summary line.
 - The GPU-free CI job writes a per-profile rehearsal summary (result, step seconds, and any drift
-  rows) to the workflow job page.
+  rows) to the workflow job page, rendered by `tools/rehearsal_summary.py` rather than a heredoc in
+  the workflow, with tests for healthy, failed, drifted, and unreadable reports.
+- `sdga.pack.latest_pack`, so "the newest published pack" is one rule in the code (`validate` and
+  `adapt` also use it) instead of a `ls | tail -1` in CI and the docs.
 
 ### Changed
 
@@ -91,6 +94,10 @@ All notable changes to this project are documented here. The format follows
 
 - Commands that default to the latest run now pick the record written last instead of the largest
   run id, so a resumed run is not shadowed by a newer run that finished earlier.
+- `sdga validate` with no target checks the newest published pack, the same default `publish` and
+  `adapt` use, instead of requiring a path; the pack written last wins, not the id that sorts last.
+- Dependabot groups major GitHub Actions bumps into one pull request as well as minor and patch
+  ones, so a runtime refresh is reviewed as the set of pins it moves.
 
 ## [0.1.0] - 2026-11-16
 

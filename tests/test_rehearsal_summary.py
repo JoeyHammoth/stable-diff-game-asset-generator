@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from tools import rehearsal_summary
+
+
+def _report(root: Path, name: str = "sdga-rehearsal-baseline", **fields: object) -> Path:
+    directory = root / name
+    directory.mkdir(parents=True)
+    report = {
+        "schema": 1,
+        "ok": True,
+        "profile": "baseline",
+        "steps": [{"step": "doctor", "seconds": 1.25}],
+        **fields,
+    }
+    path = directory / "report.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    return path
+
+
+def test_the_summary_tables_a_healthy_rehearsal(tmp_path: Path):
+    text = rehearsal_summary.summarize([_report(tmp_path)])
+
+    assert "| baseline | ok | 1 | 1.2s |" in text
+    assert "### baseline steps" in text
+    assert "| doctor | 1.25 |" in text
+
+
+def test_a_failed_rehearsal_names_its_error_in_the_row(tmp_path: Path):
+    path = _report(tmp_path, ok=False, error="command failed (1) after 4.0s: sdga validate")
+
+    text = rehearsal_summary.summarize([path])
+
+    assert "| baseline | failed: command failed (1) after 4.0s: sdga validate | 1 | 1.2s |" in text
+
+
+def test_drift_rows_become_one_bullet_each(tmp_path: Path):
+    path = _report(
+        tmp_path,
+        ok=False,
+        error="drifted",
+        drift=[
+            {
+                "asset": "terrain/moss_stone",
+                "gate": "seamless_tile",
+                "expected": "pass",
+                "got": "fail",
+            }
+        ],
+    )
+
+    text = rehearsal_summary.summarize([path])
+
+    assert "- drift `terrain/moss_stone/seamless_tile`: expected pass, got fail" in text
+
+
+def test_a_pipe_or_a_newline_cannot_break_the_table(tmp_path: Path):
+    path = _report(tmp_path, ok=False, error="a | b\nc")
+
+    text = rehearsal_summary.summarize([path])
+
+    assert r"failed: a \| b c" in text
+
+
+def test_no_reports_says_so(tmp_path: Path):
+    assert "No rehearsal report was written." in rehearsal_summary.summarize([])
+
+
+def test_an_unreadable_report_is_named_and_the_rest_still_render(tmp_path: Path):
+    broken_dir = tmp_path / "sdga-rehearsal-broken"
+    broken_dir.mkdir()
+    broken = broken_dir / "report.json"
+    broken.write_text("{not json", encoding="utf-8")
+    healthy = _report(tmp_path)
+
+    text = rehearsal_summary.summarize([broken, healthy])
+
+    assert "could not be read" in text
+    assert "| baseline | ok | 1 | 1.2s |" in text
+
+
+def test_patterns_are_expanded_and_deduplicated(tmp_path: Path):
+    first = _report(tmp_path)
+    _report(tmp_path, name="sdga-rehearsal-other", profile="flux2-klein-4b")
+
+    paths = rehearsal_summary.report_paths(
+        [str(tmp_path / "sdga-rehearsal-*" / "report.json"), str(first), "*.nothing"]
+    )
+
+    assert [path.parent.name for path in paths] == [
+        "sdga-rehearsal-baseline",
+        "sdga-rehearsal-other",
+    ]
+
+
+def test_the_cli_writes_the_summary_to_stdout(tmp_path: Path, capsys):
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+
+    assert rehearsal_summary.main([pattern]) == 0
+    assert "No rehearsal report was written." in capsys.readouterr().out

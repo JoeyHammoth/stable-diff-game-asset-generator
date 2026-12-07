@@ -120,7 +120,7 @@ pytest -m "not gpu"                # no network, no GPU, no torch; includes `slo
 sdga plan    --project examples && git diff --exit-code examples/plan.json
 sdga run     --project examples --asset terrain/moss_stone
 sdga publish --project examples --allow-unreviewed
-sdga validate --project examples "$(ls -d examples/packs/* | head -1)"
+sdga validate --project examples   # newest pack; no backend
 ```
 
 `.github/workflows/ci.yml` runs this list plus the P3–P6 end-to-end gates. The example project
@@ -168,7 +168,9 @@ change is judged from the failure rather than by diffing JSON by hand. A failed 
 those changes in `report.json` as `drift` rows (`asset`, `gate`, `expected`, `got`) next to the
 error, and every step records its elapsed seconds, so the uploaded artifact says both where the
 time went and why the run failed. The job page gets the same facts as a per-profile summary table,
-so a slow or drifted rehearsal is visible without downloading the artifact.
+so a slow or drifted rehearsal is visible without downloading the artifact. That table is rendered
+by `tools/rehearsal_summary.py`, which is tested against healthy, failed, drifted, and unreadable
+reports, so a failed rehearsal is still explained rather than silently skipped.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

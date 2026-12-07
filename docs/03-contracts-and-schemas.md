@@ -448,7 +448,7 @@ sdga doctor                     # probe backend, validate recipes, list gaps
 sdga plan  [--asset ID…]        # resolve specs → requests; print or write plan.json (no backend)
 sdga run   [--asset ID…] [--dry-run] [--resume [RUN]] [--force] [--no-cache]
 sdga status [--run ID] [--json] # backend queue + where the latest run got to
-sdga validate [PACK|RUN]        # re-run gates over existing files; no backend needed
+sdga validate [PACK|RUN]        # re-run gates; defaults to the newest published pack
 sdga review  [--asset ID] [--approve|--reject] [--note]
 sdga publish [--run ID]         # write packs/<pack_id>/
 sdga licenses [--prototype] [--pack DIR] [--json]
@@ -475,7 +475,9 @@ ignores the cache (and the backend history) and regenerates; `--no-cache` neithe
 writes it. `status` is informational and exits 0 even when the backend is unreachable — the
 unreachable queue is printed as the answer, which is more useful than a stack trace.
 
-`validate` accepts a pack directory, a run directory, or a bare run id. `--json` emits
+`validate` accepts a pack directory, a run directory, or a bare run id; with no target it
+validates the newest published pack, which is the one whose `pack.json` was written last rather
+than the id that sorts last, because `[pack] id_template` is free-form. `--json` emits
 `{"schema": 1, "ok": bool, "failures": n, "rows": [...]}` — sorted, so two invocations diff
 cleanly in CI and a reviewer sees exactly which gate moved. It is an integrity check as well as
 a gate check: a pack's `MANIFEST.sha256`, every file advertised in `pack.json` (sha256 and

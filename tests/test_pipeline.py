@@ -7,11 +7,12 @@ import pytest
 from _project import TOML, make_project
 from PIL import Image
 
+from sdga.adapters.godot import resolve_pack
 from sdga.backends.comfyui import load_recipes
 from sdga.cli import main, make_backend
 from sdga.config import load_config
 from sdga.errors import SdgaError, SpecError
-from sdga.pack import publish
+from sdga.pack import latest_pack, publish
 from sdga.pipeline import execute_run, verify_pack, verify_run
 
 
@@ -228,9 +229,32 @@ def test_cli_run_dry_run_prints_the_bound_graph(project: Path, capsys):
     assert not (project / "runs").exists()
 
 
-def test_cli_validate_needs_a_target(project: Path, capsys):
-    assert main(["validate", "--project", str(project)]) == 2
-    assert "pack path" in capsys.readouterr().err
+def test_cli_validate_defaults_to_the_newest_published_pack(project: Path, capsys):
+    assert main(["run", "--project", str(project), "--asset", "terrain/moss_stone"]) == 0
+    assert main(["publish", "--project", str(project), "--allow-unreviewed"]) == 0
+    capsys.readouterr()
+
+    assert main(["validate", "--project", str(project)]) == 0
+    assert capsys.readouterr().out.strip().endswith("ok")
+
+
+def test_cli_validate_says_so_when_nothing_was_published(project: Path, capsys):
+    assert main(["validate", "--project", str(project)]) == 1
+    assert "no published packs" in capsys.readouterr().err
+
+
+def test_the_newest_pack_is_the_one_written_last_not_the_largest_id(project: Path):
+    config = load_config(project)
+    directory = project / config.project.packs_dir
+    # Published in order: `example-10` sorts last, `example-9` was written last. The default
+    # template zero-pads the sequence, so a custom template is where a name sort goes wrong.
+    for name in ("example-10", "example-9"):
+        (directory / name).mkdir(parents=True)
+        (directory / name / "pack.json").write_text("{}", encoding="utf-8")
+
+    newest = directory / "example-9"
+    assert latest_pack(config) == newest
+    assert resolve_pack(config, None) == newest
 
 
 def test_cli_validate_reports_a_tampered_pack(project: Path, capsys):
