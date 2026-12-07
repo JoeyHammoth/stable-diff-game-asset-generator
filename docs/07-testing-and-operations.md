@@ -121,6 +121,7 @@ sdga plan    --project examples && git diff --exit-code examples/plan.json
 sdga run     --project examples --asset terrain/moss_stone
 sdga publish --project examples --allow-unreviewed
 sdga validate --project examples   # newest pack; no backend
+python tools/gates.py p3           # the P3-P6 gates; one per phase
 ```
 
 `.github/workflows/ci.yml` runs this list plus the P3–P6 end-to-end gates. The example project
@@ -170,7 +171,8 @@ error, and every step records its elapsed seconds, so the uploaded artifact says
 time went and why the run failed. The job page gets the same facts as a per-profile summary table,
 so a slow or drifted rehearsal is visible without downloading the artifact. That table is rendered
 by `tools/rehearsal_summary.py`, which is tested against healthy, failed, drifted, and unreadable
-reports, so a failed rehearsal is still explained rather than silently skipped. Inside Actions it
+reports, so a failed rehearsal is still explained rather than silently skipped, and `--expect` fails the
+step when a profile's report never arrived. Inside Actions it
 also names the ref, commit, and event, and links the run page where the uploaded
 `fake-rehearsal-reports` artifact lives.
 

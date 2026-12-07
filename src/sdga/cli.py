@@ -214,6 +214,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="animation clock written into SpriteFrames (default: 8)",
     )
+    adapt_cmd.add_argument(
+        "--json", action="store_true", help="emit the pack id, path, and written files as JSON"
+    )
     adapt_cmd.set_defaults(func=cmd_adapt)
 
     gc_cmd = sub.add_parser(
@@ -626,6 +629,21 @@ def cmd_adapt(args: argparse.Namespace) -> int:
         engine=args.engine,
         fps=args.fps,
     )
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "schema": 1,
+                    "engine": result.engine,
+                    "pack_id": result.pack_id,
+                    "path": _display(result.path, config.root),
+                    "files": list(result.files),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return EXIT_OK
     print(f"adapted {result.pack_id} for {result.engine}: {len(result.files)} file(s)")
     print(f"wrote {_display(result.path, config.root)}")
     return EXIT_OK

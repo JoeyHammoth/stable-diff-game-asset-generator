@@ -10,6 +10,7 @@ report that cannot be parsed is named in the summary instead of ending the step.
 
 from __future__ import annotations
 
+import argparse
 import glob
 import json
 import os
@@ -63,8 +64,30 @@ def _seconds(steps: Sequence[Any]) -> float:
     return round(total, 1)
 
 
-def summarize(paths: Iterable[Path], *, env: Mapping[str, str] | None = None) -> str:
+def missing_profiles(paths: Iterable[Path], expected: Sequence[str]) -> list[str]:
+    """Expected profiles whose report never arrived, in the order they were expected."""
+    found: set[str] = set()
+    for path in paths:
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(report, dict):
+            found.add(str(report.get("profile") or path.parent.name))
+    return [profile for profile in expected if profile not in found]
+
+
+def _missing_line(missing: Sequence[str]) -> str:
+    names = ", ".join(f"`{profile}`" for profile in missing)
+    return f"Missing rehearsal reports for {names}."
+
+
+def summarize(
+    paths: Iterable[Path], *, env: Mapping[str, str] | None = None, expected: Sequence[str] = ()
+) -> str:
     """The whole summary as Markdown. Never raises over a bad report."""
+    paths = list(paths)
+    missing = missing_profiles(paths, expected)
     problems: list[str] = []
     reports: list[tuple[Path, dict[str, Any]]] = []
     for path in paths:
@@ -88,6 +111,9 @@ def summarize(paths: Iterable[Path], *, env: Mapping[str, str] | None = None) ->
     if not reports:
         if not problems:
             lines.append("No rehearsal report was written.")
+        if missing:
+            lines.append("")
+            lines.append(_missing_line(missing))
         return "\n".join(lines).rstrip("\n") + "\n"
 
     lines.append("| Profile | Result | Steps | Time |")
@@ -115,12 +141,38 @@ def summarize(paths: Iterable[Path], *, env: Mapping[str, str] | None = None) ->
                 f"- drift `{row['asset']}/{row['gate']}`: "
                 f"expected {row['expected']}, got {row['got']}"
             )
+    if missing:
+        lines.append("")
+        lines.append(_missing_line(missing))
     return "\n".join(lines) + "\n"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    patterns = list(sys.argv[1:] if argv is None else argv) or [DEFAULT_PATTERN]
-    sys.stdout.write(summarize(report_paths(patterns), env=os.environ))
+    parser = argparse.ArgumentParser(description="Render the fake rehearsal reports as Markdown.")
+    parser.add_argument(
+        "patterns",
+        nargs="*",
+        default=[DEFAULT_PATTERN],
+        metavar="REPORT",
+        help=f"report paths or globs (default: {DEFAULT_PATTERN})",
+    )
+    parser.add_argument(
+        "--expect",
+        action="append",
+        default=[],
+        metavar="PROFILE",
+        help="a profile whose report must exist; a missing one fails the step",
+    )
+    args = parser.parse_args(argv)
+
+    paths = report_paths(args.patterns or [DEFAULT_PATTERN])
+    # The summary is written even when a profile is missing, so the job page explains the failure
+    # the non-zero exit is about.
+    sys.stdout.write(summarize(paths, env=os.environ, expected=args.expect))
+    missing = missing_profiles(paths, args.expect)
+    if missing:
+        print(f"missing rehearsal report(s): {', '.join(missing)}", file=sys.stderr)
+        return 1
     return 0
 
 

@@ -455,7 +455,7 @@ sdga licenses [--prototype] [--pack DIR] [--json]
                                 # resolved licence facts and obligations, no backend
 sdga palette extract IMAGE [--colors N] [--out PATH] [--force]
                                 # author the palette file from an image; .gpl or .png
-sdga adapt   --engine godot [--pack DIR] [--out DIR] [--fps N]
+sdga adapt   --engine godot [--pack DIR] [--out DIR] [--fps N] [--json]
                                 # optional: emit engine data from a pack
 sdga gc      [--keep-runs N] [--keep-packs N|all] [--prune-stale] [--force-unreadable]
              [--dry-run] [--json]
@@ -477,7 +477,8 @@ unreachable queue is printed as the answer, which is more useful than a stack tr
 
 `publish --json` prints `{"schema": 1, "pack_id", "path", "assets": [...]}` with the same
 project-relative `path` the human output shows, so a script can name the pack a step just wrote
-instead of guessing at the newest one. `validate` accepts a pack directory, a run directory, or a
+instead of guessing at the newest one. `adapt --json` reports the same shape for the adapter
+output: `engine`, `pack_id`, project-relative `path`, and the `files` it wrote. `validate` accepts a pack directory, a run directory, or a
 bare run id; with no target it
 validates the newest published pack, which is the one whose `pack.json` was written last rather
 than the id that sorts last, because `[pack] id_template` is free-form. `--json` emits
