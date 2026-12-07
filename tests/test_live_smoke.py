@@ -172,6 +172,46 @@ def test_the_sprites_profile_runs_the_whole_sheet_path_on_the_fake_backend(tmp_p
     assert (sprite["cols"], sprite["rows"], sprite["frames"]) == (4, 4, 16)
 
 
+def test_prepare_project_fake_mode_stays_off_the_network(tmp_path: Path):
+    project = live_smoke.prepare_project(
+        tmp_path / "work",
+        url="http://127.0.0.1:8188",
+        checkpoint="flux2-klein-base-4b.safetensors",
+        lora="pixel_spritesheet.safetensors",
+        profile="flux2-klein-base-4b-sprites",
+        fake=True,
+    )
+
+    config = (project / "sdga.toml").read_text(encoding="utf-8")
+    assert 'kind = "fake"' in config
+    assert 'kind = "comfyui"' not in config
+
+
+def test_fake_mode_runs_the_whole_smoke_pipeline_without_a_gpu(tmp_path: Path):
+    # The GPU-free half of the live smoke: the shipped profile's recipes bind, run, publish,
+    # validate, and adapt here. Only judging the pixels needs the GPU (#24).
+    code = live_smoke.main(
+        [
+            "--fake",
+            "--workdir",
+            str(tmp_path / "work"),
+            "--profile",
+            "flux2-klein-base-4b-sprites",
+        ]
+    )
+
+    assert code == 0
+    report = json.loads((tmp_path / "work" / "report.json").read_text(encoding="utf-8"))
+    assert report["fake"] is True
+    assert [step["step"] for step in report["steps"]] == [
+        "doctor",
+        "run",
+        "publish",
+        "validate",
+        "adapt",
+    ]
+
+
 def test_prepare_project_refuses_to_overwrite_by_default(tmp_path: Path):
     workdir = tmp_path / "work"
     live_smoke.prepare_project(

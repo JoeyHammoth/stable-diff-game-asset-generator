@@ -30,6 +30,10 @@ profile. All of them still need `SDGA_CKPT` and `SDGA_LORA`; the profile only su
 placeholder filenames.
 
 `--dry-run` prepares the project without contacting ComfyUI.
+
+`--fake` keeps the profile's recipes and assets but runs the same doctor → run → publish →
+validate → adapt path on the fake backend. It rehearses the smoke itself and a profile's graph
+binding on any machine, and it cannot judge pixels: only the live run does that.
 """
 
 from __future__ import annotations
@@ -112,6 +116,7 @@ def prepare_project(
     lora: str,
     profile: str = "baseline",
     force: bool = False,
+    fake: bool = False,
 ) -> Path:
     """Create the smallest project that still exercises real generation and validation."""
     if profile not in PROFILE_NAMES:
@@ -146,15 +151,20 @@ def prepare_project(
         (f'"{old_checkpoint}"', f'"{checkpoint}"'),
         (f'"{old_lora}"', f'"{lora}"'),
     ]
-    if profile == "baseline":
+    if fake and profile != "baseline":
+        # A rehearsal keeps the profile's recipes and assets and drops the server, so the same
+        # five steps run here. The baseline is fake already; a profile has to be flipped.
+        substitutions.append(('kind = "comfyui"', 'kind = "fake"'))
+    elif not fake and profile == "baseline":
         substitutions.insert(0, ('kind = "fake"', 'kind = "comfyui"'))
     for old, new in substitutions:
         if old not in text:
             raise SmokeError(f"{source.name}/sdga.toml no longer contains {old!r}")
         # Replace every occurrence: filenames can also appear in [licensing.aliases].
         text = text.replace(old, new)
-    if 'kind = "comfyui"' not in text:
-        raise SmokeError(f"{source.name}/sdga.toml is not a comfyui profile")
+    backend_kind = "fake" if fake else "comfyui"
+    if f'kind = "{backend_kind}"' not in text:
+        raise SmokeError(f"{source.name}/sdga.toml is not a {backend_kind} profile")
     config_path.write_text(text, encoding="utf-8")
     return project
 
@@ -190,13 +200,16 @@ def _newest_pack(project: Path) -> Path:
     return packs[-1]
 
 
-def run_smoke(project: Path, *, workdir: Path, profile: str = "baseline") -> dict[str, Any]:
-    """Run the real path and return the report written next to the workdir."""
+def run_smoke(
+    project: Path, *, workdir: Path, profile: str = "baseline", fake: bool = False
+) -> dict[str, Any]:
+    """Run the smoke path and return the report written next to the workdir."""
     sdga = [sys.executable, "-m", "sdga"]
     assets = PROFILE_ASSETS[profile]
     report: dict[str, Any] = {
         "schema": 1,
         "ok": False,
+        "fake": fake,
         "profile": profile,
         "project": str(project),
         "workdir": str(workdir),
@@ -254,6 +267,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="prepare the project and print the commands without running them",
     )
+    parser.add_argument(
+        "--fake",
+        action="store_true",
+        help="run every step on the fake backend: no server, weights, or GPU",
+    )
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument(
         "--profile",
@@ -263,19 +281,31 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    missing = [
-        name for name in ("SDGA_COMFY_URL", "SDGA_CKPT", "SDGA_LORA") if not os.environ.get(name)
-    ]
-    if missing:
-        print(
-            "missing environment: " + ", ".join(missing),
-            file=sys.stderr,
-        )
-        print(
-            "set them to the ComfyUI URL and the filenames installed in its models tree",
-            file=sys.stderr,
-        )
-        return 2
+    if args.fake:
+        # A rehearsal needs no server: the profile's placeholder filenames are enough, and an
+        # explicit environment still wins so a caller can pin its own names.
+        url = os.environ.get("SDGA_COMFY_URL") or "http://127.0.0.1:8188"
+        checkpoint = os.environ.get("SDGA_CKPT") or PROFILE_MODELS[args.profile][0]
+        lora = os.environ.get("SDGA_LORA") or PROFILE_MODELS[args.profile][1]
+    else:
+        missing = [
+            name
+            for name in ("SDGA_COMFY_URL", "SDGA_CKPT", "SDGA_LORA")
+            if not os.environ.get(name)
+        ]
+        if missing:
+            print(
+                "missing environment: " + ", ".join(missing),
+                file=sys.stderr,
+            )
+            print(
+                "set them to the ComfyUI URL and the filenames installed in its models tree",
+                file=sys.stderr,
+            )
+            return 2
+        url = os.environ["SDGA_COMFY_URL"]
+        checkpoint = os.environ["SDGA_CKPT"]
+        lora = os.environ["SDGA_LORA"]
 
     workdir = (
         Path(args.workdir)
@@ -285,11 +315,12 @@ def main(argv: list[str] | None = None) -> int:
     workdir.mkdir(parents=True, exist_ok=True)
     project = prepare_project(
         workdir,
-        url=os.environ["SDGA_COMFY_URL"],
-        checkpoint=os.environ["SDGA_CKPT"],
-        lora=os.environ["SDGA_LORA"],
+        url=url,
+        checkpoint=checkpoint,
+        lora=lora,
         profile=args.profile,
         force=args.force,
+        fake=args.fake,
     )
     print(f"prepared {project}", flush=True)
 
@@ -299,11 +330,12 @@ def main(argv: list[str] | None = None) -> int:
 
     report_path = workdir / "report.json"
     try:
-        report = run_smoke(project, workdir=workdir, profile=args.profile)
+        report = run_smoke(project, workdir=workdir, profile=args.profile, fake=args.fake)
     except SmokeError as exc:
         report = {
             "schema": 1,
             "ok": False,
+            "fake": args.fake,
             "error": str(exc),
             "profile": args.profile,
             "project": str(project),
@@ -317,7 +349,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
-        print(f"live smoke: ok ({len(report['steps'])} steps, profile {args.profile})")
+        label = "fake rehearsal" if args.fake else "live smoke"
+        print(f"{label}: ok ({len(report['steps'])} steps, profile {args.profile})")
         print(f"pack: {report['pack']}")
         print(f"wrote {report_path}")
     return 0

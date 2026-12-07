@@ -44,9 +44,10 @@ is **369 tests** plus an end-to-end fake pipeline.
 | FLUX / Qwen / Wan / modern audio profiles | **Documented candidates, not yet verified** |
 
 The two GPU-dependent tracks are runnable:
-`tools/live_smoke.py` exercises doctor/run/publish/validate/adapt against a real ComfyUI, and
+`tools/live_smoke.py` exercises doctor/run/publish/validate/adapt against a real ComfyUI (its
+`--fake` mode runs the same five steps locally, with no server or weights), and
 [`tools/lora/`](tools/lora/README.md) validates a licensed dataset, prepares kohya's input, and
-wraps checkpoint training. Neither runs in the GPU-free CI job.
+wraps checkpoint training. Neither needs to run in the GPU-free CI job.
 
 ## Quick start
 
