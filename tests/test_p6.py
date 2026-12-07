@@ -9,6 +9,7 @@ publish the same assets as one that was never interrupted.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -59,10 +60,10 @@ def _write_record(run_dir: Path, record: dict) -> None:
 
 
 def _rename_run(run_dir: Path, name: str) -> Path:
-    """Rename a run to the id retention sorts by, keeping its recorded paths consistent.
+    """Rename a run to a chosen id, keeping its recorded paths consistent.
 
     Run ids are `YYYYMMDD-HHMMSS-xxxx`, so two runs started in the same second differ only in a
-    random suffix. Renaming is how a test chooses which of them the keep count retains.
+    random suffix. Renaming is how a test controls that tie-break.
     """
     target = run_dir.parent / name
     run_dir.rename(target)
@@ -71,6 +72,11 @@ def _rename_run(run_dir: Path, name: str) -> Path:
     )
     _write_record(target, record)
     return target
+
+
+def _set_record_time(run_dir: Path, ns: int) -> None:
+    """Pin the record's write time, which is what "newest run" means."""
+    os.utime(run_dir / "run.json", ns=(ns, ns))
 
 
 def _assets(pack: Path) -> dict[str, dict]:
@@ -121,38 +127,61 @@ def test_gc_dry_run_reports_targets_but_deletes_nothing(project: Path):
     }
 
 
-def test_gc_reports_a_published_run_it_keeps_by_count(project: Path):
+def test_gc_keeps_the_run_whose_record_was_written_last(project: Path):
     config = load_config(project)
-    # Two runs in the same second, and the published one sorts first: the count retains it without
-    # ever considering protection, which is exactly the CI case that reported nothing at all.
-    published = _rename_run(_run(config).run_dir, "20260101-000000-ffff")
+    published = _rename_run(_run(config).run_dir, "20260101-000000-aaaa")
     pack = publish(config, published, allow_unreviewed=True)
-    later = _rename_run(_run(config, assets=["ui/button_normal"]).run_dir, "20260101-000000-aaaa")
+    later = _rename_run(_run(config, assets=["ui/button_normal"]).run_dir, "20260101-000000-ffff")
+    # The published run's record is the newest, so the count retains it despite its lower id; the
+    # other run is the only thing the dry run proposes deleting.
+    _set_record_time(published, 1_700_000_002_000_000_000)
+    _set_record_time(later, 1_700_000_001_000_000_000)
 
     result = collect_garbage(config, keep_runs=1, dry_run=True)
 
     assert [target.name for target in result.targets] == [later.name]
-    reasons = {target.name: target.reason for target in result.protected}
-    assert reasons[published.name] == "within --keep-runs 1"
+    assert [(target.name, target.reason) for target in result.kept] == [
+        (published.name, "within --keep-runs 1")
+    ]
     assert result.kept_runs == 1
-    assert published.is_dir() and pack.path.is_dir()
+    assert pack.path.is_dir()
 
 
 def test_gc_protects_a_published_run_beyond_the_keep_count(project: Path):
     config = load_config(project)
-    # The same pair with the published run sorting last: now protection, not the count, is what
-    # spares it, and the reason has to say so.
     published = _rename_run(_run(config).run_dir, "20260101-000000-aaaa")
     pack = publish(config, published, allow_unreviewed=True)
     later = _rename_run(_run(config, assets=["ui/button_normal"]).run_dir, "20260101-000000-ffff")
+    # Now the published run's record is the older one: protection, not the count, is what spares it.
+    _set_record_time(published, 1_700_000_001_000_000_000)
+    _set_record_time(later, 1_700_000_002_000_000_000)
 
     result = collect_garbage(config, keep_runs=1, dry_run=True)
 
     assert result.targets == ()
-    reasons = {target.name: target.reason for target in result.protected}
-    assert reasons[published.name] == f"published by {pack.pack_id}"
-    assert reasons[later.name] == "within --keep-runs 1"
+    assert [(target.name, target.reason) for target in result.kept] == [
+        (later.name, "within --keep-runs 1")
+    ]
+    assert [(target.name, target.reason) for target in result.protected] == [
+        (published.name, f"published by {pack.pack_id}")
+    ]
     assert result.kept_runs == 2
+
+
+def test_gc_breaks_a_record_time_tie_by_run_id(project: Path):
+    config = load_config(project)
+    published = _rename_run(_run(config).run_dir, "20260101-000000-ffff")
+    pack = publish(config, published, allow_unreviewed=True)
+    later = _rename_run(_run(config, assets=["ui/button_normal"]).run_dir, "20260101-000000-aaaa")
+    # A coarse filesystem, or two records written inside one tick: the id decides, highest first.
+    _set_record_time(published, 1_700_000_000_000_000_000)
+    _set_record_time(later, 1_700_000_000_000_000_000)
+
+    result = collect_garbage(config, keep_runs=1, dry_run=True)
+
+    assert [target.name for target in result.kept] == [published.name]
+    assert [target.name for target in result.targets] == [later.name]
+    assert pack.path.is_dir()
 
 
 def test_gc_deletes_old_runs_but_never_a_published_run(project: Path):
@@ -281,6 +310,7 @@ def test_gc_cli_json_reports_the_plan(project: Path, capsys):
     assert payload["dry_run"] is True
     assert len(payload["targets"]) == 1
     assert payload["deleted"] == []
+    assert [target["reason"] for target in payload["kept"]] == ["within --keep-runs 1"]
 
 
 def test_gc_cli_rejects_a_bad_retention_value(project: Path):

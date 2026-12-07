@@ -150,6 +150,44 @@ def test_every_expected_profile_present_exits_zero(tmp_path: Path, capsys):
     assert "Missing" not in capsys.readouterr().out
 
 
+def test_profile_names_lists_only_project_directories(tmp_path: Path):
+    for name in ("b", "a"):
+        (tmp_path / "profiles" / name).mkdir(parents=True)
+        (tmp_path / "profiles" / name / "sdga.toml").write_text("[project]\n", encoding="utf-8")
+    (tmp_path / "profiles" / "not-a-project").mkdir()
+
+    assert rehearsal_summary.profile_names(tmp_path / "profiles") == ["a", "b"]
+    assert rehearsal_summary.profile_names(tmp_path / "missing") == []
+
+
+def test_a_shipped_profile_without_a_report_fails_the_step(tmp_path: Path, capsys):
+    _report(tmp_path)
+    (tmp_path / "profiles" / "flux2-klein-4b").mkdir(parents=True)
+    (tmp_path / "profiles" / "flux2-klein-4b" / "sdga.toml").write_text(
+        "[project]\n", encoding="utf-8"
+    )
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+
+    code = rehearsal_summary.main([pattern, "--expect-profiles", str(tmp_path / "profiles")])
+
+    assert code == 1
+    assert "Missing rehearsal reports for `flux2-klein-4b`." in capsys.readouterr().out
+
+
+def test_expect_and_expect_profiles_do_not_double_count(tmp_path: Path, capsys):
+    _report(tmp_path)
+    (tmp_path / "profiles" / "baseline").mkdir(parents=True)
+    (tmp_path / "profiles" / "baseline" / "sdga.toml").write_text("[project]\n", encoding="utf-8")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+
+    code = rehearsal_summary.main(
+        [pattern, "--expect", "baseline", "--expect-profiles", str(tmp_path / "profiles")]
+    )
+
+    assert code == 0
+    assert "Missing" not in capsys.readouterr().out
+
+
 def test_the_cli_writes_the_summary_to_stdout(tmp_path: Path, capsys):
     pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
 

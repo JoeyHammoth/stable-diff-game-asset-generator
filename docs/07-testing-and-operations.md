@@ -230,12 +230,13 @@ sdga gc --keep-runs 20 --keep-packs all --dry-run
 Raw artifacts of *published* assets are kept forever (they are the audit trail). A run named by
 any readable `pack.json` is therefore protected even with `--keep-runs 0`; an interrupted run
 (`status: running`), run or pack directories with no record, and a pack whose `pack.json`
-cannot be parsed are protected too. Every run is named in the dry run, including the ones
-`--keep-runs` retains (`within --keep-runs N`), because run ids embed a second and a random suffix:
-two runs started in the same second have no meaningful order, so which one the count keeps is
-arbitrary, and the report should say that rather than leave it to be inferred. The latter two are
-only removed when the operator opts in explicitly: `--prune-stale` for run or pack directories without a record, and
-`--force-unreadable` for packs whose provenance cannot be read. Raw artifacts of rejected and
+cannot be parsed are protected too. The dry run separates the two: runs the keep count retains
+are listed as `kept` (`within --keep-runs N`), so `protected` always means "would have been
+deleted". Runs are ordered by the record written last and then by id, the rule `run --resume
+latest` uses; ids differ by a random suffix within a second, so that name order is only a
+tie-break. The latter two are only removed when the operator opts in explicitly: `--prune-stale`
+for run or pack directories without a record, and `--force-unreadable` for packs whose provenance
+cannot be read. Raw artifacts of rejected and
 superseded candidates are the first to go. Cache is always safe to delete. `--json` makes the
 plan diffable in CI; deletion is refused at the first filesystem error rather than continuing
 over a half-removed directory.

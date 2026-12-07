@@ -69,6 +69,9 @@ All notable changes to this project are documented here. The format follows
   `fake-rehearsal-reports` artifact lives; outside Actions the line is omitted rather than faked.
 - `tools/rehearsal_summary.py --expect PROFILE`, which fails the summary step when an expected
   profile's report never arrived, so a rehearsal that silently stopped running cannot look green.
+- `tools/rehearsal_summary.py --expect-profiles DIR`, which expects a report for every project under
+  `DIR` (each subdirectory with an `sdga.toml`), so CI derives the expected profiles from the shipped
+  `profiles/` tree instead of a hand-maintained list.
 - `tools/gates.py`, which holds the P3-P6 end-to-end gates (cache and resume, eight tracks from
   one leitmotif, the two byte-identical Godot adapters, retention and tamper detection) that used to
   be YAML and inline heredocs in `ci.yml`, so the same gates run locally with no GPU.
@@ -118,10 +121,11 @@ All notable changes to this project are documented here. The format follows
 - The P6 gate publishes its own run and asks retention with `--keep-runs 0`, so its protection
   assertion no longer depends on an earlier gate having published or on which of two runs written
   in the same second sorts first.
-- `gc --dry-run` names every run it keeps (`within --keep-runs N`) instead of only the ones it
-  spares, so a published run that sorts inside the count is reported as protected rather than
-  disappearing from the plan. Run ids carry a second and a random suffix, so the docs now say that
-  two runs started in the same second have no meaningful order.
+- `gc` lists every run it keeps (`within --keep-runs N`) instead of only the ones it spares, and
+  puts that list in its own `kept` array, so `protected` always means retention would otherwise have
+  deleted the directory. `gc --json` gains the `kept` key.
+- Retention orders runs by the record written last and then by id, the same rule `run --resume
+  latest` and `validate` use, so a resumed run counts as the newest instead of as its old id.
 
 ## [0.1.0] - 2026-11-16
 
