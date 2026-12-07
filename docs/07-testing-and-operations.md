@@ -186,7 +186,11 @@ when the rehearsal itself fails. Inside Actions it also names the
 ref, commit, and event, and links the run page where the uploaded `fake-rehearsal-reports`
 artifact lives. Every report names the primary model and LoRAs the prepared project configured
 (`models`), and `check_report` refuses one that omits them, so a gate value in the uploaded
-artifact can be traced to the weights that produced it.
+artifact can be traced to the weights that produced it, and the summary table on the job page
+shows the same pair per profile. `--list` marks a recipe file the profile directory does not
+ship, the way it already marks a missing baseline, and `prepare_project` refuses a project
+whose config names a model other than the one it was told to install, so a substitution that
+stops matching cannot leave every gate describing the wrong weights.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

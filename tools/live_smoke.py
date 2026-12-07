@@ -53,7 +53,8 @@ assets, recipes, and rehearsal baseline, with any disagreement named first. It w
 needs no server, and `--list --json` is the same rows as data. Baseline paths are
 repository-relative, so the block pasted into a log or an issue means the same thing on another
 checkout, and a flag that would make the command act (`--all`, `--profile`, `--write-baseline`)
-is refused rather than quietly ignored.
+is refused rather than quietly ignored. A recipe the profile directory does not ship is
+named on its own line, the way a missing baseline is.
 """
 
 from __future__ import annotations
@@ -248,6 +249,11 @@ def profile_rows() -> list[dict[str, Any]]:
                 "lora": lora,
                 "assets": list(PROFILE_ASSETS[name]),
                 "recipes": list(PROFILE_RECIPES[name]),
+                "missing_recipes": [
+                    recipe
+                    for recipe in PROFILE_RECIPES[name]
+                    if not (profile_dir(name) / "recipes" / recipe).is_file()
+                ],
                 "baseline": display_path(baseline),
                 "baseline_present": baseline.is_file(),
             }
@@ -264,6 +270,8 @@ def print_profiles(rows: Sequence[Mapping[str, Any]]) -> None:
         print(f"  lora:       {row['lora']}")
         print(f"  assets:     {', '.join(row['assets'])}")
         print(f"  recipes:    {', '.join(row['recipes'])}")
+        if row["missing_recipes"]:
+            print(f"  missing:    {', '.join(row['missing_recipes'])}")
         print(f"  baseline:   {row['baseline']} ({state})")
 
 
@@ -369,6 +377,18 @@ def _copy(source: Path, target: Path) -> None:
     shutil.copy2(source, target)
 
 
+def project_models(project: Path) -> dict[str, Any]:
+    """The models the prepared project's config names: what a run will actually load.
+
+    Read from the project rather than from the caller's arguments, so a report describes the
+    config `sdga run` read, including a custom-node model that replaces a checkpoint.
+    """
+    style = load_config(project).style
+    external = style.external_model
+    primary = style.checkpoint or (external.file if external is not None else "")
+    return {"checkpoint": primary, "loras": [lora.name for lora in style.loras]}
+
+
 def prepare_project(
     workdir: Path,
     *,
@@ -430,6 +450,15 @@ def prepare_project(
     if f'kind = "{backend_kind}"' not in text:
         raise SmokeError(f"{source.name}/sdga.toml is not a {backend_kind} profile")
     config_path.write_text(text, encoding="utf-8")
+    # The substitutions are the only thing that puts the real filenames in the project. A
+    # config that still names another model would make every gate describe other weights.
+    installed = project_models(project)
+    if installed != {"checkpoint": checkpoint, "loras": [lora]}:
+        raise SmokeError(
+            f"{source.name}/sdga.toml names {installed['checkpoint']!r} with LoRAs "
+            f"{installed['loras']!r}, not {checkpoint!r} with {[lora]!r}: a substitution "
+            "no longer matches the profile"
+        )
     return project
 
 
@@ -461,18 +490,6 @@ def _newest_pack(project: Path) -> Path:
         return latest_pack(load_config(project))
     except SdgaError as exc:
         raise SmokeError(f"no published pack under {project / 'packs'}") from exc
-
-
-def project_models(project: Path) -> dict[str, Any]:
-    """The models the prepared project's config names: what a run will actually load.
-
-    Read from the project rather than from the caller's arguments, so a report describes the
-    config `sdga run` read, including a custom-node model that replaces a checkpoint.
-    """
-    style = load_config(project).style
-    external = style.external_model
-    primary = style.checkpoint or (external.file if external is not None else "")
-    return {"checkpoint": primary, "loras": [lora.name for lora in style.loras]}
 
 
 def run_smoke(

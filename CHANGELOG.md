@@ -95,6 +95,14 @@ All notable changes to this project are documented here. The format follows
 - Every rehearsal report names the primary model and LoRAs the prepared project configured
   (`models`), and `check_report` refuses a report without them, so an uploaded artifact's gates
   can be traced to the weights behind them.
+- The job-page rehearsal summary shows each profile's checkpoint and LoRAs next to its result,
+  so a drifted gate is visible beside the weights that produced it without downloading the
+  report.
+- `--list` marks a recipe file the profile directory does not ship, the way it already marks a
+  missing baseline.
+- `prepare_project` refuses a project whose config names a model other than the one it was told
+  to install, so a substitution that stops matching cannot make every report describe the wrong
+  weights.
 - `--fake --all` and `prepare_project` now report a registered profile with no project directory
   or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
   refuses an unregistered profile directory.
