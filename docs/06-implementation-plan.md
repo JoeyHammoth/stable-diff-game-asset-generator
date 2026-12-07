@@ -257,6 +257,26 @@ doctor/run/publish/validate/adapt pass — instead of only the single pytest til
 requirements are the licensed images, GPU runner, ComfyUI/models, and repository secrets and
 variables; no code path is blocked on them.
 
+#### Running a gate
+
+Each phase's gate is one command, and it runs the checked-in `examples/` project on the fake
+backend with no GPU, no ComfyUI, and no engine installed:
+
+```bash
+python tools/gates.py p3      # second run all cache hits; real kill-and-resume test
+python tools/gates.py p4      # eight tracks from one leitmotif, all beat- and seam-gated
+python tools/gates.py p5      # full run, publish, validate, two byte-identical adapters
+python tools/gates.py p6      # retention protects a published run; a byte edit fails validate
+```
+
+The script is the gate: `ci.yml` calls `python tools/gates.py p4` and its siblings, so a developer
+runs the same assertions on the same project instead of reimplementing them in shell. Two flags
+make that practical. `--workdir DIR` keeps the adapter and tamper output somewhere it can be
+inspected rather than in a fresh temp directory. `--project DIR` runs the gate against another
+project — typically a copy of `examples/` — so a gate can be exercised without writing `runs/` or
+`packs/` into the checkout; `tests/test_gate_scripts.py` uses it to run P6 as a `slow` test, which
+is what keeps the gate CI depends on from rotting between releases.
+
 ---
 
 ## 4. Frontier: what to start on Monday

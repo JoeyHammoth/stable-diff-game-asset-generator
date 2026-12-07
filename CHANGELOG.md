@@ -73,6 +73,10 @@ All notable changes to this project are documented here. The format follows
   one leitmotif, the two byte-identical Godot adapters, retention and tamper detection) that used to
   be YAML and inline heredocs in `ci.yml`, so the same gates run locally with no GPU.
 - `sdga adapt --json`, which names the pack it adapted and the files it wrote.
+- `tools/gates.py --project DIR`, which points a gate at another project, typically a copy of
+  `examples/`, so the P3-P6 checks can run without writing runs or packs into the checkout.
+- `tests/test_gate_scripts.py`, a `slow` test that runs the P6 gate against a fresh copy of
+  `examples/`, so the retention and tamper checks CI depends on cannot rot unnoticed.
 
 ### Changed
 
