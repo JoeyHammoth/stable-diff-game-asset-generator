@@ -176,7 +176,7 @@ step when a profile's report never arrived. `--fake --all` covers every profile 
 `PROFILE_NAMES` and refuses to start when the tree and the registry disagree in either direction:
 a profile directory with no entry, or an entry with no project directory or no
 `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row. `--list` prints that registry — each
-profile's checkpoint, LoRA, assets, and baseline — and writes nothing; `--list --json` is the same
+profile's checkpoint, LoRA, assets, recipes, and baseline — and writes nothing; `--list --json` is the same
 rows as data, and both name a disagreement instead of raising. Baseline paths are
 repository-relative, so the block pasted into a log or an issue still means something on another
 checkout, and `--list` refuses `--all`, `--profile`, or `--write-baseline` rather than printing
@@ -184,7 +184,9 @@ the registry as if it had done what they ask. CI runs `--list` at the start of t
 step, so the checkpoint, LoRA, and baseline behind each profile's report are in the job log even
 when the rehearsal itself fails. Inside Actions it also names the
 ref, commit, and event, and links the run page where the uploaded `fake-rehearsal-reports`
-artifact lives.
+artifact lives. Every report names the primary model and LoRAs the prepared project configured
+(`models`), and `check_report` refuses one that omits them, so a gate value in the uploaded
+artifact can be traced to the weights that produced it.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.
