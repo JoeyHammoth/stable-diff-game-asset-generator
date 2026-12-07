@@ -21,6 +21,8 @@ sdga licenses --project examples/external-model
   `checkpoint`, including through `[licensing.aliases]`.
 - `sdga licenses` prints the same decision `publish` would write into a pack, so you can
   read the resolved facts and obligations before generating anything.
+- `sdga licenses --pack <pack>` reads that block back out of a published pack, so it can be
+  checked later without this project or its register.
 - `[style.external_model]` enters the style hash only when it is used, so switching a
   project to a custom loader is a deliberate, visible change; existing checkpoint projects
   keep their plan and seeds.

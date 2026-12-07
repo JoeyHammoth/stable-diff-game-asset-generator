@@ -61,6 +61,17 @@ Create these as **Actions secrets** on the repository:
 The values are filenames, not paths on the runner's filesystem and not download URLs. Do not put
 the same values in a checked-in profile: the profile's names are placeholders.
 
+Before spending GPU time, rehearse the same profile on the fake backend:
+
+```bash
+python tools/live_smoke.py --fake --profile flux2-klein-base-4b-sprites \
+  --workdir /tmp/sdga-rehearsal
+```
+
+This runs doctor, run, publish, validate, and adapt with no server or weights and writes the same
+`report.json` with `"fake": true`. It cannot judge pixels, so it does not stand in for the live
+run.
+
 ## Run the baseline smoke
 
 Dispatch **live-comfyui** with `profile: baseline`, or run it by hand:

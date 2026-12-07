@@ -155,6 +155,11 @@ SDGA_COMFY_URL=http://127.0.0.1:8188 SDGA_CKPT=sd_v1-5.safetensors \
 SDGA_LORA=my_game_style.safetensors python tools/live_smoke.py --workdir /tmp/sdga-live-smoke
 ```
 
+`--fake` runs the same five steps on the fake backend, using the profile's placeholder
+filenames: no server, no weights, no GPU. Use it to rehearse a profile and the script itself
+before spending GPU time. It proves the recipes bind and every post-generation step works; it
+cannot judge pixels, so it never substitutes for the live run.
+
 ### 5.1 Style-LoRA training
 
 The licensed-dataset track lives in [`tools/lora/`](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/tree/main/tools/lora). It is deliberately

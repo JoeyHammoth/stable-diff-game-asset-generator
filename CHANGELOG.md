@@ -47,6 +47,8 @@ All notable changes to this project are documented here. The format follows
   placeholder register row and no GPU dependency.
 - `sdga licenses --pack DIR`, which reads the licensing block a published pack recorded, so a pack
   can be checked without the register that produced it.
+- `tools/live_smoke.py --fake`, which runs doctor, run, publish, validate, and adapt for a live
+  profile on the fake backend, so a profile and the script itself can be rehearsed with no GPU.
 
 ### Changed
 
