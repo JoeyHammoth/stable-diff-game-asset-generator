@@ -118,6 +118,10 @@ All notable changes to this project are documented here. The format follows
 - The P6 gate publishes its own run and asks retention with `--keep-runs 0`, so its protection
   assertion no longer depends on an earlier gate having published or on which of two runs written
   in the same second sorts first.
+- `gc --dry-run` names every run it keeps (`within --keep-runs N`) instead of only the ones it
+  spares, so a published run that sorts inside the count is reported as protected rather than
+  disappearing from the plan. Run ids carry a second and a random suffix, so the docs now say that
+  two runs started in the same second have no meaningful order.
 
 ## [0.1.0] - 2026-11-16
 

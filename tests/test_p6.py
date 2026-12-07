@@ -58,6 +58,21 @@ def _write_record(run_dir: Path, record: dict) -> None:
     (run_dir / "run.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
 
 
+def _rename_run(run_dir: Path, name: str) -> Path:
+    """Rename a run to the id retention sorts by, keeping its recorded paths consistent.
+
+    Run ids are `YYYYMMDD-HHMMSS-xxxx`, so two runs started in the same second differ only in a
+    random suffix. Renaming is how a test chooses which of them the keep count retains.
+    """
+    target = run_dir.parent / name
+    run_dir.rename(target)
+    record = json.loads(
+        (target / "run.json").read_text(encoding="utf-8").replace(run_dir.name, name)
+    )
+    _write_record(target, record)
+    return target
+
+
 def _assets(pack: Path) -> dict[str, dict]:
     manifest = json.loads((pack / "pack.json").read_text(encoding="utf-8"))
     return {asset["id"]: asset for asset in manifest["assets"]}
@@ -104,6 +119,40 @@ def test_gc_dry_run_reports_targets_but_deletes_nothing(project: Path):
         f"published by {pack.pack_id}",
         "interrupted; resumable",
     }
+
+
+def test_gc_reports_a_published_run_it_keeps_by_count(project: Path):
+    config = load_config(project)
+    # Two runs in the same second, and the published one sorts first: the count retains it without
+    # ever considering protection, which is exactly the CI case that reported nothing at all.
+    published = _rename_run(_run(config).run_dir, "20260101-000000-ffff")
+    pack = publish(config, published, allow_unreviewed=True)
+    later = _rename_run(_run(config, assets=["ui/button_normal"]).run_dir, "20260101-000000-aaaa")
+
+    result = collect_garbage(config, keep_runs=1, dry_run=True)
+
+    assert [target.name for target in result.targets] == [later.name]
+    reasons = {target.name: target.reason for target in result.protected}
+    assert reasons[published.name] == "within --keep-runs 1"
+    assert result.kept_runs == 1
+    assert published.is_dir() and pack.path.is_dir()
+
+
+def test_gc_protects_a_published_run_beyond_the_keep_count(project: Path):
+    config = load_config(project)
+    # The same pair with the published run sorting last: now protection, not the count, is what
+    # spares it, and the reason has to say so.
+    published = _rename_run(_run(config).run_dir, "20260101-000000-aaaa")
+    pack = publish(config, published, allow_unreviewed=True)
+    later = _rename_run(_run(config, assets=["ui/button_normal"]).run_dir, "20260101-000000-ffff")
+
+    result = collect_garbage(config, keep_runs=1, dry_run=True)
+
+    assert result.targets == ()
+    reasons = {target.name: target.reason for target in result.protected}
+    assert reasons[published.name] == f"published by {pack.pack_id}"
+    assert reasons[later.name] == "within --keep-runs 1"
+    assert result.kept_runs == 2
 
 
 def test_gc_deletes_old_runs_but_never_a_published_run(project: Path):
