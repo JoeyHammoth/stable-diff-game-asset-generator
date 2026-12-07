@@ -501,9 +501,10 @@ unpublished evaluation. It is a read-out, not an override: in commercial mode a 
 over-cap component still exits `4`.
 
 `gc` prunes directories, never individual files. `--keep-runs` keeps the newest N before
-protection; `--keep-packs` is `all` or a count of the newest readable packs. Runs are ordered by
-the `run.json` written last, then by id — the rule `run --resume latest` uses — so a resumed run
-counts as the newest one rather than as its old id. Every run appears in the report: one inside the
+protection; `--keep-packs` is `all` or a count of the newest readable packs. Runs and packs are
+ordered by the record written last (`run.json`, `pack.json`) and then by name — the rule `run
+--resume latest`, `validate`, and `adapt` use — so a resumed run or a republished pack counts as
+the newest rather than as its old id. Every run appears in the report: one inside the
 count is listed as `kept` (`within --keep-runs N`), and one beyond it is either a target or
 `protected` because a published pack names it, its status is `running`, or it has no record. So
 `protected` always means "retention would otherwise have deleted this". A pack whose `pack.json`

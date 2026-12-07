@@ -57,11 +57,9 @@ jobs:
       # whole pipeline on the fake backend. The reports are uploaded so a profile regression is
       # visible in a run artifact without a GPU runner; only the live job judges the pixels.
       - name: Rehearse every live profile on the fake backend
-        run: |
-          for profile in baseline flux2-klein-4b flux2-klein-base-4b flux2-klein-base-4b-sprites; do
-            python tools/live_smoke.py --fake --profile "$profile" \
-              --workdir "/tmp/sdga-rehearsal-$profile"
-          done
+        # One command, because the profile list lives in `tools/live_smoke.py` where it is tested;
+        # each profile writes /tmp/sdga-rehearsal-<profile>/report.json for the artifact below.
+        run: python tools/live_smoke.py --fake --all --workdir /tmp
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

@@ -232,9 +232,10 @@ any readable `pack.json` is therefore protected even with `--keep-runs 0`; an in
 (`status: running`), run or pack directories with no record, and a pack whose `pack.json`
 cannot be parsed are protected too. The dry run separates the two: runs the keep count retains
 are listed as `kept` (`within --keep-runs N`), so `protected` always means "would have been
-deleted". Runs are ordered by the record written last and then by id, the rule `run --resume
-latest` uses; ids differ by a random suffix within a second, so that name order is only a
-tie-break. The latter two are only removed when the operator opts in explicitly: `--prune-stale`
+deleted". Runs and packs are ordered by the record written last (`run.json`, `pack.json`) and
+then by name, the rule `run --resume latest`, `validate`, and `adapt` use; run ids differ by a
+random suffix within a second, so name order is only a tie-break. The latter two are only removed
+when the operator opts in explicitly: `--prune-stale`
 for run or pack directories without a record, and `--force-unreadable` for packs whose provenance
 cannot be read. Raw artifacts of rejected and
 superseded candidates are the first to go. Cache is always safe to delete. `--json` makes the

@@ -221,6 +221,41 @@ def test_gc_prunes_old_packs_and_leaves_unreadable_ones(project: Path):
     )
 
 
+def test_gc_keeps_the_pack_written_last(project: Path):
+    config = load_config(project)
+    outcome = _run(config)
+    packs = [publish(config, outcome.run_dir, allow_unreviewed=True).path for _ in range(3)]
+    # The oldest id gets the newest record, as a copied or republished pack would: `--keep-packs`
+    # follows `pack.json`, the rule `validate` and `adapt` use, not the directory name.
+    for pack, offset in zip(packs, (2, 1, 0), strict=True):
+        stamp = 1_700_000_000_000_000_000 + offset * 1_000_000_000
+        os.utime(pack / "pack.json", ns=(stamp, stamp))
+
+    result = collect_garbage(config, keep_runs=10, keep_packs=1)
+
+    remaining = {path.name for path in (project / "packs").iterdir()}
+    assert packs[0].name in remaining
+    assert {packs[1].name, packs[2].name}.isdisjoint(remaining)
+    assert [target.name for target in result.deleted] == sorted([packs[1].name, packs[2].name])
+
+
+def test_gc_render_names_what_it_keeps_and_protects(project: Path):
+    config = load_config(project)
+    published = _run(config)
+    pack = publish(config, published.run_dir, allow_unreviewed=True)
+    middle = _run(config)
+    newest = _run(config)
+    for run, offset in ((published, 0), (middle, 1), (newest, 2)):
+        _set_record_time(run.run_dir, 1_700_000_000_000_000_000 + offset * 1_000_000_000)
+
+    lines = collect_garbage(config, keep_runs=1, dry_run=True).render().splitlines()
+
+    assert f"protected runs/{published.run_id} (published by {pack.pack_id})" in lines
+    assert any(line.startswith(f"would delete runs/{middle.run_id} (") for line in lines)
+    # Kept runs are named last, after the deletion plan and the protected rows.
+    assert lines[-1] == f"kept runs/{newest.run_id} (within --keep-runs 1)"
+
+
 def test_gc_opt_ins_remove_stale_runs_and_unreadable_packs(project: Path):
     config = load_config(project)
     stale = project / "runs" / "20260101-000000-stale"
