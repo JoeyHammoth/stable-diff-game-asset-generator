@@ -8,6 +8,7 @@ concurrency setting that is read but never enforced.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -26,7 +27,7 @@ from sdga.canonical import hash_file
 from sdga.cli import main
 from sdga.config import load_config
 from sdga.errors import BackendError
-from sdga.pipeline import ArtifactCache, collect, execute_run, run_dir_for
+from sdga.pipeline import ArtifactCache, collect, execute_run, run_dir_for, runs_root
 
 TILE = "terrain/moss_stone"
 
@@ -37,6 +38,20 @@ def _record(run_dir: Path) -> dict:
 
 def _cache_dir(project: Path) -> Path:
     return project / ".sdga" / "cache"
+
+
+def test_the_default_run_is_the_record_written_last_not_the_largest_id(project: Path):
+    # A resumed run keeps its id while its record is rewritten after a newer run finished, so
+    # picking by name would show the stale one.
+    config = load_config(project)
+    root = runs_root(config)
+    for name in ("2026-12-01-01", "2026-12-02-01"):
+        (root / name).mkdir(parents=True)
+        (root / name / "run.json").write_text("{}", encoding="utf-8")
+    os.utime(root / "2026-12-01-01" / "run.json", (2_000_000_000, 2_000_000_000))
+    os.utime(root / "2026-12-02-01" / "run.json", (1_900_000_000, 1_900_000_000))
+
+    assert run_dir_for(config).name == "2026-12-01-01"
 
 
 class CountingBackend(FakeBackend):

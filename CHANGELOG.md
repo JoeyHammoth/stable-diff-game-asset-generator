@@ -55,7 +55,9 @@ All notable changes to this project are documented here. The format follows
   by the fake rehearsal so unintended recipe or threshold drift fails CI. The `baseline` profile's
   file lives in `examples/`, so the example project is drift-checked like the FLUX profiles.
 - Drift failures now print the recorded and observed status and value for each gate that moved, and
-  say how many further gates drifted, instead of only naming the assets and gates.
+  say how many further gates drifted, instead of only naming the assets and gates. The failed
+  `report.json` keeps the same changes as structured `drift` rows next to the error.
+- The live smoke records how long each step took, in the report and in its summary line.
 
 ### Changed
 
@@ -79,6 +81,11 @@ All notable changes to this project are documented here. The format follows
   a non-shippable prototype.
 - `validate` re-renders a pack's licensing section from `pack.json` and fails the `licenses` gate
   when `LICENSES.md` disagrees, even if `MANIFEST.sha256` was rewritten.
+
+### Fixed
+
+- Commands that default to the latest run now pick the record written last instead of the largest
+  run id, so a resumed run is not shadowed by a newer run that finished earlier.
 
 ## [0.1.0] - 2026-11-16
 
