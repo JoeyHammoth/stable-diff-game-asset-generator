@@ -40,7 +40,9 @@ instead of passing quietly. The report times every step, and a drift failure rec
 gates as `drift` rows next to the error.
 
 `--fake --all` rehearses every shipped profile in one command, each into
-`<workdir>/sdga-rehearsal-<profile>`, which is the layout CI's artifact and summary expect.
+`<workdir>/sdga-rehearsal-<profile>`, which is the layout CI's artifact and summary expect. It
+refuses to start when a directory under `profiles/` has no `PROFILE_NAMES` entry, so a new
+profile cannot be left out of the rehearsal without anyone noticing.
 """
 
 from __future__ import annotations
@@ -149,6 +151,23 @@ def _write_report(path: Path, report: dict[str, Any]) -> None:
 def profile_dir(profile: str) -> Path:
     """Where a profile's checked-in files live."""
     return EXAMPLES if profile == "baseline" else PROFILES / profile
+
+
+def _shipped_profiles(root: Path) -> list[str]:
+    """Every project directory under `root`: a shipped profile carries an `sdga.toml`."""
+    if not root.is_dir():
+        return []
+    return sorted(path.name for path in root.iterdir() if (path / "sdga.toml").is_file())
+
+
+def unregistered_profiles(root: Path | None = None) -> list[str]:
+    """Shipped profile directories with no entry in `PROFILE_NAMES`.
+
+    `--all` iterates `PROFILE_NAMES`, so a directory the tuple does not list is rehearsed by
+    nobody. Left alone, that only surfaces in the summary step, after every other profile
+    has already spent its time.
+    """
+    return [name for name in _shipped_profiles(root or PROFILES) if name not in PROFILE_NAMES]
 
 
 def gate_snapshot(run_record: Mapping[str, Any]) -> dict[str, Any]:
@@ -444,6 +463,18 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--all runs the fake rehearsal; pass --fake as well")
         if args.write_baseline:
             parser.error("--write-baseline records one profile; run it per profile instead")
+        unregistered = unregistered_profiles()
+        if unregistered:
+            print(
+                "profile directories missing from PROFILE_NAMES: " + ", ".join(unregistered),
+                file=sys.stderr,
+            )
+            print(
+                "add each profile to PROFILE_NAMES, PROFILE_MODELS, PROFILE_ASSETS, and "
+                "PROFILE_RECIPES so --all rehearses it",
+                file=sys.stderr,
+            )
+            return 2
         root = args.workdir or Path(tempfile.mkdtemp(prefix="sdga-rehearsal-"))
         root.mkdir(parents=True, exist_ok=True)
         return rehearse_all(root, dry_run=args.dry_run)

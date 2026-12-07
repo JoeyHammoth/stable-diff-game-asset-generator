@@ -172,9 +172,11 @@ time went and why the run failed. The job page gets the same facts as a per-prof
 so a slow or drifted rehearsal is visible without downloading the artifact. That table is rendered
 by `tools/rehearsal_summary.py`, which is tested against healthy, failed, drifted, and unreadable
 reports, so a failed rehearsal is still explained rather than silently skipped, and `--expect` fails the
-step when a profile's report never arrived. Inside Actions it
-also names the ref, commit, and event, and links the run page where the uploaded
-`fake-rehearsal-reports` artifact lives.
+step when a profile's report never arrived. `--fake --all` covers every profile in
+`PROFILE_NAMES` and refuses to start when a directory under `profiles/` has no entry there, so a
+new profile cannot be left out of the rehearsal by accident. Inside Actions it also names the ref,
+commit, and event, and links the run page where the uploaded `fake-rehearsal-reports` artifact
+lives.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.
@@ -241,6 +243,24 @@ cannot be read. Raw artifacts of rejected and
 superseded candidates are the first to go. Cache is always safe to delete. `--json` makes the
 plan diffable in CI; deletion is refused at the first filesystem error rather than continuing
 over a half-removed directory.
+
+A worked plan makes the three lists concrete. With four runs on disk — the newest, one named by a
+published pack, one still `running`, and one older than the count — and `--keep-runs 1`:
+
+```
+$ sdga gc --keep-runs 1 --keep-packs all --dry-run
+would delete runs/20261205T140000-ef56 (12.4 MiB)
+dry run: nothing deleted; would free 12.4 MiB
+protected runs/20261204T120000-9a0b (interrupted; resumable)
+protected runs/20261206T090000-cd34 (published by pack-20261206T091500)
+kept runs/20261207T101500-ab12 (within --keep-runs 1)
+```
+
+The four runs appear once each — one `kept` by the count, two `protected` for reasons retention can
+verify, one target — and `--json` reports the same groups as `kept`, `protected`, and `targets`.
+Names are alphabetical within a list; `run.json`'s record time, not the name, decides which run the
+count treats as newest. `--keep-packs all` makes every pack ineligible, and packs retained by a
+count are counted in `kept_packs` rather than listed one by one.
 
 ### 6.3 Upgrading models or ComfyUI
 
