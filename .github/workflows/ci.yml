@@ -72,13 +72,12 @@ jobs:
 
       # The report is the artifact a reviewer reads without downloading anything. It also keeps
       # the step timings and any drift rows, so a failed rehearsal explains itself on the job page.
-      # `--expect` fails the step when a profile's report never arrived, so a rehearsal that
-      # silently stopped running cannot leave a green job behind.
+      # The expected profiles come from `profiles/` plus `baseline`, so a profile added to the
+      # repository cannot be left unrehearsed: its missing report fails this step.
       - name: Summarize the rehearsals
         if: always()
         run: |
-          python tools/rehearsal_summary.py --expect baseline --expect flux2-klein-4b \
-            --expect flux2-klein-base-4b --expect flux2-klein-base-4b-sprites \
+          python tools/rehearsal_summary.py --expect baseline --expect-profiles profiles \
             "/tmp/sdga-rehearsal-*/report.json" >> "$GITHUB_STEP_SUMMARY"
 
       - name: plan.json is byte-stable

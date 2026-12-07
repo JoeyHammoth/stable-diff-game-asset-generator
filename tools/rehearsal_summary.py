@@ -6,6 +6,9 @@ Markdown table a reviewer reads on the job page without downloading the artifact
 rather than a heredoc in `ci.yml` so the escaping, the timings and the drift bullets are tested,
 and it is written to keep working when the rehearsal it describes is the thing that failed: a
 report that cannot be parsed is named in the summary instead of ending the step.
+
+The expected set comes from `--expect` or from the shipped profile tree (`--expect-profiles`), so a
+profile added to the repository cannot be left quietly unrehearsed.
 """
 
 from __future__ import annotations
@@ -52,6 +55,13 @@ def report_paths(patterns: Sequence[str]) -> list[Path]:
     """Every report named or matched by the given patterns, deduplicated and in a stable order."""
     found = {Path(match) for pattern in patterns for match in glob.glob(pattern)}
     return sorted(path for path in found if path.name == "report.json" and path.is_file())
+
+
+def profile_names(root: Path) -> list[str]:
+    """Every shipped profile under `root`: a project directory is one with an `sdga.toml`."""
+    if not root.is_dir():
+        return []
+    return sorted(path.name for path in root.iterdir() if (path / "sdga.toml").is_file())
 
 
 def _cell(value: object) -> str:
@@ -163,13 +173,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="PROFILE",
         help="a profile whose report must exist; a missing one fails the step",
     )
+    parser.add_argument(
+        "--expect-profiles",
+        action="append",
+        default=[],
+        dest="expect_profiles",
+        metavar="DIR",
+        help="expect a report for every project under DIR (each subdirectory with an sdga.toml)",
+    )
     args = parser.parse_args(argv)
+
+    expected = list(args.expect)
+    for root in args.expect_profiles:
+        expected.extend(profile_names(Path(root)))
+    # `--expect baseline --expect-profiles profiles` must not ask for the same profile twice.
+    expected = list(dict.fromkeys(expected))
 
     paths = report_paths(args.patterns or [DEFAULT_PATTERN])
     # The summary is written even when a profile is missing, so the job page explains the failure
     # the non-zero exit is about.
-    sys.stdout.write(summarize(paths, env=os.environ, expected=args.expect))
-    missing = missing_profiles(paths, args.expect)
+    sys.stdout.write(summarize(paths, env=os.environ, expected=expected))
+    missing = missing_profiles(paths, expected)
     if missing:
         print(f"missing rehearsal report(s): {', '.join(missing)}", file=sys.stderr)
         return 1

@@ -6,8 +6,9 @@ artifacts are what lets a shipped asset be traced back to the generation that pr
 An interrupted run is protected too, because deleting it would silently discard the work
 ``sdga run --resume`` exists to finish.
 
-Every run appears in the report, including the ones the keep count retains: leaving them out made
-the plan look like a published run had vanished whenever it happened to sort inside the count.
+Every run appears in the report: the ones the keep counts retain are listed as ``kept``, and
+``protected`` means retention spared a directory it would otherwise have deleted. Runs are ordered
+by the record written last, so a resumed run counts as the newest one.
 
 Packs are immutable, so pruning one is a deliberate removal of a published artifact. A
 pack that cannot be parsed is left untouched and reported rather than guessed at. Two explicit
@@ -56,7 +57,8 @@ class GcResult:
     dry_run: bool
     targets: tuple[GcTarget, ...]
     deleted: tuple[GcTarget, ...]
-    protected: tuple[GcTarget, ...]
+    protected: tuple[GcTarget, ...]  # spared: retention would otherwise have deleted these
+    kept: tuple[GcTarget, ...]  # inside a keep count, so never eligible for deletion
     kept_runs: int
     kept_packs: int
 
@@ -75,6 +77,7 @@ class GcResult:
             "targets": [target.to_dict() for target in self.targets],
             "deleted": [target.to_dict() for target in self.deleted],
             "protected": [target.to_dict() for target in self.protected],
+            "kept": [target.to_dict() for target in self.kept],
             "kept_runs": self.kept_runs,
             "kept_packs": self.kept_packs,
             "would_free_bytes": self.would_free_bytes,
@@ -98,6 +101,9 @@ class GcResult:
         if self.protected:
             for target in self.protected:
                 lines.append(f"protected {target.kind}/{target.name} ({target.reason})")
+        if self.kept:
+            for target in self.kept:
+                lines.append(f"kept {target.kind}/{target.name} ({target.reason})")
         return "\n".join(lines)
 
 
@@ -122,13 +128,26 @@ def _dir_size(path: Path) -> int:
     return total
 
 
+def _record_order(path: Path) -> tuple[int, str]:
+    """Newest first by the record written last, then by id.
+
+    `run --resume latest` uses the same rule: a resumed run keeps its id while its record is
+    rewritten, so a name sort would call it old. Ids differ only by a random suffix within a
+    second, which makes the name a tie-break rather than the order.
+    """
+    try:
+        return ((path / "run.json").stat().st_mtime_ns, path.name)
+    except OSError:
+        return (0, path.name)
+
+
 def _run_dirs(config: Config) -> list[Path]:
     root = config.root / config.project.runs_dir
     if not root.is_dir():
         return []
     return sorted(
         (path for path in root.iterdir() if path.is_dir() and (path / "run.json").is_file()),
-        key=lambda path: path.name,
+        key=_record_order,
         reverse=True,
     )
 
@@ -229,11 +248,12 @@ def collect_garbage(
     """Select and optionally remove old runs/packs.
 
     ``keep_runs`` counts the newest runs regardless of publication; published and interrupted runs
-    beyond that count are still protected. Runs inside the count are reported as protected too, so
-    the plan accounts for every run rather than only for the ones it spares. ``keep_packs`` is
-    either ``"all"`` or a count of the newest readable packs. Without the opt-ins, stale run
-    directories and unreadable packs are protected and reported: their provenance cannot be
-    checked, so deleting them is a deliberate choice rather than a retention default.
+    beyond that count are still protected. Runs inside the count are reported as kept, so the plan
+    accounts for every run while ``protected`` keeps its meaning: a directory retention spared that
+    it would otherwise have deleted. ``keep_packs`` is either ``"all"`` or a count of the newest
+    readable packs. Without the opt-ins, stale run directories and unreadable packs are protected
+    and reported: their provenance cannot be checked, so deleting them is a deliberate choice
+    rather than a retention default.
     """
     if keep_runs < 0:
         raise SdgaError("--keep-runs must be >= 0", remedy="pass a non-negative count")
@@ -248,13 +268,13 @@ def collect_garbage(
 
     targets: list[GcTarget] = []
     protected: list[GcTarget] = []
+    kept: list[GcTarget] = []
 
     for index, run_dir in enumerate(run_dirs):
         if index < keep_runs:
-            # Kept by the count rather than by protection, but still named: a published run that
-            # sorts inside the count must not look absent from the plan. Run ids carry a second and
-            # a random suffix, so two runs written in the same second order arbitrarily.
-            protected.append(_target(config, "runs", run_dir, f"within --keep-runs {keep_runs}"))
+            # Retained by the count rather than by protection, but still named: the plan should
+            # account for every run without blurring what "protected" means.
+            kept.append(_target(config, "runs", run_dir, f"within --keep-runs {keep_runs}"))
             continue
         if run_dir.name in published:
             protected.append(
@@ -303,6 +323,7 @@ def collect_garbage(
 
     targets.sort(key=lambda target: (target.kind, target.name))
     protected.sort(key=lambda target: (target.kind, target.name))
+    kept.sort(key=lambda target: (target.kind, target.name))
 
     deleted: list[GcTarget] = []
     if not dry_run:
@@ -321,6 +342,7 @@ def collect_garbage(
         targets=tuple(targets),
         deleted=tuple(deleted),
         protected=tuple(protected),
+        kept=tuple(kept),
         kept_runs=len(run_dirs) - sum(1 for target in targets if target.kind == "runs"),
         kept_packs=len(pack_dirs) - sum(1 for target in targets if target.kind == "packs"),
     )
