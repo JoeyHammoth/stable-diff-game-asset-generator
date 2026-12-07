@@ -169,7 +169,8 @@ change is judged from the failure rather than by diffing JSON by hand. A failed 
 those changes in `report.json` as `drift` rows (`asset`, `gate`, `expected`, `got`) next to the
 error, and every step records its elapsed seconds, so the uploaded artifact says both where the
 time went and why the run failed. The job page gets the same facts as a per-profile summary table,
-so a slow or drifted rehearsal is visible without downloading the artifact. That table is rendered
+so a slow or drifted rehearsal is visible without downloading the artifact, and the step echoes
+the same table into the job log, so the console and the page agree. That table is rendered
 by `tools/rehearsal_summary.py`, which is tested against healthy, failed, drifted, and unreadable
 reports, so a failed rehearsal is still explained rather than silently skipped, and `--expect` fails the
 step when a profile's report never arrived. `--fake --all` covers every profile in
@@ -187,10 +188,14 @@ ref, commit, and event, and links the run page where the uploaded `fake-rehearsa
 artifact lives. Every report names the primary model and LoRAs the prepared project configured
 (`models`), and `check_report` refuses one that omits them, so a gate value in the uploaded
 artifact can be traced to the weights that produced it, and the summary table on the job page
-shows the same pair per profile. `--list` marks a recipe file the profile directory does not
-ship, the way it already marks a missing baseline, and `prepare_project` refuses a project
-whose config names a model other than the one it was told to install, so a substitution that
-stops matching cannot leave every gate describing the wrong weights.
+shows the same pair per profile. The summary step fails when a fake report names a checkpoint
+or LoRA other than the pair `PROFILE_MODELS` holds for that profile, so a registry row and the
+profile's `sdga.toml` cannot drift apart while the page stays green; a live report is exempt,
+because it names the files installed on that machine. A recipe file `PROFILE_RECIPES` names
+but the profile directory does not ship is a registry problem like a missing row, so `--all`
+and `--list` name it and exit 2 before any rehearsal starts, and `prepare_project` refuses a
+project whose config names a model other than the one it was told to install, so a
+substitution that stops matching cannot leave every gate describing the wrong weights.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

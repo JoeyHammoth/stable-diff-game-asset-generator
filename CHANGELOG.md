@@ -97,9 +97,13 @@ All notable changes to this project are documented here. The format follows
   can be traced to the weights behind them.
 - The job-page rehearsal summary shows each profile's checkpoint and LoRAs next to its result,
   so a drifted gate is visible beside the weights that produced it without downloading the
-  report.
-- `--list` marks a recipe file the profile directory does not ship, the way it already marks a
-  missing baseline.
+  report, and the step echoes the same table into the job log.
+- The summary step fails when a fake report names a checkpoint or LoRA other than the pair
+  `PROFILE_MODELS` holds for its profile, so a registry row and a profile's `sdga.toml` cannot
+  drift apart while CI stays green.
+- A recipe file the registry names but a profile directory does not ship is a registry problem,
+  so `--all` and `--list` name it and exit 2 before a rehearsal starts instead of copying files
+  until one turns out to be missing.
 - `prepare_project` refuses a project whose config names a model other than the one it was told
   to install, so a substitution that stops matching cannot make every report describe the wrong
   weights.

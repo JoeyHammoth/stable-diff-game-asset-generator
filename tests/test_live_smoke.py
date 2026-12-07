@@ -560,7 +560,6 @@ def test_list_prints_every_profile_and_writes_nothing(tmp_path: Path, capsys):
             assert recipe in out
     # Repository-relative, so the block pasted into an issue reads the same on another checkout.
     assert "baseline:   examples/rehearsal-baseline.json (present)" in out
-    assert "missing:" not in out
     # `--list` is a read-out: it must not create the workdir or a project.
     assert list(tmp_path.iterdir()) == []
 
@@ -607,14 +606,25 @@ def test_prepare_project_refuses_a_config_that_names_another_model(tmp_path: Pat
         )
 
 
-def test_list_marks_a_recipe_the_profile_directory_does_not_ship(monkeypatch, capsys):
+def test_list_names_a_recipe_the_profile_directory_does_not_ship(monkeypatch, capsys):
     recipes = {name: tuple(value) for name, value in live_smoke.PROFILE_RECIPES.items()}
     recipes["baseline"] = (*recipes["baseline"], "renamed_tile.yaml")
     monkeypatch.setattr(live_smoke, "PROFILE_RECIPES", recipes)
 
-    assert live_smoke.main(["--list"]) == 0
+    assert live_smoke.main(["--list"]) == 2
 
-    assert "missing:    renamed_tile.yaml" in capsys.readouterr().out
+    assert "baseline: recipes/renamed_tile.yaml is missing" in capsys.readouterr().err
+
+
+def test_all_names_a_missing_recipe_before_rehearsing_anything(tmp_path: Path, monkeypatch, capsys):
+    recipes = {name: tuple(value) for name, value in live_smoke.PROFILE_RECIPES.items()}
+    recipes["flux2-klein-4b"] = (*recipes["flux2-klein-4b"], "renamed_tile.yaml")
+    monkeypatch.setattr(live_smoke, "PROFILE_RECIPES", recipes)
+
+    assert live_smoke.main(["--all", "--fake", "--workdir", str(tmp_path)]) == 2
+
+    assert "renamed_tile.yaml" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_a_report_must_name_the_models_the_run_used():

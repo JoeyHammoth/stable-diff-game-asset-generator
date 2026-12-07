@@ -9,7 +9,9 @@ and it is written to keep working when the rehearsal it describes is the thing t
 report that cannot be parsed is named in the summary instead of ending the step.
 
 The expected set comes from `--expect` or from the shipped profile tree (`--expect-profiles`), so a
-profile added to the repository cannot be left quietly unrehearsed.
+profile added to the repository cannot be left quietly unrehearsed, and a fake report whose
+models disagree with `PROFILE_MODELS` fails the step instead of showing the wrong weights on
+a green page.
 """
 
 from __future__ import annotations
@@ -22,6 +24,11 @@ import sys
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
+
+try:
+    from tools.live_smoke import PROFILE_MODELS
+except ImportError:  # `python tools/rehearsal_summary.py`: only `tools/` is on the path
+    from live_smoke import PROFILE_MODELS
 
 DEFAULT_PATTERN = "/tmp/sdga-rehearsal-*/report.json"
 DEFAULT_ARTIFACT = "fake-rehearsal-reports"
@@ -98,6 +105,38 @@ def missing_profiles(paths: Iterable[Path], expected: Sequence[str]) -> list[str
         if isinstance(report, dict):
             found.add(str(report.get("profile") or path.parent.name))
     return [profile for profile in expected if profile not in found]
+
+
+def model_mismatches(paths: Iterable[Path]) -> list[str]:
+    """Fake reports whose models are not the pair the registry names for their profile.
+
+    A fake rehearsal writes the profile's placeholder filenames, so a report that names
+    anything else means the registry row and the profile's `sdga.toml` have drifted apart.
+    Live reports are skipped: they name whatever is installed on that machine.
+    """
+    problems: list[str] = []
+    for path in paths:
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(report, dict) or not report.get("fake"):
+            continue
+        profile = str(report.get("profile") or path.parent.name)
+        expected = PROFILE_MODELS.get(profile)
+        if expected is None:
+            continue
+        models = report.get("models")
+        if not isinstance(models, Mapping):
+            continue
+        checkpoint = models.get("checkpoint")
+        loras = models.get("loras")
+        if checkpoint != expected[0] or loras != [expected[1]]:
+            problems.append(
+                f"`{profile}` rehearsed {checkpoint!r} with {loras!r}, "
+                f"not {expected[0]!r} with {[expected[1]]!r}"
+            )
+    return problems
 
 
 def _missing_line(missing: Sequence[str]) -> str:
@@ -206,14 +245,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     expected = list(dict.fromkeys(expected))
 
     paths = report_paths(args.patterns or [DEFAULT_PATTERN])
+    mismatched = model_mismatches(paths)
     # The summary is written even when a profile is missing, so the job page explains the failure
     # the non-zero exit is about.
     sys.stdout.write(summarize(paths, env=os.environ, expected=expected))
+    for line in mismatched:
+        print(f"models disagree with the registry: {line}", file=sys.stderr)
     missing = missing_profiles(paths, expected)
     if missing:
         print(f"missing rehearsal report(s): {', '.join(missing)}", file=sys.stderr)
-        return 1
-    return 0
+    return 1 if missing or mismatched else 0
 
 
 if __name__ == "__main__":

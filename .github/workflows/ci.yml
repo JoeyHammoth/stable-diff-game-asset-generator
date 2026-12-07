@@ -79,8 +79,16 @@ jobs:
       - name: Summarize the rehearsals
         if: always()
         run: |
+          summary="$RUNNER_TEMP/rehearsal-summary.md"
+          status=0
+          # Capture the verdict before the two writes: `tee` would report its own status,
+          # and this step has to be red or green on the tool's.
           python tools/rehearsal_summary.py --expect baseline --expect-profiles profiles \
-            "/tmp/sdga-rehearsal-*/report.json" >> "$GITHUB_STEP_SUMMARY"
+            "/tmp/sdga-rehearsal-*/report.json" > "$summary" || status=$?
+          # Both: the console for whoever watches the run, the job page for reviewers.
+          cat "$summary"
+          cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
       - name: plan.json is byte-stable
         run: |
