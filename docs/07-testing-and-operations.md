@@ -158,7 +158,9 @@ SDGA_LORA=my_game_style.safetensors python tools/live_smoke.py --workdir /tmp/sd
 `--fake` runs the same five steps on the fake backend, using the profile's placeholder
 filenames: no server, no weights, no GPU. Use it to rehearse a profile and the script itself
 before spending GPU time. It proves the recipes bind and every post-generation step works; it
-cannot judge pixels, so it never substitutes for the live run.
+cannot judge pixels, so it never substitutes for the live run. CI runs it for every shipped
+profile and uploads the reports as `fake-rehearsal-reports`, and `report.json` is shape-checked
+before it is written.
 
 ### 5.1 Style-LoRA training
 

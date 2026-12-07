@@ -46,6 +46,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -99,8 +100,32 @@ PROFILE_RECIPES = {
 REFERENCES = ("concepts/cleaned/dungeon_floor.png", "palettes/example16.png")
 
 
+REPORT_SCHEMA = 1
+# The keys every consumer reads. `steps` exists only on success, and a failed report must carry
+# the error that stopped it, so nobody has to guess what a partial report means.
+REPORT_KEYS = ("schema", "ok", "fake", "profile", "project")
+
+
 class SmokeError(RuntimeError):
     """A step failed; the message is the useful part, not a traceback."""
+
+
+def check_report(report: Mapping[str, Any]) -> None:
+    """Refuse to write a report a consumer cannot read: the shape is a contract (#29)."""
+    missing = [key for key in REPORT_KEYS if key not in report]
+    if missing:
+        raise SmokeError(f"report is missing {', '.join(missing)}")
+    if report["schema"] != REPORT_SCHEMA:
+        raise SmokeError(f"report schema {report['schema']!r} is not {REPORT_SCHEMA}")
+    if report["ok"] and "steps" not in report:
+        raise SmokeError("a successful report must list the steps it ran")
+    if not report["ok"] and not report.get("error"):
+        raise SmokeError("a failed report must carry the error that stopped it")
+
+
+def _write_report(path: Path, report: dict[str, Any]) -> None:
+    check_report(report)
+    path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
 
 
 def _copy(source: Path, target: Path) -> None:
@@ -207,7 +232,7 @@ def run_smoke(
     sdga = [sys.executable, "-m", "sdga"]
     assets = PROFILE_ASSETS[profile]
     report: dict[str, Any] = {
-        "schema": 1,
+        "schema": REPORT_SCHEMA,
         "ok": False,
         "fake": fake,
         "profile": profile,
@@ -333,19 +358,19 @@ def main(argv: list[str] | None = None) -> int:
         report = run_smoke(project, workdir=workdir, profile=args.profile, fake=args.fake)
     except SmokeError as exc:
         report = {
-            "schema": 1,
+            "schema": REPORT_SCHEMA,
             "ok": False,
             "fake": args.fake,
             "error": str(exc),
             "profile": args.profile,
             "project": str(project),
         }
-        report_path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
+        _write_report(report_path, report)
         print(f"live smoke failed: {exc}", file=sys.stderr)
         print(f"wrote {report_path}", file=sys.stderr)
         return 1
 
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
+    _write_report(report_path, report)
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:

@@ -117,6 +117,19 @@ Use the pull request template. A good PR body contains:
 The default branch requires a green GPU-free CI run and a docs build. A reviewer may ask for a live
 GPU run when the change touches a recipe, model requirement, or ComfyUI contract.
 
+## Project board
+
+The `StableDiff` project (#15) tracks the roadmap milestones with `Todo`, `In Progress`, and
+`Done`. `gh project` asks for `read:org` and `read:discussion` scopes that a fine-grained token
+does not have, so read and update it through the GraphQL API instead:
+
+```bash
+gh api graphql -f query='query { user(login: "JoeyHammoth") { projectV2(number: 15) {
+  items(first: 60) { nodes { content { ... on Issue { number state title } } } } } } }'
+```
+
+Move an item when its issue changes state; a closed milestone is `Done`.
+
 ## Licensing
 
 By contributing, you agree that your contribution is licensed under the repository's MIT licence.
