@@ -58,6 +58,8 @@ All notable changes to this project are documented here. The format follows
   say how many further gates drifted, instead of only naming the assets and gates. The failed
   `report.json` keeps the same changes as structured `drift` rows next to the error.
 - The live smoke records how long each step took, in the report and in its summary line.
+- The GPU-free CI job writes a per-profile rehearsal summary (result, step seconds, and any drift
+  rows) to the workflow job page.
 
 ### Changed
 
@@ -69,6 +71,9 @@ All notable changes to this project are documented here. The format follows
 - `doctor` reports licensing as skipped when no policy is configured, rather than claiming a
   licence check happened.
 - Workflows pin actions by commit SHA, and `SECURITY.md` records why and how to review an update.
+- Third-party actions are on their Node 24 releases (checkout v7, setup-python v7, upload-artifact
+  v7, upload-pages-artifact v5, deploy-pages v5, dependency-review v5, codeql-action v4), which
+  needs Actions Runner v2.327.1 or newer; GitHub-hosted runners meet that.
 - Tests that spawn a real `sdga` process are marked `slow`, so the local loop can skip them; CI
   runs them, because the marker is a convenience rather than a coverage switch.
 - An empty `style.trigger_token` is accepted, for adapters that are driven by a descriptive

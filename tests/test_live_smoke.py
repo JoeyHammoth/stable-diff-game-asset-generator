@@ -221,6 +221,41 @@ def test_fake_mode_runs_the_whole_smoke_pipeline_without_a_gpu(tmp_path: Path):
     assert all(step["seconds"] >= 0 for step in report["steps"]), report["steps"]
 
 
+@pytest.mark.slow
+# The other end of the contract: five real CLI invocations, then a failure that must still be
+# readable from the uploaded report.
+def test_a_drifted_rehearsal_fails_and_writes_the_drift_rows(tmp_path: Path, monkeypatch):
+    baseline_dir = tmp_path / "profile"
+    baseline_dir.mkdir()
+    document = json.loads((EXAMPLES / live_smoke.BASELINE_NAME).read_text(encoding="utf-8"))
+    document["assets"]["terrain/moss_stone"]["seamless_tile"]["value"] = 12.5
+    (baseline_dir / live_smoke.BASELINE_NAME).write_text(json.dumps(document), encoding="utf-8")
+    # Only the baseline file is redirected; the project still comes from examples/.
+    monkeypatch.setattr(live_smoke, "profile_dir", lambda profile: baseline_dir)
+
+    code = live_smoke.main(["--fake", "--workdir", str(tmp_path / "work"), "--profile", "baseline"])
+
+    assert code == 1
+    report = json.loads((tmp_path / "work" / "report.json").read_text(encoding="utf-8"))
+    live_smoke.check_report(report)
+    assert report["ok"] is False
+    assert report["gates"]["terrain/moss_stone"]["seamless_tile"] == {
+        "status": "pass",
+        "value": 0.0,
+    }
+    assert report["drift"] == [
+        {
+            "asset": "terrain/moss_stone",
+            "gate": "seamless_tile",
+            "expected": {"status": "pass", "value": 12.5},
+            "got": {"status": "pass", "value": 0.0},
+        }
+    ]
+    assert "terrain/moss_stone/seamless_tile: expected pass 12.5, got pass 0.0" in report["error"]
+    # It stopped at the comparison: the rest of the smoke never ran.
+    assert [step["step"] for step in report["steps"]] == ["doctor", "run"]
+
+
 def _report(**overrides: object) -> dict[str, object]:
     report: dict[str, object] = {
         "schema": live_smoke.REPORT_SCHEMA,

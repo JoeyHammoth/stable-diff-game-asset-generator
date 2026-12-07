@@ -167,7 +167,8 @@ The drift message names each gate that moved with its recorded and observed valu
 change is judged from the failure rather than by diffing JSON by hand. A failed rehearsal keeps
 those changes in `report.json` as `drift` rows (`asset`, `gate`, `expected`, `got`) next to the
 error, and every step records its elapsed seconds, so the uploaded artifact says both where the
-time went and why the run failed.
+time went and why the run failed. The job page gets the same facts as a per-profile summary table,
+so a slow or drifted rehearsal is visible without downloading the artifact.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

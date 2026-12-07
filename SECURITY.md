@@ -72,8 +72,11 @@ A pack contains prompts and hashes. Treat every pack as public when choosing wha
 Third-party actions are pinned to a full commit SHA, with the release in a trailing comment:
 
 ```yaml
-- uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 ```
+
+The pinned releases run on Node 24, which needs Actions Runner v2.327.1 or newer; GitHub-hosted
+runners meet that, so a self-hosted runner must too.
 
 **Why.** A tag or branch is mutable: whoever controls the action's repository can point `v4` at a
 new commit, and the next workflow run executes it with this repository's token. A commit SHA cannot
@@ -83,6 +86,8 @@ move. The comment keeps the pin readable and is what Dependabot matches on.
 configured in `.github/dependabot.yml`. For each pin bump:
 
 1. Check that the comment is a release, not a branch or a pre-release.
+   A `vN` bump that only raises the Node runtime still gets this review, because the runtime is a
+   runner requirement as much as a convenience.
 2. Confirm the SHA is the commit that release resolves to:
    `gh api repos/OWNER/REPO/commits/vX.Y.Z --jq .sha`.
 3. Read the release notes for a permission change or a new credential use. A major bump gets the
