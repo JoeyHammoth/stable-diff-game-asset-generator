@@ -456,17 +456,16 @@ def run_dir_for(config: Config, run_id: str | None = None) -> Path:
             )
         return candidate
     candidates = (
-        sorted(
-            (path for path in root.glob("*") if (path / "run.json").is_file()),
-            key=lambda path: path.name,
-            reverse=True,
-        )
-        if root.is_dir()
-        else []
+        [path for path in root.glob("*") if (path / "run.json").is_file()] if root.is_dir() else []
     )
     if not candidates:
         raise SdgaError("no runs yet", remedy="run `sdga run` first")
-    return candidates[0]
+    # A resumed run keeps its id while its record is rewritten after the newer run finished, so
+    # the record written last is the latest run, not the largest id.
+    return max(
+        candidates,
+        key=lambda path: ((path / "run.json").stat().st_mtime_ns, path.name),
+    )
 
 
 def _available_runs(root: Path) -> str:

@@ -36,7 +36,8 @@ validate → adapt path on the fake backend. It rehearses the smoke itself and a
 binding on any machine, and it cannot judge pixels: only the live run does that. A fake run also
 compares its gate values with the profile's checked-in `rehearsal-baseline.json` (the `baseline`
 profile keeps its file in `examples/`), so a recipe or threshold change that nobody intended fails
-instead of passing quietly.
+instead of passing quietly. The report times every step, and a drift failure records the changed
+gates as `drift` rows next to the error.
 """
 
 from __future__ import annotations
@@ -113,6 +114,12 @@ REPORT_KEYS = ("schema", "ok", "fake", "profile", "project")
 class SmokeError(RuntimeError):
     """A step failed; the message is the useful part, not a traceback."""
 
+    def __init__(self, message: str, *, report: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        # A failure after the run step has gate values worth keeping, so carry the partial
+        # report to the writer instead of replacing it with the error alone.
+        self.report = report
+
 
 def check_report(report: Mapping[str, Any]) -> None:
     """Refuse to write a report a consumer cannot read: the shape is a contract (#29)."""
@@ -179,30 +186,48 @@ def _gate_line(entry: Mapping[str, Any] | None) -> str:
     return f"{entry.get('status')} {json.dumps(entry.get('value'), sort_keys=True)}"
 
 
-def compare_baseline(profile: str, assets: Mapping[str, Any]) -> None:
-    """Fail on gate drift from the committed fake baseline, naming what moved and how."""
+def baseline_drift(profile: str, assets: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The gates that disagree with the committed fake baseline, one row per change."""
     path = profile_dir(profile) / BASELINE_NAME
     if not path.is_file():
-        return
+        return []
     expected = json.loads(path.read_text(encoding="utf-8")).get("assets", {})
-    if expected == assets:
-        return
-    # A bare list of names says work happened; the two values say what to review, so a threshold
-    # change is judged from the failure rather than by re-running and diffing JSON by hand.
-    changes = [
-        f"{asset}/{gate}: expected {_gate_line(expected.get(asset, {}).get(gate))},"
-        f" got {_gate_line(assets.get(asset, {}).get(gate))}"
+    return [
+        {
+            "asset": asset,
+            "gate": gate,
+            "expected": expected.get(asset, {}).get(gate),
+            "got": assets.get(asset, {}).get(gate),
+        }
         for asset in sorted(set(expected) | set(assets))
         for gate in sorted(set(expected.get(asset, {})) | set(assets.get(asset, {})))
         if expected.get(asset, {}).get(gate) != assets.get(asset, {}).get(gate)
     ]
-    detail = "; ".join(changes[:5])
-    if len(changes) > 5:
-        detail += f"; and {len(changes) - 5} more"
-    raise SmokeError(
+
+
+def _drift_message(profile: str, drift: list[Mapping[str, Any]]) -> str:
+    """The one-line failure: what moved and how, from the structured rows."""
+    path = profile_dir(profile) / BASELINE_NAME
+    # A bare list of names says work happened; the two values say what to review, so a threshold
+    # change is judged from the failure rather than by re-running and diffing JSON by hand.
+    detail = "; ".join(
+        f"{row['asset']}/{row['gate']}: expected {_gate_line(row['expected'])},"
+        f" got {_gate_line(row['got'])}"
+        for row in drift[:5]
+    )
+    if len(drift) > 5:
+        detail += f"; and {len(drift) - 5} more"
+    return (
         f"gate drift against {path.as_posix()}: {detail}"
         " (re-record with --fake --write-baseline only when the change is intended)"
     )
+
+
+def compare_baseline(profile: str, assets: Mapping[str, Any]) -> None:
+    """Fail on gate drift from the committed fake baseline, naming what moved and how."""
+    drift = baseline_drift(profile, assets)
+    if drift:
+        raise SmokeError(_drift_message(profile, drift))
 
 
 def _copy(source: Path, target: Path) -> None:
@@ -271,7 +296,8 @@ def prepare_project(
     return project
 
 
-def _run(command: list[str], *, cwd: Path) -> str:
+def _run(command: list[str], *, cwd: Path) -> tuple[str, float]:
+    """Run one step and return its stdout with how long it took."""
     started = time.monotonic()
     print("+ " + " ".join(command), flush=True)
     result = subprocess.run(
@@ -289,7 +315,7 @@ def _run(command: list[str], *, cwd: Path) -> str:
             print(result.stderr.rstrip(), file=sys.stderr, flush=True)
         raise SmokeError(f"command failed ({result.returncode}) after {elapsed}s: {command}")
     print(f"  ok in {elapsed}s", flush=True)
-    return result.stdout
+    return result.stdout, elapsed
 
 
 def _newest_pack(project: Path) -> Path:
@@ -324,27 +350,33 @@ def run_smoke(
         "steps": [],
     }
 
-    doctor = _run([*sdga, "doctor", "--project", str(project), "--json"], cwd=REPO_ROOT)
+    doctor, seconds = _run([*sdga, "doctor", "--project", str(project), "--json"], cwd=REPO_ROOT)
     report["doctor"] = json.loads(doctor)
-    report["steps"].append({"step": "doctor", "ok": True})
+    report["steps"].append({"step": "doctor", "ok": True, "seconds": seconds})
 
     asset_args = [part for asset in assets for part in ("--asset", asset)]
-    _run([*sdga, "run", "--project", str(project), *asset_args], cwd=REPO_ROOT)
-    report["steps"].append({"step": "run", "ok": True})
+    _, seconds = _run([*sdga, "run", "--project", str(project), *asset_args], cwd=REPO_ROOT)
+    report["steps"].append({"step": "run", "ok": True, "seconds": seconds})
     report["gates"] = gate_snapshot(_newest_run_record(project))
     if fake and check_baseline:
-        compare_baseline(profile, report["gates"])
+        drift = baseline_drift(profile, report["gates"])
+        if drift:
+            # Keep the rows in the report so the uploaded artifact explains the failure.
+            report["drift"] = drift
+            raise SmokeError(_drift_message(profile, drift), report=report)
 
-    _run([*sdga, "publish", "--project", str(project), "--allow-unreviewed"], cwd=REPO_ROOT)
+    _, seconds = _run(
+        [*sdga, "publish", "--project", str(project), "--allow-unreviewed"], cwd=REPO_ROOT
+    )
     pack = _newest_pack(project)
     report["pack"] = str(pack)
-    report["steps"].append({"step": "publish", "ok": True})
+    report["steps"].append({"step": "publish", "ok": True, "seconds": seconds})
 
-    _run([*sdga, "validate", "--project", str(project), str(pack)], cwd=REPO_ROOT)
-    report["steps"].append({"step": "validate", "ok": True})
+    _, seconds = _run([*sdga, "validate", "--project", str(project), str(pack)], cwd=REPO_ROOT)
+    report["steps"].append({"step": "validate", "ok": True, "seconds": seconds})
 
     adapt_dir = workdir / "godot"
-    _run(
+    _, seconds = _run(
         [
             *sdga,
             "adapt",
@@ -358,7 +390,7 @@ def run_smoke(
         cwd=REPO_ROOT,
     )
     report["adapt"] = str(adapt_dir)
-    report["steps"].append({"step": "adapt", "ok": True})
+    report["steps"].append({"step": "adapt", "ok": True, "seconds": seconds})
     report["ok"] = True
     return report
 
@@ -455,14 +487,18 @@ def main(argv: list[str] | None = None) -> int:
             check_baseline=not args.write_baseline,
         )
     except SmokeError as exc:
-        report = {
-            "schema": REPORT_SCHEMA,
-            "ok": False,
-            "fake": args.fake,
-            "error": str(exc),
-            "profile": args.profile,
-            "project": str(project),
-        }
+        report = dict(
+            exc.report
+            or {
+                "schema": REPORT_SCHEMA,
+                "fake": args.fake,
+                "profile": args.profile,
+                "project": str(project),
+                "steps": [],
+            }
+        )
+        report["ok"] = False
+        report["error"] = str(exc)
         _write_report(report_path, report)
         print(f"live smoke failed: {exc}", file=sys.stderr)
         print(f"wrote {report_path}", file=sys.stderr)
@@ -475,7 +511,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
         label = "fake rehearsal" if args.fake else "live smoke"
-        print(f"{label}: ok ({len(report['steps'])} steps, profile {args.profile})")
+        seconds = round(sum(step["seconds"] for step in report["steps"]), 1)
+        print(f"{label}: ok ({len(report['steps'])} steps in {seconds}s, profile {args.profile})")
         print(f"pack: {report['pack']}")
         print(f"wrote {report_path}")
     return 0

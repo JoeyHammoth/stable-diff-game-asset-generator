@@ -218,6 +218,7 @@ def test_fake_mode_runs_the_whole_smoke_pipeline_without_a_gpu(tmp_path: Path):
         "validate",
         "adapt",
     ]
+    assert all(step["seconds"] >= 0 for step in report["steps"]), report["steps"]
 
 
 def _report(**overrides: object) -> dict[str, object]:
@@ -275,6 +276,61 @@ def test_gate_drift_names_the_asset_the_gate_and_both_values(tmp_path: Path, mon
     message = str(caught.value)
     assert "a/g: expected pass 1, got fail 2" in message
     assert "--fake --write-baseline" in message
+
+
+def test_drift_rows_carry_the_expected_and_observed_gate(tmp_path: Path, monkeypatch):
+    (tmp_path / live_smoke.BASELINE_NAME).write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "backend": "fake",
+                "profile": "test",
+                "assets": {"a": {"g": {"status": "pass", "value": 1}}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(live_smoke, "profile_dir", lambda profile: tmp_path)
+
+    assert live_smoke.baseline_drift("test", {"a": {"g": {"status": "pass", "value": 1}}}) == []
+    assert live_smoke.baseline_drift("test", {"a": {"g": {"status": "fail", "value": 2}}}) == [
+        {
+            "asset": "a",
+            "gate": "g",
+            "expected": {"status": "pass", "value": 1},
+            "got": {"status": "fail", "value": 2},
+        }
+    ]
+
+
+def test_a_failed_rehearsal_report_keeps_the_drift_rows(tmp_path: Path, monkeypatch):
+    drift = [
+        {
+            "asset": "a",
+            "gate": "g",
+            "expected": {"status": "pass", "value": 1},
+            "got": {"status": "fail", "value": 2},
+        }
+    ]
+    partial = _report(
+        ok=False,
+        steps=[{"step": "doctor", "ok": True, "seconds": 0.1}],
+        gates={"a": {"g": {"status": "fail", "value": 2}}},
+        drift=drift,
+    )
+
+    def fake_run(project, *, workdir, profile, fake, check_baseline):  # type: ignore[no-untyped-def]
+        raise live_smoke.SmokeError("gate drift against baseline", report=partial)
+
+    monkeypatch.setattr(live_smoke, "run_smoke", fake_run)
+    code = live_smoke.main(["--fake", "--workdir", str(tmp_path / "work")])
+
+    assert code == 1
+    report = json.loads((tmp_path / "work" / "report.json").read_text(encoding="utf-8"))
+    live_smoke.check_report(report)
+    assert report["drift"] == drift
+    assert report["gates"]["a"]["g"]["value"] == 2
+    assert "gate drift" in report["error"]
 
 
 def test_a_baseline_recorded_for_a_missing_gate_says_absent(tmp_path: Path, monkeypatch):

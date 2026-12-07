@@ -164,7 +164,10 @@ before it is written. Each fake run also compares its gate values with the profi
 `rehearsal-baseline.json` — the `baseline` profile keeps its file in `examples/` — so an
 unintended recipe or threshold change fails CI instead of quietly producing different numbers.
 The drift message names each gate that moved with its recorded and observed value, so a threshold
-change is judged from the failure rather than by diffing JSON by hand.
+change is judged from the failure rather than by diffing JSON by hand. A failed rehearsal keeps
+those changes in `report.json` as `drift` rows (`asset`, `gate`, `expected`, `got`) next to the
+error, and every step records its elapsed seconds, so the uploaded artifact says both where the
+time went and why the run failed.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.
