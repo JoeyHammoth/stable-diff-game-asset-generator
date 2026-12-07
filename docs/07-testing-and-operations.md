@@ -177,7 +177,12 @@ step when a profile's report never arrived. `--fake --all` covers every profile 
 a profile directory with no entry, or an entry with no project directory or no
 `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row. `--list` prints that registry — each
 profile's checkpoint, LoRA, assets, and baseline — and writes nothing; `--list --json` is the same
-rows as data, and both name a disagreement instead of raising. Inside Actions it also names the
+rows as data, and both name a disagreement instead of raising. Baseline paths are
+repository-relative, so the block pasted into a log or an issue still means something on another
+checkout, and `--list` refuses `--all`, `--profile`, or `--write-baseline` rather than printing
+the registry as if it had done what they ask. CI runs `--list` at the start of the rehearsal
+step, so the checkpoint, LoRA, and baseline behind each profile's report are in the job log even
+when the rehearsal itself fails. Inside Actions it also names the
 ref, commit, and event, and links the run page where the uploaded `fake-rehearsal-reports`
 artifact lives.
 

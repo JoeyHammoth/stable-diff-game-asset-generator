@@ -49,7 +49,10 @@ starts.
 
 `--list` prints that registry instead of running anything: each profile's checkpoint, LoRA,
 assets, and rehearsal baseline, with any disagreement named first. It writes nothing, needs no
-server, and `--list --json` is the same rows as data.
+server, and `--list --json` is the same rows as data. Baseline paths are repository-relative,
+so the block pasted into a log or an issue means the same thing on another checkout, and a
+flag that would make the command act (`--all`, `--profile`, `--write-baseline`) is refused
+rather than quietly ignored.
 """
 
 from __future__ import annotations
@@ -213,6 +216,19 @@ def registry_problems(root: Path | None = None) -> list[str]:
     ]
 
 
+def display_path(path: Path) -> str:
+    """A path as a reader elsewhere should see it: repository-relative when it is in the tree.
+
+    `--list` output goes into CI logs and issue comments, where an absolute path from one
+    machine says nothing about the file's place in the repository. A redirected profile
+    directory lives outside the tree and keeps its full path.
+    """
+    try:
+        return path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
 def profile_rows() -> list[dict[str, Any]]:
     """One row per registered profile: the models, assets, and baseline a rehearsal uses."""
     rows: list[dict[str, Any]] = []
@@ -225,7 +241,7 @@ def profile_rows() -> list[dict[str, Any]]:
                 "checkpoint": checkpoint,
                 "lora": lora,
                 "assets": list(PROFILE_ASSETS[name]),
-                "baseline": baseline.as_posix(),
+                "baseline": display_path(baseline),
                 "baseline_present": baseline.is_file(),
             }
         )
@@ -544,13 +560,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--profile",
         choices=PROFILE_NAMES,
-        default="baseline",
+        default=None,
         help="project profile to run (default: baseline)",
     )
     args = parser.parse_args(argv)
-    if args.write_baseline and not args.fake:
-        parser.error("--write-baseline records fake-backend values; pass --fake as well")
     if args.list:
+        # A read-out has nothing to rehearse, select, or record. Printing the registry and
+        # exiting 0 anyway would leave the caller believing the flag did something.
+        for flag, given in (
+            ("--all", args.all),
+            ("--profile", args.profile is not None),
+            ("--write-baseline", args.write_baseline),
+        ):
+            if given:
+                parser.error(f"--list writes nothing; drop {flag}")
         problems = registry_problems()
         if problems:
             _print_registry_problems(problems)
@@ -561,6 +584,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print_profiles(rows)
         return 0
+    if args.write_baseline and not args.fake:
+        parser.error("--write-baseline records fake-backend values; pass --fake as well")
+    if args.profile is None:
+        args.profile = "baseline"
     if args.all:
         if not args.fake:
             parser.error("--all runs the fake rehearsal; pass --fake as well")
