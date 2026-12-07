@@ -6,6 +6,9 @@ artifacts are what lets a shipped asset be traced back to the generation that pr
 An interrupted run is protected too, because deleting it would silently discard the work
 ``sdga run --resume`` exists to finish.
 
+Every run appears in the report, including the ones the keep count retains: leaving them out made
+the plan look like a published run had vanished whenever it happened to sort inside the count.
+
 Packs are immutable, so pruning one is a deliberate removal of a published artifact. A
 pack that cannot be parsed is left untouched and reported rather than guessed at. Two explicit
 opt-ins handle the directories retention cannot reason about: ``--prune-stale`` removes run or
@@ -225,9 +228,10 @@ def collect_garbage(
 ) -> GcResult:
     """Select and optionally remove old runs/packs.
 
-    ``keep_runs`` counts the newest runs regardless of publication; published and
-    interrupted runs beyond that count are still protected. ``keep_packs`` is either
-    ``"all"`` or a count of the newest readable packs. Without the opt-ins, stale run
+    ``keep_runs`` counts the newest runs regardless of publication; published and interrupted runs
+    beyond that count are still protected. Runs inside the count are reported as protected too, so
+    the plan accounts for every run rather than only for the ones it spares. ``keep_packs`` is
+    either ``"all"`` or a count of the newest readable packs. Without the opt-ins, stale run
     directories and unreadable packs are protected and reported: their provenance cannot be
     checked, so deleting them is a deliberate choice rather than a retention default.
     """
@@ -247,6 +251,10 @@ def collect_garbage(
 
     for index, run_dir in enumerate(run_dirs):
         if index < keep_runs:
+            # Kept by the count rather than by protection, but still named: a published run that
+            # sorts inside the count must not look absent from the plan. Run ids carry a second and
+            # a random suffix, so two runs written in the same second order arbitrarily.
+            protected.append(_target(config, "runs", run_dir, f"within --keep-runs {keep_runs}"))
             continue
         if run_dir.name in published:
             protected.append(

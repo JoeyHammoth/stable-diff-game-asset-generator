@@ -501,9 +501,13 @@ unpublished evaluation. It is a read-out, not an override: in commercial mode a 
 over-cap component still exits `4`.
 
 `gc` prunes directories, never individual files. `--keep-runs` keeps the newest N before
-protection; `--keep-packs` is `all` or a count of the newest readable packs. A run named by
-any published pack, a run whose status is `running`, run/pack directories with no record, and a
-pack whose `pack.json` cannot be parsed are protected and reported. The last two require an
+protection; `--keep-packs` is `all` or a count of the newest readable packs. Every run appears in
+the report: one inside the count is protected `within --keep-runs N`, and one beyond it is either a
+target or protected because a published pack names it, its status is `running`, or it has no
+record. Runs sort by id, which embeds a second and a random suffix, so two runs started in the same
+second have no meaningful order and either may be the one the count keeps; the report names the
+run, so the plan never depends on inferring that from counts. A pack whose `pack.json` cannot be
+parsed is protected and reported like a run directory with no record. Those two require an
 explicit `--prune-stale` (stale run or pack directories) or `--force-unreadable` (unparseable
 packs), because their provenance cannot be checked automatically. `--dry-run` prints the same plan
 without deleting, and `--json` emits it as `{"schema": 1, "dry_run": bool, "targets": [...],
