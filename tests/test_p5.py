@@ -399,6 +399,28 @@ def test_cli_adapts_a_pack_to_the_default_directory(tmp_path: Path, capsys):
     assert "adapted demo-2026-01-01-01 for godot: 5 file(s)" in capsys.readouterr().out
 
 
+def test_cli_adapt_json_names_the_pack_and_files_it_wrote(tmp_path: Path, capsys):
+    project = _project(tmp_path)
+    pack = _fixture_pack(tmp_path)
+    capsys.readouterr()
+
+    code = main(["adapt", "--project", str(project), "--pack", str(pack), "--json"])
+
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["schema"] == 1
+    assert payload["engine"] == "godot"
+    assert payload["pack_id"] == PACK_ID
+    assert (project / payload["path"] / "manifest.json").is_file()
+    assert sorted(payload["files"]) == [
+        "audio_buses.json",
+        "godot_import.json",
+        "manifest.json",
+        "ninepatch.json",
+        "sprite_frames.json",
+    ]
+
+
 def test_cli_reports_a_missing_pack_without_a_traceback(tmp_path: Path, capsys):
     project = _project(tmp_path)
     code = main(["adapt", "--project", str(project), "--pack", str(tmp_path / "absent")])

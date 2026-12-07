@@ -67,6 +67,12 @@ All notable changes to this project are documented here. The format follows
   instead of a `python -c` lookup of the newest one.
 - The rehearsal summary names the ref, commit, and event, and links the run page where the uploaded
   `fake-rehearsal-reports` artifact lives; outside Actions the line is omitted rather than faked.
+- `tools/rehearsal_summary.py --expect PROFILE`, which fails the summary step when an expected
+  profile's report never arrived, so a rehearsal that silently stopped running cannot look green.
+- `tools/gates.py`, which holds the P3-P6 end-to-end gates (cache and resume, eight tracks from
+  one leitmotif, the two byte-identical Godot adapters, retention and tamper detection) that used to
+  be YAML and inline heredocs in `ci.yml`, so the same gates run locally with no GPU.
+- `sdga adapt --json`, which names the pack it adapted and the files it wrote.
 
 ### Changed
 
@@ -103,6 +109,8 @@ All notable changes to this project are documented here. The format follows
   `adapt` use, instead of requiring a path; the pack written last wins, not the id that sorts last.
 - Dependabot groups major GitHub Actions bumps into one pull request as well as minor and patch
   ones, so a runtime refresh is reviewed as the set of pins it moves.
+- `ci.yml` calls `python tools/gates.py p3|p4|p5|p6` instead of carrying each gate's shell and
+  inline Python, so a developer runs exactly what the runner runs.
 
 ## [0.1.0] - 2026-11-16
 

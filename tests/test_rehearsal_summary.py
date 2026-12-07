@@ -131,6 +131,25 @@ def test_a_run_with_no_reports_still_links_the_run():
     assert "No rehearsal report was written." in text
 
 
+def test_a_missing_profile_fails_the_step_and_is_named(tmp_path: Path, capsys):
+    _report(tmp_path)
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+
+    code = rehearsal_summary.main([pattern, "--expect", "baseline", "--expect", "flux2-klein-4b"])
+
+    assert code == 1
+    out = capsys.readouterr().out
+    assert "Missing rehearsal reports for `flux2-klein-4b`." in out
+
+
+def test_every_expected_profile_present_exits_zero(tmp_path: Path, capsys):
+    _report(tmp_path)
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+
+    assert rehearsal_summary.main([pattern, "--expect", "baseline"]) == 0
+    assert "Missing" not in capsys.readouterr().out
+
+
 def test_the_cli_writes_the_summary_to_stdout(tmp_path: Path, capsys):
     pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
 
