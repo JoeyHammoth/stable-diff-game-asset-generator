@@ -560,6 +560,7 @@ def test_list_prints_every_profile_and_writes_nothing(tmp_path: Path, capsys):
             assert recipe in out
     # Repository-relative, so the block pasted into an issue reads the same on another checkout.
     assert "baseline:   examples/rehearsal-baseline.json (present)" in out
+    assert "missing:" not in out
     # `--list` is a read-out: it must not create the workdir or a project.
     assert list(tmp_path.iterdir()) == []
 
@@ -586,6 +587,34 @@ def test_list_names_a_registry_gap_instead_of_raising(monkeypatch, capsys):
     assert code == 2
     err = capsys.readouterr().err
     assert "flux2-klein-base-4b-sprites: missing from PROFILE_MODELS" in err
+
+
+def test_prepare_project_refuses_a_config_that_names_another_model(tmp_path: Path, monkeypatch):
+    # The substitutions are the only thing that puts the real filenames into a prepared project;
+    # one that stopped matching would make every gate describe a model the smoke never loaded.
+    monkeypatch.setattr(
+        live_smoke,
+        "project_models",
+        lambda project: {"checkpoint": "someone-else.safetensors", "loras": ["other.safetensors"]},
+    )
+
+    with pytest.raises(live_smoke.SmokeError, match="someone-else.safetensors"):
+        live_smoke.prepare_project(
+            tmp_path / "work",
+            url="http://127.0.0.1:8188",
+            checkpoint="sd_v1-5.safetensors",
+            lora="my_style.safetensors",
+        )
+
+
+def test_list_marks_a_recipe_the_profile_directory_does_not_ship(monkeypatch, capsys):
+    recipes = {name: tuple(value) for name, value in live_smoke.PROFILE_RECIPES.items()}
+    recipes["baseline"] = (*recipes["baseline"], "renamed_tile.yaml")
+    monkeypatch.setattr(live_smoke, "PROFILE_RECIPES", recipes)
+
+    assert live_smoke.main(["--list"]) == 0
+
+    assert "missing:    renamed_tile.yaml" in capsys.readouterr().out
 
 
 def test_a_report_must_name_the_models_the_run_used():

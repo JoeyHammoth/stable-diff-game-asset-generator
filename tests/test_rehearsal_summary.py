@@ -13,6 +13,7 @@ def _report(root: Path, name: str = "sdga-rehearsal-baseline", **fields: object)
         "schema": 1,
         "ok": True,
         "profile": "baseline",
+        "models": {"checkpoint": "sd_v1-5.safetensors", "loras": ["example_style.safetensors"]},
         "steps": [{"step": "doctor", "seconds": 1.25}],
         **fields,
     }
@@ -24,7 +25,9 @@ def _report(root: Path, name: str = "sdga-rehearsal-baseline", **fields: object)
 def test_the_summary_tables_a_healthy_rehearsal(tmp_path: Path):
     text = rehearsal_summary.summarize([_report(tmp_path)])
 
-    assert "| baseline | ok | 1 | 1.2s |" in text
+    assert (
+        "| baseline | `sd_v1-5.safetensors` + `example_style.safetensors` | ok | 1 | 1.2s |" in text
+    )
     assert "### baseline steps" in text
     assert "| doctor | 1.25 |" in text
 
@@ -34,7 +37,10 @@ def test_a_failed_rehearsal_names_its_error_in_the_row(tmp_path: Path):
 
     text = rehearsal_summary.summarize([path])
 
-    assert "| baseline | failed: command failed (1) after 4.0s: sdga validate | 1 | 1.2s |" in text
+    assert (
+        "| baseline | `sd_v1-5.safetensors` + `example_style.safetensors` "
+        "| failed: command failed (1) after 4.0s: sdga validate | 1 | 1.2s |" in text
+    )
 
 
 def test_drift_rows_become_one_bullet_each(tmp_path: Path):
@@ -79,7 +85,9 @@ def test_an_unreadable_report_is_named_and_the_rest_still_render(tmp_path: Path)
     text = rehearsal_summary.summarize([broken, healthy])
 
     assert "could not be read" in text
-    assert "| baseline | ok | 1 | 1.2s |" in text
+    assert (
+        "| baseline | `sd_v1-5.safetensors` + `example_style.safetensors` | ok | 1 | 1.2s |" in text
+    )
 
 
 def test_patterns_are_expanded_and_deduplicated(tmp_path: Path):
@@ -193,3 +201,30 @@ def test_the_cli_writes_the_summary_to_stdout(tmp_path: Path, capsys):
 
     assert rehearsal_summary.main([pattern]) == 0
     assert "No rehearsal report was written." in capsys.readouterr().out
+
+
+def test_the_summary_names_the_weights_behind_the_gates(tmp_path: Path):
+    path = _report(
+        tmp_path,
+        models={
+            "checkpoint": "flux2-klein-4b.safetensors",
+            "loras": ["a.safetensors", "b.safetensors"],
+        },
+    )
+
+    text = rehearsal_summary.summarize([path])
+
+    assert "| Profile | Models | Result | Steps | Time |" in text
+    assert "| `flux2-klein-4b.safetensors` + `a.safetensors`, `b.safetensors` | ok |" in text
+
+
+def test_a_report_without_models_is_unnamed_rather_than_blank(tmp_path: Path):
+    path = _report(tmp_path, models=None)
+
+    assert "| baseline | unnamed | ok | 1 | 1.2s |" in rehearsal_summary.summarize([path])
+
+
+def test_a_pipe_in_a_model_name_cannot_break_the_table(tmp_path: Path):
+    path = _report(tmp_path, models={"checkpoint": "a|b", "loras": []})
+
+    assert r"`a\|b`" in rehearsal_summary.summarize([path])

@@ -2,7 +2,8 @@
 """Render the fake rehearsals as the CI job summary.
 
 `tools/live_smoke.py --fake` writes one `report.json` per profile; this turns them into the
-Markdown table a reviewer reads on the job page without downloading the artifact. It is a tool
+Markdown table a reviewer reads on the job page without downloading the artifact, including
+the checkpoint and LoRAs each report says it ran. It is a tool
 rather than a heredoc in `ci.yml` so the escaping, the timings and the drift bullets are tested,
 and it is written to keep working when the rehearsal it describes is the thing that failed: a
 report that cannot be parsed is named in the summary instead of ending the step.
@@ -69,6 +70,18 @@ def _cell(value: object) -> str:
     return str(value).replace("|", r"\|").replace("\n", " ")
 
 
+def _models_cell(report: Mapping[str, Any]) -> str:
+    """The weights a report says it ran, or a word that makes an old report obvious."""
+    models = report.get("models")
+    if not isinstance(models, Mapping) or not models.get("checkpoint"):
+        return "unnamed"
+    cell = f"`{_cell(models['checkpoint'])}`"
+    loras = models.get("loras") or []
+    if not isinstance(loras, list) or not loras:
+        return cell
+    return cell + " + " + ", ".join(f"`{_cell(lora)}`" for lora in loras)
+
+
 def _seconds(steps: Sequence[Any]) -> float:
     total = sum(float(step.get("seconds") or 0) for step in steps if isinstance(step, dict))
     return round(total, 1)
@@ -126,13 +139,16 @@ def summarize(
             lines.append(_missing_line(missing))
         return "\n".join(lines).rstrip("\n") + "\n"
 
-    lines.append("| Profile | Result | Steps | Time |")
-    lines.append("| --- | --- | --- | --- |")
+    lines.append("| Profile | Models | Result | Steps | Time |")
+    lines.append("| --- | --- | --- | --- | --- |")
     for path, report in reports:
         profile = report.get("profile") or path.parent.name
         steps = report.get("steps") or []
         result = "ok" if report.get("ok") else f"failed: {_cell(report.get('error') or 'unknown')}"
-        lines.append(f"| {_cell(profile)} | {result} | {len(steps)} | {_seconds(steps)}s |")
+        lines.append(
+            f"| {_cell(profile)} | {_models_cell(report)} | {result} "
+            f"| {len(steps)} | {_seconds(steps)}s |"
+        )
 
     for path, report in reports:
         name = report.get("profile") or path.parent.name
