@@ -111,7 +111,12 @@ jobs:
           grep -q "8 accepted, 0 rejected" /tmp/p4.log
           python - <<'PY'
           import json, pathlib
-          run = sorted(pathlib.Path("examples/runs").glob("*/run.json"))[-1]
+          # Run ids start with a one-second timestamp, so two runs can share a prefix and
+          # sort'ing the paths can pick the older one. The newest write is what this gate ran.
+          run = max(
+              pathlib.Path("examples/runs").glob("*/run.json"),
+              key=lambda path: path.stat().st_mtime,
+          )
           record = json.loads(run.read_text(encoding="utf-8"))
           jobs = [job for job in record["jobs"] if job["kind"] == "music_track"]
           assert len(jobs) == 8, len(jobs)
