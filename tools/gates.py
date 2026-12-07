@@ -11,6 +11,9 @@ Run one gate:
 
     python tools/gates.py p3
     python tools/gates.py p5 --workdir /tmp/sdga-gates
+
+Point `--project` at a copy of `examples/` to run a gate without writing `runs/` or `packs/` into
+the checkout, which is how `tests/test_gate_scripts.py` exercises P6.
 """
 
 from __future__ import annotations
@@ -53,9 +56,9 @@ class GateError(RuntimeError):
     """A command the gate depends on failed; its output is in the message."""
 
 
-def sdga(*args: str) -> str:
-    """Run the CLI against the example project and return its stdout."""
-    command = [sys.executable, "-m", "sdga", *args, "--project", str(EXAMPLES)]
+def sdga(*args: str, project: Path = EXAMPLES) -> str:
+    """Run the CLI against `project` (the example project by default); return its stdout."""
+    command = [sys.executable, "-m", "sdga", *args, "--project", str(project)]
     result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True)
     if result.returncode != 0:
         raise GateError(
@@ -68,10 +71,10 @@ def _expect(fragment: str, output: str) -> None:
     assert fragment in output, f"expected {fragment!r} in the sdga output:\n{output}"
 
 
-def _run_record() -> dict[str, Any]:
+def _run_record(project: Path = EXAMPLES) -> dict[str, Any]:
     """The record written last, which is the run this gate just completed."""
     runs = max(
-        (EXAMPLES / "runs").glob("*/run.json"),
+        (project / "runs").glob("*/run.json"),
         key=lambda path: (path.stat().st_mtime_ns, path.parent.name),
     )
     return json.loads(runs.read_text(encoding="utf-8"))
@@ -104,24 +107,25 @@ def _pytest(*args: str) -> None:
         raise GateError(f"pytest {' '.join(args)} exited {result.returncode}\n{result.stdout}")
 
 
-def p3(workdir: Path) -> None:
+def p3(workdir: Path, project: Path = EXAMPLES) -> None:
     """Nothing changed means nothing regenerated, including after a resume."""
-    sdga("run", "--asset", "terrain/moss_stone")
-    _expect("cache: 1 hit(s), 0 generated", sdga("run", "--asset", "terrain/moss_stone"))
-    resumed = sdga("run", "--asset", "terrain/moss_stone", "--resume", "latest")
+    sdga("run", "--asset", "terrain/moss_stone", project=project)
+    second = sdga("run", "--asset", "terrain/moss_stone", project=project)
+    _expect("cache: 1 hit(s), 0 generated", second)
+    resumed = sdga("run", "--asset", "terrain/moss_stone", "--resume", "latest", project=project)
     _expect("cache: 1 hit(s), 0 generated", resumed)
     # A resume that begins from a killed process is a project test, not a CLI arrangement.
     _pytest("tests/test_p3.py", "-k", "killed_run or corrupt_cache")
 
 
-def p4(workdir: Path) -> None:
+def p4(workdir: Path, project: Path = EXAMPLES) -> None:
     """Eight tracks derived from one authored phrase all pass the audio gates."""
     args = ["run"]
     for asset in MUSIC_ASSETS:
         args += ["--asset", asset]
-    _expect("8 accepted, 0 rejected", sdga(*args))
+    _expect("8 accepted, 0 rejected", sdga(*args, project=project))
 
-    jobs = [job for job in _run_record()["jobs"] if job["kind"] == "music_track"]
+    jobs = [job for job in _run_record(project)["jobs"] if job["kind"] == "music_track"]
     assert len(jobs) == 8, f"expected 8 music jobs, got {len(jobs)}"
     for job in jobs:
         gates = {gate["gate"]: gate["status"] for gate in job["gates"]}
@@ -135,18 +139,18 @@ def p4(workdir: Path) -> None:
         assert abs(job["loop"]["end_s"] - job["post"][0]["duration_s"]) <= 1e-3
 
 
-def p5(workdir: Path) -> None:
+def p5(workdir: Path, project: Path = EXAMPLES) -> None:
     """A full run, a published pack, and two adapter runs that must be byte-identical."""
-    _expect("16 accepted, 0 rejected", sdga("run"))
-    sdga("publish", "--allow-unreviewed")
-    sdga("validate")
+    _expect("16 accepted, 0 rejected", sdga("run", project=project))
+    sdga("publish", "--allow-unreviewed", project=project)
+    sdga("validate", project=project)
 
     first = workdir / "godot-a"
     second = workdir / "godot-b"
     for target in (first, second):
         shutil.rmtree(target, ignore_errors=True)
-    sdga("adapt", "--out", str(first), "--fps", "8")
-    sdga("adapt", "--out", str(second), "--fps", "8")
+    sdga("adapt", "--out", str(first), "--fps", "8", project=project)
+    sdga("adapt", "--out", str(second), "--fps", "8", project=project)
     _same_tree(first, second)
 
     def read(name: str) -> Any:
@@ -169,7 +173,7 @@ def p5(workdir: Path) -> None:
     covered = [index for clip in sprite["animations"].values() for index in clip["frames"]]
     assert sorted(covered) == list(range(sprite["frames"])), sprite["animations"]
     pack = json.loads(
-        (EXAMPLES / "packs" / manifest["pack_id"] / "pack.json").read_text(encoding="utf-8")
+        (project / "packs" / manifest["pack_id"] / "pack.json").read_text(encoding="utf-8")
     )
     ui = next(asset for asset in pack["assets"] if asset["kind"] == "ui_element")
     assert ninepatch["assets"]["ui/button_normal"]["margins"] == {
@@ -189,13 +193,12 @@ def p5(workdir: Path) -> None:
     assert hints["files"]["assets/sfx/pickup.wav"]["loop_mode"] == 0
 
 
-def p6(workdir: Path) -> None:
+def p6(workdir: Path, project: Path = EXAMPLES) -> None:
     """Retention protects a published run, and a byte edit that passes the art gates fails."""
     # A run to publish, and a cached one when the earlier steps already made it.
-    sdga("run", "--asset", "terrain/moss_stone")
-    report = json.loads(
-        sdga("gc", "--keep-runs", "1", "--keep-packs", "all", "--dry-run", "--json")
-    )
+    sdga("run", "--asset", "terrain/moss_stone", project=project)
+    retention = ["gc", "--keep-runs", "1", "--keep-packs", "all", "--dry-run", "--json"]
+    report = json.loads(sdga(*retention, project=project))
     assert report["schema"] == 1
     assert report["dry_run"] is True
     assert report["deleted"] == []
@@ -205,15 +208,15 @@ def p6(workdir: Path) -> None:
 
     # Tamper with the pack this gate wrote, named by publish's own output rather than by a guess
     # at which directory sorts or was touched last. `path` is project-relative.
-    published = json.loads(sdga("publish", "--allow-unreviewed", "--json"))
+    published = json.loads(sdga("publish", "--allow-unreviewed", "--json", project=project))
     tampered = workdir / "tampered-pack"
     shutil.rmtree(tampered, ignore_errors=True)
-    shutil.copytree(EXAMPLES / published["path"], tampered)
+    shutil.copytree(project / published["path"], tampered)
     with (tampered / "assets" / "terrain" / "moss_stone.png").open("ab") as handle:
         handle.write(b"tampered")
 
     result = subprocess.run(
-        [sys.executable, "-m", "sdga", "validate", "--project", str(EXAMPLES), str(tampered)],
+        [sys.executable, "-m", "sdga", "validate", "--project", str(project), str(tampered)],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
@@ -221,7 +224,7 @@ def p6(workdir: Path) -> None:
     assert result.returncode != 0, "validate accepted a tampered pack"
 
 
-GATES: dict[str, Callable[[Path], None]] = {"p3": p3, "p4": p4, "p5": p5, "p6": p6}
+GATES: dict[str, Callable[[Path, Path], None]] = {"p3": p3, "p4": p4, "p5": p5, "p6": p6}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -233,12 +236,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="DIR",
         help="scratch directory for adapter and tamper output (default: a fresh temp directory)",
     )
+    parser.add_argument(
+        "--project",
+        default=str(EXAMPLES),
+        metavar="DIR",
+        help="the project to run against (default: the checked-in examples/)",
+    )
     args = parser.parse_args(argv)
 
     workdir = Path(args.workdir) if args.workdir else Path(tempfile.mkdtemp(prefix="sdga-gate-"))
     workdir.mkdir(parents=True, exist_ok=True)
-    GATES[args.gate](workdir)
-    print(f"{args.gate} gate: ok")
+    project = Path(args.project).resolve()
+    GATES[args.gate](workdir, project)
+    print(f"{args.gate} gate: ok ({project})")
     return 0
 
 
