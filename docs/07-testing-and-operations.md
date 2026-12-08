@@ -191,10 +191,11 @@ artifact can be traced to the weights that produced it, and the summary table on
 shows the same pair per profile. The summary step fails when a fake report names a checkpoint
 or LoRA other than the pair `PROFILE_MODELS` holds for that profile, so a registry row and the
 profile's `sdga.toml` cannot drift apart while the page stays green; a live report is exempt,
-because it names the files installed on that machine. A recipe file `PROFILE_RECIPES` names
-but the profile directory does not ship is a registry problem like a missing row, so `--all`
-and `--list` name it and exit 2 before any rehearsal starts, and `prepare_project` refuses a
-project whose config names a model other than the one it was told to install, so a
+because it names the files installed on that machine. A recipe file `PROFILE_RECIPES` names —
+including the `.graph.json` beside each `.yaml` — but the profile directory does not ship is a
+registry problem like a missing row, so `--all` and `--list` name it and exit 2 before any
+rehearsal starts, and `prepare_project` refuses a project whose config names a model other than
+the one it was told to install, so a
 substitution that stops matching cannot leave every gate describing the wrong weights.
 `--list` compares each profile's own `sdga.toml` with its `PROFILE_MODELS` row for the same
 reason: that file is where `prepare_project` finds the names it substitutes, so a config
@@ -208,7 +209,11 @@ directory names fails the summary too: the table, the missing-profile check, and
 weights all key off one uploaded tree, so a moved report would leave the profile it
 belongs to looking present. `--list` and `--all` also name a profile whose `sdga.toml`
 reads recipes from any directory other than `recipes/`, because that is where a
-prepared project copies them and a config pointing elsewhere would bind none.
+prepared project copies them and a config pointing elsewhere would bind none. A
+successful report also names only steps the smoke runs, each at most once, so an
+invented or repeated step cannot reach the page, and the summary step is red when two
+reports claim the same profile: `--expect` is satisfied by any report naming it, so a
+duplicate could otherwise hide a profile that never reported.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

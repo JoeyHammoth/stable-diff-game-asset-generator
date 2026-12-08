@@ -170,6 +170,20 @@ def test_a_report_in_its_own_directory_is_not_misfiled(tmp_path: Path, capsys):
     assert "filed under" not in capsys.readouterr().err
 
 
+def test_two_reports_claiming_one_profile_fail_the_step(tmp_path: Path, capsys):
+    # `--expect` is satisfied by any report naming the profile, so a duplicate could hide
+    # a profile that never reported while the table showed the same row twice.
+    first = _report(tmp_path)
+    second = _report(tmp_path, name="rerun")
+
+    code = rehearsal_summary.main([str(first), str(second)])
+
+    assert code == 1
+    err = capsys.readouterr().err
+    assert "more than one report claims a profile" in err
+    assert "`baseline` is claimed by 2 reports" in err
+
+
 def test_a_missing_profile_fails_the_step_and_is_named(tmp_path: Path, capsys):
     _report(tmp_path)
     pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")

@@ -298,6 +298,20 @@ def test_a_successful_report_must_list_every_smoke_step():
         live_smoke.check_report(report)
 
 
+def test_a_successful_report_cannot_invent_or_repeat_a_step():
+    # A name the pipeline does not run is unplaceable for a reader, and a step listed twice
+    # would be counted twice in the total the summary adds up.
+    invented = _report()
+    invented["steps"] = [*invented["steps"], {"step": "benchmark", "ok": True, "seconds": 0.1}]
+    with pytest.raises(live_smoke.SmokeError, match="does not run: benchmark"):
+        live_smoke.check_report(invented)
+
+    repeated = _report()
+    repeated["steps"] = [*repeated["steps"], {"step": "run", "ok": True, "seconds": 0.1}]
+    with pytest.raises(live_smoke.SmokeError, match="each step once; repeated run"):
+        live_smoke.check_report(repeated)
+
+
 def test_a_successful_report_must_time_every_step():
     untimed = _report(steps=[{"step": step, "ok": True} for step in live_smoke.SMOKE_STEPS])
     with pytest.raises(live_smoke.SmokeError, match="must record its seconds as a number"):
@@ -685,6 +699,21 @@ def test_list_names_a_recipe_the_profile_directory_does_not_ship(monkeypatch, ca
     assert live_smoke.main(["--list"]) == 2
 
     assert "baseline: recipes/renamed_tile.yaml is missing" in capsys.readouterr().err
+
+
+def test_list_names_a_recipe_graph_the_profile_directory_does_not_ship(monkeypatch, capsys):
+    # A graph is copied alongside its yaml, so a row naming one the directory lacks would
+    # fail at the run step, after the project already exists.
+    recipes = {name: tuple(value) for name, value in live_smoke.PROFILE_RECIPES.items()}
+    recipes["flux2-klein-base-4b-sprites"] = (
+        *recipes["flux2-klein-base-4b-sprites"],
+        "sheet.graph.json",
+    )
+    monkeypatch.setattr(live_smoke, "PROFILE_RECIPES", recipes)
+
+    assert live_smoke.main(["--list"]) == 2
+
+    assert "recipes/sheet.graph.json is missing" in capsys.readouterr().err
 
 
 def test_all_names_a_missing_recipe_before_rehearsing_anything(tmp_path: Path, monkeypatch, capsys):

@@ -166,8 +166,26 @@ def check_report(report: Mapping[str, Any]) -> None:
         steps = report.get("steps")
         if not isinstance(steps, list):
             raise SmokeError("a successful report must list the steps it ran")
-        ran = {step.get("step") for step in steps if isinstance(step, Mapping)}
-        skipped = [name for name in SMOKE_STEPS if name not in ran]
+        # A step has to name itself before any check below can talk about it, so the
+        # names are read once here rather than guarded at every use.
+        names: list[str] = []
+        for step in steps:
+            if not isinstance(step, Mapping) or not isinstance(step.get("step"), str):
+                raise SmokeError("every step in a successful report must name the step it timed")
+            names.append(step["step"])
+        # A name the pipeline does not run is not a step a reader can place, and a step
+        # listed twice would be counted twice in the total the summary prints.
+        unknown = list(dict.fromkeys(name for name in names if name not in SMOKE_STEPS))
+        if unknown:
+            raise SmokeError(
+                "a successful report names steps the smoke does not run: " + ", ".join(unknown)
+            )
+        repeated = [name for name in SMOKE_STEPS if names.count(name) > 1]
+        if repeated:
+            raise SmokeError(
+                "a successful report must time each step once; repeated " + ", ".join(repeated)
+            )
+        skipped = [name for name in SMOKE_STEPS if name not in names]
         if skipped:
             raise SmokeError(
                 "a successful report must list every smoke step; missing " + ", ".join(skipped)
@@ -175,8 +193,6 @@ def check_report(report: Mapping[str, Any]) -> None:
         # A step without a measured time is not a step the summary can add up, so the
         # report that claims success has to time each one it ran.
         for step in steps:
-            if not isinstance(step, Mapping) or not isinstance(step.get("step"), str):
-                raise SmokeError("every step in a successful report must name the step it timed")
             seconds = step.get("seconds")
             if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
                 raise SmokeError(
