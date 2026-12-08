@@ -13,7 +13,8 @@ profile added to the repository cannot be left quietly unrehearsed, and a fake r
 models disagree with `PROFILE_MODELS` fails the step instead of showing the wrong weights on
 a green page, and so does a report filed under another profile's rehearsal directory,
 because a mislabeled report would leave the profile it belongs to looking missing. A
-report that says it failed fails the step too, so a red row cannot sit inside a green page.
+report that says it failed fails the step too, so a red row cannot sit inside a green page, and
+so does a second report claiming a profile another one already claimed.
 """
 
 from __future__ import annotations
@@ -171,6 +172,33 @@ def profile_mismatches(paths: Iterable[Path]) -> list[str]:
     return problems
 
 
+def duplicate_profiles(paths: Iterable[Path]) -> list[str]:
+    """Profiles more than one report claims, one line each.
+
+    `--expect` is satisfied by any report naming the profile, so a duplicate leaves the
+    page with the same row twice while a profile that never reported can still look
+    covered. The check is by claimed profile rather than by directory, because the same
+    run can arrive twice under different paths.
+    """
+    claimed: dict[str, list[str]] = {}
+    for path in paths:
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(report, dict):
+            continue
+        claimed.setdefault(str(report.get("profile") or path.parent.name), []).append(
+            path.as_posix()
+        )
+    return [
+        f"`{profile}` is claimed by {len(found)} reports: "
+        + ", ".join(f"`{path}`" for path in found)
+        for profile, found in claimed.items()
+        if len(found) > 1
+    ]
+
+
 def failed_reports(paths: Iterable[Path]) -> list[str]:
     """Reports that say the rehearsal did not finish, in report order.
 
@@ -296,6 +324,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     paths = report_paths(args.patterns or [DEFAULT_PATTERN])
     mismatched = model_mismatches(paths)
     misfiled = profile_mismatches(paths)
+    duplicated = duplicate_profiles(paths)
     failed = failed_reports(paths)
     # The summary is written even when a profile is missing, so the job page explains the failure
     # the non-zero exit is about.
@@ -304,12 +333,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"models disagree with the registry: {line}", file=sys.stderr)
     for line in misfiled:
         print(f"report is filed under another profile: {line}", file=sys.stderr)
+    for line in duplicated:
+        print(f"more than one report claims a profile: {line}", file=sys.stderr)
     for profile in failed:
         print(f"report says the rehearsal failed: {profile}", file=sys.stderr)
     missing = missing_profiles(paths, expected)
     if missing:
         print(f"missing rehearsal report(s): {', '.join(missing)}", file=sys.stderr)
-    return 1 if missing or mismatched or misfiled or failed else 0
+    return 1 if missing or mismatched or misfiled or duplicated or failed else 0
 
 
 if __name__ == "__main__":

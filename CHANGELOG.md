@@ -120,7 +120,10 @@ All notable changes to this project are documented here. The format follows
   steps rather than placeholders.
 - The rehearsal summary fails when a report's `profile` is not the one its
   `sdga-rehearsal-<profile>` directory names, so a moved report cannot leave the profile
-  it belongs to looking missing or green.
+  it belongs to looking missing or green, and when two reports claim the same profile,
+  so a duplicate cannot stand in for one that never reported.
+- A successful report must name only steps the smoke runs and each of them at most once,
+  so an invented or repeated step cannot reach the job page.
 - `--fake --all` and `prepare_project` now report a registered profile with no project directory
   or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
   refuses an unregistered profile directory.
