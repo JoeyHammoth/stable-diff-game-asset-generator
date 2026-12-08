@@ -124,6 +124,13 @@ All notable changes to this project are documented here. The format follows
   so a duplicate cannot stand in for one that never reported.
 - A successful report must name only steps the smoke runs and each of them at most once,
   so an invented or repeated step cannot reach the job page.
+- The rehearsal summary names a report that fails the `check_report` contract and leaves
+  it out of the table instead of rendering a row whose totals cannot be trusted, and
+  fails the step for a report sitting outside a `sdga-rehearsal-<profile>` directory,
+  where nothing names the profile its row would claim.
+- `--list` and `--all` name a `PROFILE_ASSETS` id the profile's `assets/world.yaml`
+  does not declare, so a smoke cannot ask the pipeline for an asset the prepared
+  project never loads.
 - `--fake --all` and `prepare_project` now report a registered profile with no project directory
   or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
   refuses an unregistered profile directory.

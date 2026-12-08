@@ -59,6 +59,9 @@ exit 2 instead of rehearsing a profile whose copy would fail. The same check cov
 profile's own `sdga.toml`: it must name the checkpoint and LoRA its `PROFILE_MODELS` row
 holds, because `prepare_project` can only substitute the names it finds there, and it
 must read its recipes from `recipes/`, the directory a prepared project copies them into.
+`PROFILE_ASSETS` is checked against the profile's `assets/world.yaml` for the same
+reason: that file is what a prepared project loads, so an asset id the registry lists
+but the file does not declare names nothing.
 """
 
 from __future__ import annotations
@@ -75,6 +78,8 @@ import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from sdga.config import load_config
 from sdga.errors import SdgaError
@@ -257,6 +262,23 @@ def _profile_gaps(profile: str, directory: Path | None = None) -> list[str]:
         for recipe in PROFILE_RECIPES.get(profile, ())
         if not (directory / "recipes" / recipe).is_file()
     )
+    # `prepare_project` copies `assets/world.yaml` whole and the smoke renders the ids in
+    # `PROFILE_ASSETS`, so an id only the registry names sends the run after an asset the
+    # prepared project never loads. Naming it here fails before anything is copied.
+    world = directory / "assets" / "world.yaml"
+    if not world.is_file():
+        gaps.append("assets/world.yaml is missing from the profile directory")
+    else:
+        try:
+            declared = _config_assets(directory)
+        except (OSError, yaml.YAMLError) as exc:
+            gaps.append(f"assets/world.yaml could not be read: {exc}")
+        else:
+            gaps.extend(
+                f"assets/world.yaml does not declare {asset}"
+                for asset in PROFILE_ASSETS.get(profile, ())
+                if asset not in declared
+            )
     if (directory / "sdga.toml").is_file():
         # `prepare_project` substitutes the registry pair into this file, so a config
         # that already names something else would make every gate describe other
@@ -482,6 +504,18 @@ def _config_recipes_dir(directory: Path) -> str:
         document = tomllib.load(handle)
     project = document.get("project") or {}
     return str(project.get("recipes_dir") or "recipes")
+
+
+def _config_assets(directory: Path) -> list[str]:
+    """The asset ids a profile's `assets/world.yaml` declares, in file order.
+
+    `PROFILE_ASSETS` is what the smoke renders and what `--list` prints, so the two have to
+    name the same assets: `prepare_project` copies this file unchanged, and a run that asks
+    for an id the file does not declare renders nothing for it.
+    """
+    document = yaml.safe_load((directory / "assets" / "world.yaml").read_text(encoding="utf-8"))
+    assets = (document or {}).get("assets") or []
+    return [str(asset["id"]) for asset in assets if isinstance(asset, Mapping) and asset.get("id")]
 
 
 def project_models(project: Path) -> dict[str, Any]:
