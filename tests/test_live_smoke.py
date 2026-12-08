@@ -298,6 +298,17 @@ def test_a_successful_report_must_list_every_smoke_step():
         live_smoke.check_report(report)
 
 
+def test_a_successful_report_must_time_every_step():
+    untimed = _report(steps=[{"step": step, "ok": True} for step in live_smoke.SMOKE_STEPS])
+    with pytest.raises(live_smoke.SmokeError, match="must record its seconds as a number"):
+        live_smoke.check_report(untimed)
+
+    report = _report()
+    report["steps"][2]["seconds"] = -1.0
+    with pytest.raises(live_smoke.SmokeError, match="non-negative"):
+        live_smoke.check_report(report)
+
+
 def test_a_failed_report_must_carry_its_error():
     with pytest.raises(live_smoke.SmokeError, match="error"):
         live_smoke.check_report(_report(ok=False, steps=None))
@@ -634,6 +645,25 @@ def test_list_names_a_profile_config_that_names_another_model(monkeypatch, capsy
     err = capsys.readouterr().err
     assert "flux2-klein-4b: sdga.toml names 'flux2-klein-base-4b.safetensors'" in err
     assert "'flux2-klein-4b.safetensors'" in err
+
+
+def test_list_names_a_profile_that_reads_recipes_from_another_directory(monkeypatch, capsys):
+    # prepare_project copies the registry's recipes into `recipes/`, so a profile whose
+    # config reads somewhere else would bind none of them and fail at plan time.
+    real = live_smoke._config_recipes_dir
+
+    def elsewhere(project: Path) -> str:
+        if Path(project).name == "flux2-klein-base-4b-sprites":
+            return "pipeline"
+        return real(project)
+
+    monkeypatch.setattr(live_smoke, "_config_recipes_dir", elsewhere)
+
+    assert live_smoke.main(["--list"]) == 2
+
+    err = capsys.readouterr().err
+    assert "flux2-klein-base-4b-sprites: sdga.toml reads recipes from 'pipeline'" in err
+    assert "copies them to 'recipes'" in err
 
 
 def test_list_names_a_profile_config_it_cannot_read(monkeypatch, capsys):

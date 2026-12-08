@@ -11,8 +11,9 @@ report that cannot be parsed is named in the summary instead of ending the step.
 The expected set comes from `--expect` or from the shipped profile tree (`--expect-profiles`), so a
 profile added to the repository cannot be left quietly unrehearsed, and a fake report whose
 models disagree with `PROFILE_MODELS` fails the step instead of showing the wrong weights on
-a green page. A report that says it failed fails the step too, so a red row cannot sit inside
-a green page.
+a green page, and so does a report filed under another profile's rehearsal directory,
+because a mislabeled report would leave the profile it belongs to looking missing. A
+report that says it failed fails the step too, so a red row cannot sit inside a green page.
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ except ImportError:  # `python tools/rehearsal_summary.py`: only `tools/` is on 
 
 DEFAULT_PATTERN = "/tmp/sdga-rehearsal-*/report.json"
 DEFAULT_ARTIFACT = "fake-rehearsal-reports"
+# `--fake --all` writes one directory per profile; the summary reads the profile back out
+# of the path so a report cannot describe a run filed under another name.
+PROFILE_DIR_PREFIX = "sdga-rehearsal-"
 
 
 def context_line(env: Mapping[str, str]) -> str | None:
@@ -136,6 +140,33 @@ def model_mismatches(paths: Iterable[Path]) -> list[str]:
             problems.append(
                 f"`{profile}` rehearsed {checkpoint!r} with {loras!r}, "
                 f"not {expected[0]!r} with {[expected[1]]!r}"
+            )
+    return problems
+
+
+def profile_mismatches(paths: Iterable[Path]) -> list[str]:
+    """Reports whose `profile` is not the one their rehearsal directory names.
+
+    CI uploads `<root>/sdga-rehearsal-<profile>/report.json` as one tree, and the summary
+    keys missing profiles and weights off the report's own field. A report that moved
+    would make the directory it sits in look present while describing another run.
+    """
+    problems: list[str] = []
+    for path in paths:
+        directory = path.parent.name
+        if not directory.startswith(PROFILE_DIR_PREFIX):
+            continue
+        expected = directory[len(PROFILE_DIR_PREFIX) :]
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(report, dict):
+            continue
+        profile = report.get("profile")
+        if profile != expected:
+            problems.append(
+                f"`{path.as_posix()}` holds the report for `{profile}`, not `{expected}`"
             )
     return problems
 
@@ -264,18 +295,21 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     paths = report_paths(args.patterns or [DEFAULT_PATTERN])
     mismatched = model_mismatches(paths)
+    misfiled = profile_mismatches(paths)
     failed = failed_reports(paths)
     # The summary is written even when a profile is missing, so the job page explains the failure
     # the non-zero exit is about.
     sys.stdout.write(summarize(paths, env=os.environ, expected=expected))
     for line in mismatched:
         print(f"models disagree with the registry: {line}", file=sys.stderr)
+    for line in misfiled:
+        print(f"report is filed under another profile: {line}", file=sys.stderr)
     for profile in failed:
         print(f"report says the rehearsal failed: {profile}", file=sys.stderr)
     missing = missing_profiles(paths, expected)
     if missing:
         print(f"missing rehearsal report(s): {', '.join(missing)}", file=sys.stderr)
-    return 1 if missing or mismatched or failed else 0
+    return 1 if missing or mismatched or misfiled or failed else 0
 
 
 if __name__ == "__main__":

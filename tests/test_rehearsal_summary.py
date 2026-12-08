@@ -150,6 +150,26 @@ def test_a_failed_report_fails_the_step_and_names_the_profile(tmp_path: Path, ca
     assert "report says the rehearsal failed: baseline" in captured.err
 
 
+def test_a_report_filed_under_another_profile_fails_the_step(tmp_path: Path, capsys):
+    # CI keys the table, the missing-profile check, and the weights off one tree of
+    # `sdga-rehearsal-<profile>` directories, so a mislabeled report is a red step.
+    _report(tmp_path, name="sdga-rehearsal-flux2-klein-4b", profile="baseline")
+
+    code = rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")])
+
+    assert code == 1
+    err = capsys.readouterr().err
+    assert "report is filed under another profile" in err
+    assert "holds the report for `baseline`, not `flux2-klein-4b`" in err
+
+
+def test_a_report_in_its_own_directory_is_not_misfiled(tmp_path: Path, capsys):
+    _report(tmp_path)
+
+    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 0
+    assert "filed under" not in capsys.readouterr().err
+
+
 def test_a_missing_profile_fails_the_step_and_is_named(tmp_path: Path, capsys):
     _report(tmp_path)
     pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")

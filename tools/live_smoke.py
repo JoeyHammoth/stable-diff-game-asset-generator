@@ -57,7 +57,8 @@ is refused rather than quietly ignored. A recipe file the registry names but the
 directory does not ship is a registry problem, so `--list` and `--all` both name it and
 exit 2 instead of rehearsing a profile whose copy would fail. The same check covers the
 profile's own `sdga.toml`: it must name the checkpoint and LoRA its `PROFILE_MODELS` row
-holds, because `prepare_project` can only substitute the names it finds there.
+holds, because `prepare_project` can only substitute the names it finds there, and it
+must read its recipes from `recipes/`, the directory a prepared project copies them into.
 """
 
 from __future__ import annotations
@@ -171,6 +172,20 @@ def check_report(report: Mapping[str, Any]) -> None:
             raise SmokeError(
                 "a successful report must list every smoke step; missing " + ", ".join(skipped)
             )
+        # A step without a measured time is not a step the summary can add up, so the
+        # report that claims success has to time each one it ran.
+        for step in steps:
+            if not isinstance(step, Mapping) or not isinstance(step.get("step"), str):
+                raise SmokeError("every step in a successful report must name the step it timed")
+            seconds = step.get("seconds")
+            if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+                raise SmokeError(
+                    f"step {step['step']!r} must record its seconds as a number, not {seconds!r}"
+                )
+            if seconds < 0:
+                raise SmokeError(
+                    f"step {step['step']!r} must record a non-negative time, not {seconds}s"
+                )
     if not report["ok"] and not report.get("error"):
         raise SmokeError("a failed report must carry the error that stopped it")
 
@@ -226,20 +241,32 @@ def _profile_gaps(profile: str, directory: Path | None = None) -> list[str]:
         for recipe in PROFILE_RECIPES.get(profile, ())
         if not (directory / "recipes" / recipe).is_file()
     )
-    if profile in PROFILE_MODELS and (directory / "sdga.toml").is_file():
+    if (directory / "sdga.toml").is_file():
         # `prepare_project` substitutes the registry pair into this file, so a config
         # that already names something else would make every gate describe other
-        # weights. Reading it here names that drift before anything is copied.
-        expected = PROFILE_MODELS[profile]
+        # weights. Reading it here names that drift before anything is copied. The same
+        # read says where the project will look for recipes: `prepare_project` copies
+        # them into `recipes/`, so a config that reads another directory binds none.
+        expected = PROFILE_MODELS.get(profile)
         try:
-            shipped = _config_models(directory)
+            shipped = _config_models(directory) if expected is not None else None
+            recipes_dir = _config_recipes_dir(directory)
         except (OSError, tomllib.TOMLDecodeError) as exc:
             gaps.append(f"sdga.toml could not be read: {exc}")
         else:
-            if shipped != {"checkpoint": expected[0], "loras": [expected[1]]}:
+            if expected is not None and shipped != {
+                "checkpoint": expected[0],
+                "loras": [expected[1]],
+            }:
+                assert shipped is not None
                 gaps.append(
                     f"sdga.toml names {shipped['checkpoint']!r} with LoRAs "
                     f"{shipped['loras']!r}, not {expected[0]!r} with {[expected[1]]!r}"
+                )
+            if recipes_dir != "recipes":
+                gaps.append(
+                    f"sdga.toml reads recipes from {recipes_dir!r}, but a rehearsal "
+                    "copies them to 'recipes'"
                 )
     return gaps
 
@@ -251,8 +278,8 @@ def registry_problems(root: Path | None = None) -> list[str]:
     profile with no directory or no table row fails several steps later with a `KeyError` or
     `FileNotFoundError`. A recipe row whose file the directory does not ship is the same
     kind of gap, and a cheap one to find before a rehearsal copies anything, as is a
-    config that already names another model than the row does. `--all` and `--list`
-    name the disagreement before starting.
+    config that already names another model than the row does or reads its recipes
+    from another directory. `--all` and `--list` name the disagreement before starting.
     """
     listed = [
         f"{name}: profile directory has no PROFILE_NAMES entry"
@@ -426,6 +453,19 @@ def _config_models(directory: Path) -> dict[str, Any]:
         "checkpoint": style.get("checkpoint") or external.get("file") or "",
         "loras": [lora.get("name") for lora in loras],
     }
+
+
+def _config_recipes_dir(directory: Path) -> str:
+    """Where a profile's `sdga.toml` says its recipes live, spelled as the file does.
+
+    `prepare_project` copies `PROFILE_RECIPES` into `recipes/` in the prepared project,
+    so a profile that reads another directory would bind nothing there and fail at plan
+    time, after the copy.
+    """
+    with (directory / "sdga.toml").open("rb") as handle:
+        document = tomllib.load(handle)
+    project = document.get("project") or {}
+    return str(project.get("recipes_dir") or "recipes")
 
 
 def project_models(project: Path) -> dict[str, Any]:
