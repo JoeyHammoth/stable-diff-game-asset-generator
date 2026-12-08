@@ -112,7 +112,15 @@ All notable changes to this project are documented here. The format follows
   to install, so a substitution that stops matching cannot make every report describe the wrong
   weights.
 - `--list` and `--all` compare each profile's own `sdga.toml` with its `PROFILE_MODELS` row,
-  so a config that already names another model is named before a rehearsal copies it.
+  so a config that already names another model is named before a rehearsal copies it, and
+  refuse a config that reads recipes from a directory other than `recipes/`, where a
+  prepared project copies them.
+- A successful report must time every step it ran, and `check_report` refuses a step with
+  a missing or negative `seconds`, so the totals on the job page are sums of measured
+  steps rather than placeholders.
+- The rehearsal summary fails when a report's `profile` is not the one its
+  `sdga-rehearsal-<profile>` directory names, so a moved report cannot leave the profile
+  it belongs to looking missing or green.
 - `--fake --all` and `prepare_project` now report a registered profile with no project directory
   or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
   refuses an unregistered profile directory.
