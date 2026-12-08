@@ -14,7 +14,10 @@ models disagree with `PROFILE_MODELS` fails the step instead of showing the wron
 a green page, and so does a report filed under another profile's rehearsal directory,
 because a mislabeled report would leave the profile it belongs to looking missing. A
 report that says it failed fails the step too, so a red row cannot sit inside a green page, and
-so does a second report claiming a profile another one already claimed.
+so does a second report claiming a profile another one already claimed. A report that
+fails the contract `check_report` enforces is named and left out of the table instead of
+rendered, and a report outside a `sdga-rehearsal-<profile>` directory fails the step,
+because no directory there names the profile its row would claim.
 """
 
 from __future__ import annotations
@@ -29,9 +32,9 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from tools.live_smoke import PROFILE_MODELS
+    from tools.live_smoke import PROFILE_MODELS, SmokeError, check_report
 except ImportError:  # `python tools/rehearsal_summary.py`: only `tools/` is on the path
-    from live_smoke import PROFILE_MODELS
+    from live_smoke import PROFILE_MODELS, SmokeError, check_report
 
 DEFAULT_PATTERN = "/tmp/sdga-rehearsal-*/report.json"
 DEFAULT_ARTIFACT = "fake-rehearsal-reports"
@@ -84,13 +87,11 @@ def _cell(value: object) -> str:
 
 
 def _models_cell(report: Mapping[str, Any]) -> str:
-    """The weights a report says it ran, or a word that makes an old report obvious."""
-    models = report.get("models")
-    if not isinstance(models, Mapping) or not models.get("checkpoint"):
-        return "unnamed"
+    """The weights a report says it ran; `check_report` guarantees the checkpoint is named."""
+    models = report["models"]
     cell = f"`{_cell(models['checkpoint'])}`"
     loras = models.get("loras") or []
-    if not isinstance(loras, list) or not loras:
+    if not loras:
         return cell
     return cell + " + " + ", ".join(f"`{_cell(lora)}`" for lora in loras)
 
@@ -172,6 +173,42 @@ def profile_mismatches(paths: Iterable[Path]) -> list[str]:
     return problems
 
 
+def outside_rehearsal_dirs(paths: Iterable[Path]) -> list[str]:
+    """Reports that do not sit in a `sdga-rehearsal-<profile>` directory, one line each.
+
+    CI uploads one tree of `<root>/sdga-rehearsal-<profile>/report.json`, and
+    `profile_mismatches` can only compare a report with the directory it sits in. A report
+    filed anywhere else claims a profile no directory names, so nothing contradicts it.
+    """
+    return [
+        f"`{path.as_posix()}` is not inside a `{PROFILE_DIR_PREFIX}<profile>` directory"
+        for path in paths
+        if not path.parent.name.startswith(PROFILE_DIR_PREFIX)
+    ]
+
+
+def contract_problems(paths: Iterable[Path]) -> list[str]:
+    """Reports that fail the shape `check_report` enforces, one line each.
+
+    The summary stands in for the artifact, so a report that could never have been written
+    in the promised shape is named rather than rendered: a missing step or an untimed one
+    would leave a row whose totals a reader cannot trust.
+    """
+    problems: list[str] = []
+    for path in paths:
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(report, dict):
+            continue
+        try:
+            check_report(report)
+        except SmokeError as exc:
+            problems.append(f"`{path.as_posix()}`: {exc}")
+    return problems
+
+
 def duplicate_profiles(paths: Iterable[Path]) -> list[str]:
     """Profiles more than one report claims, one line each.
 
@@ -237,6 +274,12 @@ def summarize(
             continue
         if not isinstance(report, dict):
             problems.append(f"- `{_cell(path)}` is not a report object")
+            continue
+        try:
+            check_report(report)
+        except SmokeError as exc:
+            # Its row would claim a run whose shape the writer itself refuses to produce.
+            problems.append(f"- `{_cell(path)}` breaks the report contract: {_cell(exc)}")
             continue
         reports.append((path, report))
 
@@ -322,6 +365,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     expected = list(dict.fromkeys(expected))
 
     paths = report_paths(args.patterns or [DEFAULT_PATTERN])
+    invalid = contract_problems(paths)
+    loose = outside_rehearsal_dirs(paths)
     mismatched = model_mismatches(paths)
     misfiled = profile_mismatches(paths)
     duplicated = duplicate_profiles(paths)
@@ -329,6 +374,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     # The summary is written even when a profile is missing, so the job page explains the failure
     # the non-zero exit is about.
     sys.stdout.write(summarize(paths, env=os.environ, expected=expected))
+    for line in invalid:
+        print(f"report breaks the report contract: {line}", file=sys.stderr)
+    for line in loose:
+        print(f"report sits outside a rehearsal directory: {line}", file=sys.stderr)
     for line in mismatched:
         print(f"models disagree with the registry: {line}", file=sys.stderr)
     for line in misfiled:
@@ -340,7 +389,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     missing = missing_profiles(paths, expected)
     if missing:
         print(f"missing rehearsal report(s): {', '.join(missing)}", file=sys.stderr)
-    return 1 if missing or mismatched or misfiled or duplicated or failed else 0
+    return 1 if missing or invalid or loose or mismatched or misfiled or duplicated or failed else 0
 
 
 if __name__ == "__main__":

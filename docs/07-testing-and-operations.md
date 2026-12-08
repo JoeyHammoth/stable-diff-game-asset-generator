@@ -213,7 +213,13 @@ prepared project copies them and a config pointing elsewhere would bind none. A
 successful report also names only steps the smoke runs, each at most once, so an
 invented or repeated step cannot reach the page, and the summary step is red when two
 reports claim the same profile: `--expect` is satisfied by any report naming it, so a
-duplicate could otherwise hide a profile that never reported.
+duplicate could otherwise hide a profile that never reported. A report that fails
+the contract `check_report` enforces (a missing step, an untimed one, no `models`)
+is named and left out of the table instead of rendered, and a report outside a
+`sdga-rehearsal-<profile>` directory fails the step too, because no directory there
+names the profile its row would claim. `--list` and `--all` also name a
+`PROFILE_ASSETS` id the profile's `assets/world.yaml` does not declare, since that
+file is what a prepared project loads.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

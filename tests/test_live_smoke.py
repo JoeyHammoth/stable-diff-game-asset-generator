@@ -716,6 +716,30 @@ def test_list_names_a_recipe_graph_the_profile_directory_does_not_ship(monkeypat
     assert "recipes/sheet.graph.json is missing" in capsys.readouterr().err
 
 
+def test_list_names_an_asset_the_profile_world_file_does_not_declare(monkeypatch, capsys):
+    # `prepare_project` copies `assets/world.yaml` whole, so an id only the registry names
+    # would send the smoke after an asset the prepared project never loads.
+    assets = {name: tuple(value) for name, value in live_smoke.PROFILE_ASSETS.items()}
+    assets["flux2-klein-4b"] = (*assets["flux2-klein-4b"], "terrain/lava_flow")
+    monkeypatch.setattr(live_smoke, "PROFILE_ASSETS", assets)
+
+    assert live_smoke.main(["--list"]) == 2
+
+    err = capsys.readouterr().err
+    assert "flux2-klein-4b: assets/world.yaml does not declare terrain/lava_flow" in err
+
+
+def test_list_names_a_world_file_it_cannot_read(monkeypatch, capsys):
+    def broken(project: Path) -> list[str]:
+        raise OSError("permission denied")
+
+    monkeypatch.setattr(live_smoke, "_config_assets", broken)
+
+    assert live_smoke.main(["--list"]) == 2
+
+    assert "assets/world.yaml could not be read" in capsys.readouterr().err
+
+
 def test_all_names_a_missing_recipe_before_rehearsing_anything(tmp_path: Path, monkeypatch, capsys):
     recipes = {name: tuple(value) for name, value in live_smoke.PROFILE_RECIPES.items()}
     recipes["flux2-klein-4b"] = (*recipes["flux2-klein-4b"], "renamed_tile.yaml")

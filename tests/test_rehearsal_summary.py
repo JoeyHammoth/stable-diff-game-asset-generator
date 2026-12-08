@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from tools import rehearsal_summary
+from tools.live_smoke import SMOKE_STEPS
 
 
 def _report(root: Path, name: str = "sdga-rehearsal-baseline", **fields: object) -> Path:
@@ -12,9 +13,15 @@ def _report(root: Path, name: str = "sdga-rehearsal-baseline", **fields: object)
     report = {
         "schema": 1,
         "ok": True,
+        "fake": True,
         "profile": "baseline",
+        "project": "project",
         "models": {"checkpoint": "sd_v1-5.safetensors", "loras": ["example_style.safetensors"]},
-        "steps": [{"step": "doctor", "seconds": 1.25}],
+        # The summary only renders a report that passes `check_report`, so the helper writes a
+        # contract-shaped one: every smoke step, the doctor's time keeping the total at 1.2s.
+        "steps": [
+            {"step": step, "seconds": 1.25 if step == "doctor" else 0.0} for step in SMOKE_STEPS
+        ],
         **fields,
     }
     path = directory / "report.json"
@@ -26,7 +33,7 @@ def test_the_summary_tables_a_healthy_rehearsal(tmp_path: Path):
     text = rehearsal_summary.summarize([_report(tmp_path)])
 
     assert (
-        "| baseline | `sd_v1-5.safetensors` + `example_style.safetensors` | ok | 1 | 1.2s |" in text
+        "| baseline | `sd_v1-5.safetensors` + `example_style.safetensors` | ok | 5 | 1.2s |" in text
     )
     assert "### baseline steps" in text
     assert "| doctor | 1.25 |" in text
@@ -39,7 +46,7 @@ def test_a_failed_rehearsal_names_its_error_in_the_row(tmp_path: Path):
 
     assert (
         "| baseline | `sd_v1-5.safetensors` + `example_style.safetensors` "
-        "| failed: command failed (1) after 4.0s: sdga validate | 1 | 1.2s |" in text
+        "| failed: command failed (1) after 4.0s: sdga validate | 5 | 1.2s |" in text
     )
 
 
@@ -86,7 +93,7 @@ def test_an_unreadable_report_is_named_and_the_rest_still_render(tmp_path: Path)
 
     assert "could not be read" in text
     assert (
-        "| baseline | `sd_v1-5.safetensors` + `example_style.safetensors` | ok | 1 | 1.2s |" in text
+        "| baseline | `sd_v1-5.safetensors` + `example_style.safetensors` | ok | 5 | 1.2s |" in text
     )
 
 
@@ -172,9 +179,10 @@ def test_a_report_in_its_own_directory_is_not_misfiled(tmp_path: Path, capsys):
 
 def test_two_reports_claiming_one_profile_fail_the_step(tmp_path: Path, capsys):
     # `--expect` is satisfied by any report naming the profile, so a duplicate could hide
-    # a profile that never reported while the table showed the same row twice.
+    # a profile that never reported while the table showed the same row twice. The second
+    # run arrived elsewhere, so only the claimed profile makes the two the same.
     first = _report(tmp_path)
-    second = _report(tmp_path, name="rerun")
+    second = _report(tmp_path / "archive")
 
     code = rehearsal_summary.main([str(first), str(second)])
 
@@ -263,10 +271,45 @@ def test_the_summary_names_the_weights_behind_the_gates(tmp_path: Path):
     assert "| `flux2-klein-4b.safetensors` + `a.safetensors`, `b.safetensors` | ok |" in text
 
 
-def test_a_report_without_models_is_unnamed_rather_than_blank(tmp_path: Path):
-    path = _report(tmp_path, models=None)
+def test_a_report_without_models_breaks_the_contract_and_fails_the_step(tmp_path: Path, capsys):
+    # A row that says nothing about the weights behind its gates is not one a reviewer can
+    # judge, so the report is named and left out of the table instead of rendered.
+    _report(tmp_path, models=None)
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
 
-    assert "| baseline | unnamed | ok | 1 | 1.2s |" in rehearsal_summary.summarize([path])
+    assert rehearsal_summary.main([pattern]) == 1
+
+    captured = capsys.readouterr()
+    assert "breaks the report contract" in captured.err
+    assert "must name the checkpoint" in captured.err
+    assert "| Profile |" not in captured.out
+
+
+def test_a_report_that_skips_a_step_fails_the_step_and_stays_out_of_the_table(
+    tmp_path: Path, capsys
+):
+    path = _report(tmp_path)
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["steps"] = [{"step": "doctor", "seconds": 0.1}]
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 1
+
+    captured = capsys.readouterr()
+    assert "missing run, publish, validate, adapt" in captured.err
+    assert "| baseline |" not in captured.out
+
+
+def test_a_report_outside_a_rehearsal_directory_fails_the_step(tmp_path: Path, capsys):
+    # CI uploads one tree of `sdga-rehearsal-<profile>` directories; a report filed anywhere
+    # else claims a profile no directory names, so nothing checks the claim.
+    _report(tmp_path, name="artifacts")
+
+    assert rehearsal_summary.main([str(tmp_path / "artifacts" / "report.json")]) == 1
+
+    err = capsys.readouterr().err
+    assert "report sits outside a rehearsal directory" in err
+    assert "is not inside a `sdga-rehearsal-<profile>` directory" in err
 
 
 def test_a_pipe_in_a_model_name_cannot_break_the_table(tmp_path: Path):
