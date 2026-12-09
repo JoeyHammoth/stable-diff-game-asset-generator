@@ -256,6 +256,34 @@ def test_the_cli_writes_the_summary_to_stdout(tmp_path: Path, capsys):
     assert "No rehearsal report was written." in capsys.readouterr().out
 
 
+def test_json_is_the_table_as_data(tmp_path: Path, capsys):
+    _report(tmp_path)
+
+    assert (
+        rehearsal_summary.main(["--json", str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 0
+    )
+
+    out = capsys.readouterr().out
+    document = json.loads(out)
+    assert "| Profile |" not in out
+    row = document["reports"][0]
+    assert row["profile"] == "baseline"
+    assert row["ok"] is True
+    assert [step["step"] for step in row["steps"]] == list(SMOKE_STEPS)
+    assert row["seconds"] == 1.2
+    assert row["models"]["checkpoint"] == "sd_v1-5.safetensors"
+    assert document["missing"] == []
+
+
+def test_json_names_a_missing_profile_and_fails_the_step(tmp_path: Path, capsys):
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+
+    assert rehearsal_summary.main(["--json", "--expect", "baseline", pattern]) == 1
+
+    document = json.loads(capsys.readouterr().out)
+    assert document == {"schema": 1, "reports": [], "missing": ["baseline"]}
+
+
 def test_the_summary_names_the_weights_behind_the_gates(tmp_path: Path):
     path = _report(
         tmp_path,

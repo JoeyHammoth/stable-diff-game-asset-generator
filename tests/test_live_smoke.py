@@ -740,6 +740,40 @@ def test_list_names_a_world_file_it_cannot_read(monkeypatch, capsys):
     assert "assets/world.yaml could not be read" in capsys.readouterr().err
 
 
+def test_list_names_a_world_asset_the_smoke_never_rehearses(monkeypatch, capsys):
+    # The row is what `--list` prints as the profile's smoke, so an asset the world file
+    # ships but the row leaves out would be prepared and never rendered.
+    assets = {name: tuple(value) for name, value in live_smoke.PROFILE_ASSETS.items()}
+    assets["baseline"] = ("terrain/moss_stone",)
+    monkeypatch.setattr(live_smoke, "PROFILE_ASSETS", assets)
+
+    assert live_smoke.main(["--list"]) == 2
+
+    assert (
+        "baseline: assets/world.yaml declares terrain/moss_stone_normal, "
+        "which PROFILE_ASSETS never rehearses" in capsys.readouterr().err
+    )
+
+
+def test_prepare_project_refuses_a_copied_world_file_without_the_asset(tmp_path: Path, monkeypatch):
+    # The run asks for the ids in `PROFILE_ASSETS`, and the copy is the only thing that puts
+    # the world file into the project, so the check is made on the file the steps read.
+    real = live_smoke._config_assets
+
+    def blind_to_the_copy(directory: Path) -> list[str]:
+        return [] if Path(directory).name == "project" else real(directory)
+
+    monkeypatch.setattr(live_smoke, "_config_assets", blind_to_the_copy)
+
+    with pytest.raises(live_smoke.SmokeError, match="does not declare terrain/moss_stone"):
+        live_smoke.prepare_project(
+            tmp_path / "work",
+            url="http://127.0.0.1:8188",
+            checkpoint="sd_v1-5.safetensors",
+            lora="my_style.safetensors",
+        )
+
+
 def test_all_names_a_missing_recipe_before_rehearsing_anything(tmp_path: Path, monkeypatch, capsys):
     recipes = {name: tuple(value) for name, value in live_smoke.PROFILE_RECIPES.items()}
     recipes["flux2-klein-4b"] = (*recipes["flux2-klein-4b"], "renamed_tile.yaml")
