@@ -130,7 +130,13 @@ All notable changes to this project are documented here. The format follows
   where nothing names the profile its row would claim.
 - `--list` and `--all` name a `PROFILE_ASSETS` id the profile's `assets/world.yaml`
   does not declare, so a smoke cannot ask the pipeline for an asset the prepared
-  project never loads.
+  project never loads, and an asset the file declares but the row never rehearses, so
+  a registry row cannot quietly understate what a profile ships. `prepare_project`
+  re-reads the world file it copied and refuses a project that no longer declares
+  every asset the smoke is about to render.
+- `tools/rehearsal_summary.py --json` prints the table's rows as data — profile,
+  models, result, steps, total seconds, drift — so a job can assert a profile's step
+  count and total time without parsing Markdown.
 - `--fake --all` and `prepare_project` now report a registered profile with no project directory
   or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
   refuses an unregistered profile directory.

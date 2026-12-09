@@ -59,9 +59,12 @@ exit 2 instead of rehearsing a profile whose copy would fail. The same check cov
 profile's own `sdga.toml`: it must name the checkpoint and LoRA its `PROFILE_MODELS` row
 holds, because `prepare_project` can only substitute the names it finds there, and it
 must read its recipes from `recipes/`, the directory a prepared project copies them into.
-`PROFILE_ASSETS` is checked against the profile's `assets/world.yaml` for the same
-reason: that file is what a prepared project loads, so an asset id the registry lists
-but the file does not declare names nothing.
+`PROFILE_ASSETS` is checked against the profile's `assets/world.yaml` in both
+directions for the same reason: that file is what a prepared project loads, so an
+asset id the registry lists but the file does not declare names nothing, while an
+asset the file declares but the row never rehearses would be shipped and never
+rendered. `prepare_project` re-reads the file it copied, so a project that lost an
+asset on the way is refused before the first step.
 """
 
 from __future__ import annotations
@@ -239,7 +242,7 @@ def unregistered_profiles(root: Path | None = None) -> list[str]:
 
 
 def _profile_gaps(profile: str, directory: Path | None = None) -> list[str]:
-    """What a profile's project directory or the registry tables are missing.
+    """Where a profile's project directory and the registry tables disagree.
 
     `prepare_project` passes the directory it copies from, so a caller that redirects
     `profile_dir` to another baseline does not fail this check on a file it never reads.
@@ -278,6 +281,14 @@ def _profile_gaps(profile: str, directory: Path | None = None) -> list[str]:
                 f"assets/world.yaml does not declare {asset}"
                 for asset in PROFILE_ASSETS.get(profile, ())
                 if asset not in declared
+            )
+            # The other direction: the row is what `--list` prints as the profile's smoke,
+            # so an asset the file ships but the row leaves out would be prepared and never
+            # rendered, and the row would understate what the profile carries.
+            gaps.extend(
+                f"assets/world.yaml declares {asset}, which PROFILE_ASSETS never rehearses"
+                for asset in declared
+                if asset not in PROFILE_ASSETS.get(profile, ())
             )
     if (directory / "sdga.toml").is_file():
         # `prepare_project` substitutes the registry pair into this file, so a config
@@ -558,6 +569,15 @@ def prepare_project(
     old_checkpoint, old_lora = PROFILE_MODELS[profile]
     _copy(source / "sdga.toml", project / "sdga.toml")
     _copy(source / "assets" / "world.yaml", project / "assets" / "world.yaml")
+    # The copy is the only thing that puts the world file into the project, and the run asks
+    # for the ids in `PROFILE_ASSETS`, so the check is made on the copy the steps will read
+    # rather than only on the file it came from.
+    copied = _config_assets(project)
+    unrendered = [asset for asset in PROFILE_ASSETS[profile] if asset not in copied]
+    if unrendered:
+        raise SmokeError(
+            "prepared project's assets/world.yaml does not declare " + ", ".join(unrendered)
+        )
     for relative in REFERENCES:
         _copy(EXAMPLES / relative, project / relative)
     for name in PROFILE_RECIPES[profile]:

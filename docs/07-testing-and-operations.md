@@ -219,7 +219,13 @@ is named and left out of the table instead of rendered, and a report outside a
 `sdga-rehearsal-<profile>` directory fails the step too, because no directory there
 names the profile its row would claim. `--list` and `--all` also name a
 `PROFILE_ASSETS` id the profile's `assets/world.yaml` does not declare, since that
-file is what a prepared project loads.
+file is what a prepared project loads, and an asset the file declares but the row
+never rehearses, so the block `--list` prints stays the whole story of what a profile
+carries. `prepare_project` re-reads the world file it copied and refuses a project
+that no longer declares every asset the smoke is about to render. The summary also
+takes `--json`, which prints the same rows as data — profile, models, result, steps,
+total seconds, drift — so a job can assert a step count or a total without parsing
+the Markdown.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

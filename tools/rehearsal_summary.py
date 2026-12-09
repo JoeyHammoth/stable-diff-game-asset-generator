@@ -17,7 +17,10 @@ report that says it failed fails the step too, so a red row cannot sit inside a 
 so does a second report claiming a profile another one already claimed. A report that
 fails the contract `check_report` enforces is named and left out of the table instead of
 rendered, and a report outside a `sdga-rehearsal-<profile>` directory fails the step,
-because no directory there names the profile its row would claim.
+because no directory there names the profile its row would claim. `--json` prints the
+same rows as data (profile, models, result, steps, total seconds, drift), so a job can
+assert a step count or a total without parsing the table, and the default render stays
+the Markdown a reviewer reads.
 """
 
 from __future__ import annotations
@@ -258,6 +261,55 @@ def _missing_line(missing: Sequence[str]) -> str:
     return f"Missing rehearsal reports for {names}."
 
 
+def report_rows(paths: Iterable[Path]) -> list[dict[str, Any]]:
+    """The facts the table carries, as data, one object per report it would render.
+
+    `--json` exists so a job can assert a profile's step count and total time without
+    parsing the table, so a row holds the same values the table shows and a report the
+    table leaves out is left out here too.
+    """
+    rows: list[dict[str, Any]] = []
+    for path in paths:
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(report, dict):
+            continue
+        try:
+            check_report(report)
+        except SmokeError:
+            continue
+        steps = [
+            {"step": step.get("step"), "seconds": step.get("seconds")}
+            for step in report.get("steps") or []
+            if isinstance(step, Mapping)
+        ]
+        rows.append(
+            {
+                "path": path.as_posix(),
+                "profile": str(report.get("profile") or path.parent.name),
+                "ok": bool(report.get("ok")),
+                "error": report.get("error"),
+                "models": report.get("models"),
+                "steps": steps,
+                "seconds": _seconds(report.get("steps") or []),
+                "drift": report.get("drift") or [],
+            }
+        )
+    return rows
+
+
+def summary_data(paths: Iterable[Path], *, expected: Sequence[str] = ()) -> dict[str, Any]:
+    """The summary as data: the rows the table shows and the profiles that never reported."""
+    paths = list(paths)
+    return {
+        "schema": 1,
+        "reports": report_rows(paths),
+        "missing": missing_profiles(paths, expected),
+    }
+
+
 def summarize(
     paths: Iterable[Path], *, env: Mapping[str, str] | None = None, expected: Sequence[str] = ()
 ) -> str:
@@ -356,6 +408,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="DIR",
         help="expect a report for every project under DIR (each subdirectory with an sdga.toml)",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="print the same rows as JSON, for a job that asserts step counts and totals",
+    )
     args = parser.parse_args(argv)
 
     expected = list(args.expect)
@@ -373,7 +430,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     failed = failed_reports(paths)
     # The summary is written even when a profile is missing, so the job page explains the failure
     # the non-zero exit is about.
-    sys.stdout.write(summarize(paths, env=os.environ, expected=expected))
+    if args.json:
+        # The same facts a machine asserts on, replacing the Markdown rather than accompanying
+        # it: a stdout that is half a table is worse than either document alone.
+        print(json.dumps(summary_data(paths, expected=expected), indent=2, sort_keys=True))
+    else:
+        sys.stdout.write(summarize(paths, env=os.environ, expected=expected))
     for line in invalid:
         print(f"report breaks the report contract: {line}", file=sys.stderr)
     for line in loose:
