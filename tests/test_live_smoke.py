@@ -637,6 +637,68 @@ def test_prepare_project_does_not_need_a_rehearsal_baseline(tmp_path: Path, monk
     assert (project / "sdga.toml").is_file()
 
 
+def test_every_shipped_baseline_still_describes_its_smoke():
+    # The drift check reads these files gate by gate, so a baseline that outlived the assets
+    # it was recorded for would compare against a run nobody performs.
+    for profile in live_smoke.PROFILE_NAMES:
+        assert live_smoke.baseline_gaps(profile) == [], profile
+
+
+def test_baseline_gaps_names_a_dropped_asset_and_a_missing_recording(tmp_path: Path):
+    (tmp_path / "sdga.toml").write_text("[project]\n", encoding="utf-8")
+    (tmp_path / live_smoke.BASELINE_NAME).write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "backend": "fake",
+                "profile": "baseline",
+                "assets": {
+                    "terrain/moss_stone": {"seamless_tile": {"status": "pass", "value": 0.0}},
+                    "terrain/old_tile": {"seamless_tile": {"status": "pass", "value": 1.0}},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    gaps = live_smoke.baseline_gaps("baseline", tmp_path)
+
+    assert (
+        "rehearsal-baseline.json records terrain/old_tile, which the smoke no longer runs" in gaps
+    )
+    assert "rehearsal-baseline.json records nothing for terrain/moss_stone_normal" in gaps
+    assert not any("records terrain/moss_stone," in gap for gap in gaps)
+
+
+def test_baseline_gaps_names_a_baseline_recorded_for_another_profile(tmp_path: Path):
+    (tmp_path / "sdga.toml").write_text("[project]\n", encoding="utf-8")
+    (tmp_path / live_smoke.BASELINE_NAME).write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "backend": "fake",
+                "profile": "flux2-klein-4b",
+                "assets": {"terrain/moss_stone": {}, "terrain/moss_stone_normal": {}},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    gaps = live_smoke.baseline_gaps("baseline", tmp_path)
+
+    assert "rehearsal-baseline.json records profile 'flux2-klein-4b', not 'baseline'" in gaps
+
+
+def test_baseline_gaps_names_a_baseline_it_cannot_read(tmp_path: Path):
+    (tmp_path / "sdga.toml").write_text("[project]\n", encoding="utf-8")
+    (tmp_path / live_smoke.BASELINE_NAME).write_text("{not json", encoding="utf-8")
+
+    gaps = live_smoke.baseline_gaps("baseline", tmp_path)
+
+    assert len(gaps) == 1, gaps
+    assert gaps[0].startswith("rehearsal-baseline.json could not be read: ")
+
+
 def test_list_names_a_registry_gap_instead_of_raising(monkeypatch, capsys):
     models = {name: value for name, value in live_smoke.PROFILE_MODELS.items()}
     models.pop("flux2-klein-base-4b-sprites")

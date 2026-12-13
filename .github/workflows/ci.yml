@@ -83,8 +83,11 @@ jobs:
           status=0
           # Capture the verdict before the two writes: `tee` would report its own status,
           # and this step has to be red or green on the tool's.
-          python tools/rehearsal_summary.py --expect baseline --expect-profiles profiles \
-            "/tmp/sdga-rehearsal-*/report.json" > "$summary" || status=$?
+          # A generous ceiling, not a target: a profile past five minutes is stuck rather
+          # than slow. The warning lands on the page and in the log without reddening the job.
+          python tools/rehearsal_summary.py --max-seconds 300 --expect baseline \
+            --expect-profiles profiles "/tmp/sdga-rehearsal-*/report.json" > "$summary" \
+            || status=$?
           # Both: the console for whoever watches the run, the job page for reviewers.
           cat "$summary"
           cat "$summary" >> "$GITHUB_STEP_SUMMARY"
@@ -98,8 +101,9 @@ jobs:
         run: |
           data="$RUNNER_TEMP/rehearsal-summary.json"
           status=0
-          python tools/rehearsal_summary.py --json --expect baseline --expect-profiles profiles \
-            "/tmp/sdga-rehearsal-*/report.json" > "$data" || status=$?
+          python tools/rehearsal_summary.py --json --max-seconds 300 --expect baseline \
+            --expect-profiles profiles "/tmp/sdga-rehearsal-*/report.json" > "$data" \
+            || status=$?
           python - "$data" <<'PY' || status=1
           import json
           import sys
@@ -124,6 +128,17 @@ jobs:
                 f"{len(SMOKE_STEPS)} steps")
           PY
           exit "$status"
+
+      # The same document the step above checks, kept beside the reports: the timings, the
+      # problem list, and the slow warnings outlive the job log and need no re-run to read.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rehearsal-summary
+          path: |
+            ${{ runner.temp }}/rehearsal-summary.json
+            ${{ runner.temp }}/rehearsal-summary.md
+          if-no-files-found: warn
 
       - name: plan.json is byte-stable
         run: |

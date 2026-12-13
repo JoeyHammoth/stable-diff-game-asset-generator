@@ -157,6 +157,18 @@ All notable changes to this project are documented here. The format follows
   `examples/`, so the P3-P6 checks can run without writing runs or packs into the checkout.
 - `tests/test_gate_scripts.py`, a `slow` test that runs the P6 gate against a fresh copy of
   `examples/`, so the retention and tamper checks CI depends on cannot rot unnoticed.
+- `--list` and `--all` name a `rehearsal-baseline.json` that records an asset the
+  profile no longer rehearses, records nothing for one it does, or was recorded for
+  another profile, so a fake rehearsal's comparison cannot describe a run nobody
+  performs. Every shipped baseline is checked against its `PROFILE_ASSETS` row by a
+  test as well.
+- The rehearsal summary and its `--json` document are uploaded as the
+  `rehearsal-summary` artifact beside the reports, so the timings and problem lists
+  outlive the job log.
+- `tools/rehearsal_summary.py --max-seconds SECONDS`, which names a profile whose
+  rehearsal ran past a generous ceiling. It warns in the log, on the job page, and in
+  the JSON `slow` list instead of failing the step, because a shared runner varies by
+  seconds; CI passes 300.
 
 ### Changed
 
