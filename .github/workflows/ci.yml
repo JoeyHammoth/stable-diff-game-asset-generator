@@ -90,6 +90,41 @@ jobs:
           cat "$summary" >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+      # The machine's half of the summary above: the same `--json` document is read back
+      # here, so a profile that loses a step or reports a total of zero fails the job even
+      # though its row on the page looks complete.
+      - name: Every profile timed every step
+        if: always()
+        run: |
+          data="$RUNNER_TEMP/rehearsal-summary.json"
+          status=0
+          python tools/rehearsal_summary.py --json --expect baseline --expect-profiles profiles \
+            "/tmp/sdga-rehearsal-*/report.json" > "$data" || status=$?
+          python - "$data" <<'PY' || status=1
+          import json
+          import sys
+
+          from tools.live_smoke import SMOKE_STEPS
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              document = json.load(handle)
+          problems = [f"missing profile {name}" for name in document["missing"]]
+          for row in document["reports"]:
+              steps = [step["step"] for step in row["steps"]]
+              if steps != list(SMOKE_STEPS):
+                  problems.append(f"{row['profile']} timed {steps}")
+              if not row["seconds"] > 0:
+                  problems.append(f"{row['profile']} totalled {row['seconds']}s")
+          for kind, lines in sorted(document["problems"].items()):
+              problems.extend(f"{kind}: {line}" for line in lines)
+          if problems:
+              print("\n".join(problems), file=sys.stderr)
+              raise SystemExit(1)
+          print(f"{len(document['reports'])} reports, each timing all "
+                f"{len(SMOKE_STEPS)} steps")
+          PY
+          exit "$status"
+
       - name: plan.json is byte-stable
         run: |
           sdga plan --project examples

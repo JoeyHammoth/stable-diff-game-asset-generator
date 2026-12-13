@@ -222,10 +222,18 @@ names the profile its row would claim. `--list` and `--all` also name a
 file is what a prepared project loads, and an asset the file declares but the row
 never rehearses, so the block `--list` prints stays the whole story of what a profile
 carries. `prepare_project` re-reads the world file it copied and refuses a project
-that no longer declares every asset the smoke is about to render. The summary also
-takes `--json`, which prints the same rows as data — profile, models, result, steps,
-total seconds, drift — so a job can assert a step count or a total without parsing
-the Markdown.
+that no longer declares every asset the smoke is about to render. A profile with no
+checked-in `rehearsal-baseline.json` is named the same way: `--all` would rehearse it
+with nothing to compare, so the block `--list` prints shows the file as missing and
+the command exits 2 instead of presenting a baseline that is not there. The summary
+also takes `--json`, which prints the same rows as data — profile, models, result,
+steps, total seconds, drift — plus the missing profiles and the problems that made
+the step red, keyed by kind (a report that breaks the contract, sits outside a
+rehearsal directory, names other weights, is misfiled or duplicated, or says it
+failed), so a job can assert a step count, a total, or a failure without parsing the
+Markdown. CI writes that document and fails the job when a profile does not time all
+five steps or totals zero seconds, so the machine half of the summary is checked as
+well as rendered.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

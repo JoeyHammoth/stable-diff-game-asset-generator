@@ -64,7 +64,9 @@ directions for the same reason: that file is what a prepared project loads, so a
 asset id the registry lists but the file does not declare names nothing, while an
 asset the file declares but the row never rehearses would be shipped and never
 rendered. `prepare_project` re-reads the file it copied, so a project that lost an
-asset on the way is refused before the first step.
+asset on the way is refused before the first step. A profile with no checked-in
+`rehearsal-baseline.json` is named too: `--all` would rehearse it with nothing to
+compare its gates against.
 """
 
 from __future__ import annotations
@@ -320,6 +322,20 @@ def _profile_gaps(profile: str, directory: Path | None = None) -> list[str]:
     return gaps
 
 
+def baseline_gaps(profile: str, directory: Path | None = None) -> list[str]:
+    """A profile with no checked-in fake baseline, so a rehearsal has nothing to compare.
+
+    `--all` runs each profile's fake rehearsal to catch gate drift, and `--list` prints
+    the baseline that check reads. With the file gone, both claims are false while the
+    block still reads as a green registry, so the gap is named where the registry is
+    read. This is kept out of `_profile_gaps` because a live smoke needs no baseline.
+    """
+    directory = profile_dir(profile) if directory is None else directory
+    if (directory / "sdga.toml").is_file() and not (directory / BASELINE_NAME).is_file():
+        return [f"{BASELINE_NAME} is missing, so a fake rehearsal has no gates to compare"]
+    return []
+
+
 def registry_problems(root: Path | None = None) -> list[str]:
     """Every disagreement between `profiles/` and the registry tables, one line each.
 
@@ -328,14 +344,18 @@ def registry_problems(root: Path | None = None) -> list[str]:
     `FileNotFoundError`. A recipe row whose file the directory does not ship is the same
     kind of gap, and a cheap one to find before a rehearsal copies anything, as is a
     config that already names another model than the row does or reads its recipes
-    from another directory. `--all` and `--list` name the disagreement before starting.
+    from another directory. A profile with no rehearsal baseline is the same kind of
+    gap, because the fake rehearsal it claims would have nothing to compare against.
+    `--all` and `--list` name the disagreement before starting.
     """
     listed = [
         f"{name}: profile directory has no PROFILE_NAMES entry"
         for name in unregistered_profiles(root)
     ]
     return listed + [
-        f"{profile}: {gap}" for profile in PROFILE_NAMES for gap in _profile_gaps(profile)
+        f"{profile}: {gap}"
+        for profile in PROFILE_NAMES
+        for gap in (*_profile_gaps(profile), *baseline_gaps(profile))
     ]
 
 

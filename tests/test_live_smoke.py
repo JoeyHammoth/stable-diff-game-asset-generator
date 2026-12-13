@@ -609,6 +609,34 @@ def test_list_json_is_the_same_registry_as_data(capsys):
     assert all(not Path(row["baseline"]).is_absolute() for row in rows), rows
 
 
+def test_list_names_a_profile_with_no_rehearsal_baseline(monkeypatch, capsys):
+    # A fake rehearsal compares its gates with this file; with the file gone the
+    # `(missing)` note beside a green row would be the only trace of a check that
+    # never ran.
+    monkeypatch.setattr(live_smoke, "BASELINE_NAME", "no-such-baseline.json")
+
+    assert live_smoke.main(["--list"]) == 2
+
+    err = capsys.readouterr().err
+    assert "baseline: no-such-baseline.json is missing" in err
+    assert "has no gates to compare" in err
+
+
+def test_prepare_project_does_not_need_a_rehearsal_baseline(tmp_path: Path, monkeypatch):
+    # A live smoke runs no drift check, so a missing baseline is a registry gap rather
+    # than a reason a live run cannot start.
+    monkeypatch.setattr(live_smoke, "BASELINE_NAME", "no-such-baseline.json")
+
+    project = live_smoke.prepare_project(
+        tmp_path / "work",
+        url="http://gpu.example:8188",
+        checkpoint="sd_v1-5.safetensors",
+        lora="my_style.safetensors",
+    )
+
+    assert (project / "sdga.toml").is_file()
+
+
 def test_list_names_a_registry_gap_instead_of_raising(monkeypatch, capsys):
     models = {name: value for name, value in live_smoke.PROFILE_MODELS.items()}
     models.pop("flux2-klein-base-4b-sprites")
