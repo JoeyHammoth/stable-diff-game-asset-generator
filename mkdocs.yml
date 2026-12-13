@@ -6,61 +6,71 @@ repo_name: JoeyHammoth/stable-diff-game-asset-generator
 edit_uri: edit/main/docs/
 docs_dir: docs
 use_directory_urls: true
+# Wiki pages are published to the wiki repository, not the site.
+exclude_docs: |
+  wiki/
 
 theme:
   name: material
   language: en
   logo: assets/logo.svg
   favicon: assets/favicon.svg
+  # Self-hosted in assets/fonts; no third-party font request on page load.
+  font: false
   features:
     - navigation.tabs
     - navigation.sections
     - navigation.indexes
     - navigation.top
+    - navigation.tracking
     - navigation.footer
+    - toc.follow
     - search.suggest
     - search.highlight
+    - search.share
     - content.code.copy
+    - content.code.annotate
     - content.action.edit
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: custom
-      accent: deep orange
+      accent: custom
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: custom
-      accent: deep orange
+      accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
 
 nav:
   - Home: index.md
-  - Getting started: getting-started.md
+  - Start here:
+      - Getting started: getting-started.md
+      - Documentation map: documentation-map.md
   - Concepts:
       - Architecture: 01-architecture.md
       - Domain model: 02-domain-model.md
       - Contracts and schemas: 03-contracts-and-schemas.md
       - Pipeline stages: 04-pipeline-stages.md
-      - Gap analysis: 05-gap-analysis.md
-  - Build and operate:
-      - Implementation plan: 06-implementation-plan.md
-      - Testing and operations: 07-testing-and-operations.md
-  - Modernization:
-      - 2026 landscape: 08-pipeline-landscape-2026.md
-      - Model and tool register: 09-model-register.md
-      - Roadmap: 10-modernization-roadmap.md
-      - Licensing enforcement: 11-licensing-enforcement.md
       - True grid recovery: 12-grid-recovery.md
+  - Operate:
+      - Testing and operations: 07-testing-and-operations.md
+      - Implementation plan: 06-implementation-plan.md
       - GPU runner and FLUX.2 profile: 13-gpu-runner-and-flux2-profile.md
-      - FLUX.2 pixel-LoRA candidates: 14-flux2-pixel-lora-candidates.md
+      - Licensing enforcement: 11-licensing-enforcement.md
       - Tiled and LDtk handoff: 15-tiled-and-ldtk-handoff.md
+  - Decisions:
+      - 2026 landscape: 08-pipeline-landscape-2026.md
+      - Modernization roadmap: 10-modernization-roadmap.md
+      - FLUX.2 pixel-LoRA candidates: 14-flux2-pixel-lora-candidates.md
+      - Model and tool register: 09-model-register.md
+      - Review of the source guide: 05-gap-analysis.md
   - Project:
-      - Documentation map: documentation-map.md
       - Licensing: licensing.md
       - Contributing: contributing.md
       - Security: security.md
@@ -105,5 +115,8 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/JoeyHammoth/stable-diff-game-asset-generator
       name: GitHub repository
+    - icon: fontawesome/solid/book
+      link: https://github.com/JoeyHammoth/stable-diff-game-asset-generator/wiki
+      name: Project wiki
 
 copyright: Copyright &copy; 2026 James Nikolas Putradi. Code under MIT; model and asset terms are separate.
