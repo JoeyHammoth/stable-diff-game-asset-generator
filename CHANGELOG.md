@@ -169,9 +169,22 @@ All notable changes to this project are documented here. The format follows
   rehearsal ran past a generous ceiling. It warns in the log, on the job page, and in
   the JSON `slow` list instead of failing the step, because a shared runner varies by
   seconds; CI passes 300.
+- A generated light/dark README banner and social card (`tools/make_banner.py`), self-hosted
+  documentation fonts, and a token-based theme for the MkDocs site in both colour schemes.
+- Wiki sources in `docs/wiki/`, reviewed in the repository and published by
+  `.github/workflows/wiki.yml`, with FAQ, troubleshooting, recipes and glossary pages that link the
+  canonical documentation instead of copying it.
+- `DOCS_AUDIT.md`, recording the documentation inventory, the verified commands, and the preset and
+  framework decisions behind the overhaul.
 
 ### Changed
 
+- The README is rebuilt around a three-step quick start, a scannable feature table, a native
+  Mermaid pipeline diagram and one alert; the stale test counts are replaced with the current 485.
+- The docs site landing page is rebuilt with a hero, a real quick-start transcript, the pipeline
+  diagram and entry points, and its navigation is grouped by reader need.
+- Wiki pages that duplicated the reference were reduced to pointers to the canonical pages, and the
+  stale CLI list on the pipeline page was corrected.
 - README and docs now distinguish the verified SD 1.5 baseline from documented modernization
   candidates.
 - MusicGen is explicitly marked as a prototype-only bed because its released weights are

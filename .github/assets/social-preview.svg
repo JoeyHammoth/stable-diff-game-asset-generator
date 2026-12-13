@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640"
+ viewBox="0 0 1280 640" role="img"
+ aria-label="stable-diff-game-asset-generator: Pixel art as a reproducible build output">
+<rect width="1280" height="640" fill="#0d1114"/>
+<g stroke="#27333c" stroke-width="1" stroke-opacity=".45"><path d="M0 0V640"/><path d="M80 0V640"/><path d="M160 0V640"/><path d="M240 0V640"/><path d="M320 0V640"/><path d="M400 0V640"/><path d="M480 0V640"/><path d="M560 0V640"/><path d="M640 0V640"/><path d="M720 0V640"/><path d="M800 0V640"/><path d="M880 0V640"/><path d="M960 0V640"/><path d="M1040 0V640"/><path d="M1120 0V640"/><path d="M1200 0V640"/></g>
+<radialGradient id="glow" cx="80%" cy="26%" r="46%"><stop offset="0" stop-color="#f2a65a" stop-opacity=".22"/><stop offset="1" stop-color="#f2a65a" stop-opacity="0"/></radialGradient><rect width="1280" height="640" fill="url(#glow)"/>
+<g role="presentation"><rect x="806" y="78" width="324" height="324" fill="none" stroke="#27333c" stroke-opacity=".55"/><rect x="860" y="132" width="54" height="54" fill="#f2a65a"/><rect x="914" y="132" width="54" height="54" fill="#f2a65a"/><rect x="968" y="132" width="54" height="54" fill="#e76f51"/><rect x="1022" y="132" width="54" height="54" fill="#e76f51"/><rect x="860" y="186" width="54" height="54" fill="#e76f51"/><rect x="914" y="186" width="54" height="54" fill="#f4d35e"/><rect x="968" y="186" width="54" height="54" fill="#f4d35e"/><rect x="1022" y="186" width="54" height="54" fill="#e76f51"/><rect x="860" y="240" width="54" height="54" fill="#e76f51"/><rect x="914" y="240" width="54" height="54" fill="#f4d35e"/><rect x="968" y="240" width="54" height="54" fill="#8ecae6"/><rect x="1022" y="240" width="54" height="54" fill="#e76f51"/><rect x="860" y="294" width="54" height="54" fill="#f2a65a"/><rect x="914" y="294" width="54" height="54" fill="#e76f51"/><rect x="968" y="294" width="54" height="54" fill="#e76f51"/><rect x="1022" y="294" width="54" height="54" fill="#f2a65a"/></g>
+<rect x="96" y="196" width="64" height="4"
+ fill="#f2a65a"/>
+<text x="96" y="238" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14"
+ letter-spacing="2.6"
+ fill="#a8b6c1">ASSET PIPELINE  /  COMFYUI  /  MIT</text>
+<text x="96" y="330" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="58"
+ font-weight="700" letter-spacing="-1.6"
+ fill="#edf1f4">stable-diff-game-asset-generator</text>
+<text x="96" y="384" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+ font-size="26" fill="#a8b6c1">
+Pixel art as a reproducible build output</text>
+<path d="M96 486H1184" stroke="#27333c"
+ stroke-width="1"/>
+<text x="96" y="524" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13"
+ letter-spacing="1.6"
+ fill="#a8b6c1">PYTHON 3.11+  /  COMFYUI OVER HTTP  /  ENGINE-NEUTRAL PACKS</text>
+</svg>

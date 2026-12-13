@@ -8,6 +8,10 @@ hide:
 
 <div class="sdga-hero" markdown>
 
+<div markdown>
+
+<span class="sdga-kicker">ComfyUI client &middot; no engine dependency</span>
+
 # Pixel art as a build output
 
 **stable-diff-game-asset-generator** turns declarative asset specs into an engine-neutral pack:
@@ -21,7 +25,28 @@ deterministic, gated, and traceable.
 
 </div>
 
-<div class="grid cards" markdown>
+<div class="sdga-stage" aria-hidden="true">
+<span data-tone="mid"></span><span></span><span data-tone="accent-2"></span><span></span><span></span><span data-tone="mid"></span><span></span><span></span>
+<span></span><span data-tone="accent-2"></span><span data-tone="accent-2"></span><span data-tone="mid"></span><span></span><span></span><span></span><span data-tone="accent"></span>
+<span data-tone="accent-2"></span><span data-tone="accent-2"></span><span data-tone="mid"></span><span data-tone="accent-2"></span><span></span><span data-tone="mid"></span><span></span><span data-tone="accent"></span>
+<span></span><span data-tone="accent-2"></span><span data-tone="mid"></span><span data-tone="accent-2"></span><span data-tone="accent-2"></span><span></span><span data-tone="mid"></span><span></span>
+<span data-tone="mid"></span><span></span><span></span><span data-tone="accent-2"></span><span data-tone="mid"></span><span data-tone="accent-2"></span><span></span><span data-tone="accent"></span>
+<span></span><span data-tone="accent"></span><span></span><span></span><span data-tone="accent-2"></span><span data-tone="mid"></span><span></span><span></span>
+<span data-tone="accent"></span><span></span><span></span><span data-tone="mid"></span><span></span><span></span><span data-tone="accent-2"></span><span></span>
+<span></span><span></span><span data-tone="accent"></span><span></span><span></span><span></span><span></span><span data-tone="mid"></span>
+</div>
+
+</div>
+
+<ul class="sdga-proof">
+  <li>485 GPU-free tests</li>
+  <li>Python 3.11+</li>
+  <li>MIT code</li>
+  <li>Strict docs build</li>
+  <li>SD 1.5 + pixel LoRA baseline</li>
+</ul>
+
+<div class="grid cards sdga-reveal" markdown>
 
 -   **Backend-agnostic**
 
@@ -55,6 +80,58 @@ deterministic, gated, and traceable.
 
 </div>
 
+## From a spec to a verified pack
+
+Three commands, no GPU, no model downloads. The example project uses the deterministic fake
+backend, so the quick start produces a real pack on any machine.
+
+<div class="grid cards" markdown>
+
+-   **1. Install**
+
+    ```bash
+    git clone https://github.com/JoeyHammoth/stable-diff-game-asset-generator.git
+    cd stable-diff-game-asset-generator
+    python -m venv .venv
+    python -m pip install -e ".[dev]"
+    ```
+
+-   **2. Generate one asset**
+
+    ```bash
+    sdga doctor --project examples
+    sdga run --project examples --asset terrain/moss_stone
+    ```
+
+    `doctor` prints one row per check (`pass`, `skipped`, or the exact missing node or model file).
+    `run` writes `runs/<run-id>/run.json` and a review sheet.
+
+-   **3. Publish and validate**
+
+    ```bash
+    sdga publish --project examples --allow-unreviewed
+    sdga validate --project examples
+    ```
+
+    The pack lands in `packs/<pack-id>/`; `validate` re-runs every gate and re-hashes the
+    manifest without a backend.
+
+</div>
+
+A successful example run ends with `validate` reporting `ok` and one row per gate:
+
+```text
+ASSET                          GATE                   STATUS  VALUE
+terrain/moss_stone             dimensions_exact       pass    [32, 32]
+terrain/moss_stone             grid_divisible         pass    [0, 0]
+terrain/moss_stone             palette_conformance    pass    0
+terrain/moss_stone             max_unique_colors      pass    1
+terrain/moss_stone             seamless_tile          pass    0.0
+ok
+```
+
+Next: [connect a real ComfyUI server](getting-started.md#connect-a-real-comfyui).
+
 ## The pipeline
 
 ```text
@@ -74,7 +151,7 @@ postprocessing, gates, review, publishing, retention, and engine adapter without
 
 | Claim | Evidence |
 |---|---|
-| P0–P6 pipeline implemented | `364` GPU-free tests in the last full run; CI replays the fake pipeline end to end |
+| P0–P6 pipeline implemented | 485 GPU-free tests; CI replays the fake pipeline end to end |
 | Cache, resume, and retention behave as documented | Kill-and-resume tests plus a deterministic republish diff |
 | Pack integrity is byte-level | `validate` re-hashes the manifest and every advertised file |
 | Godot is a data consumer, not a dependency | Adapter output is schema-checked; no Godot binary in CI |
@@ -98,7 +175,8 @@ The project is moving from a single SD 1.5-era stack to a **profile-based pipeli
 - audio: **Stable Audio 3** or **ACE-Step 1.5** instead of non-commercial MusicGen weights.
 
 Those are **research-selected candidates**, not claims of verified support. The register records
-their licences, and the [modernization roadmap](10-modernization-roadmap.md) tracks the work.
+their licences, and the [modernization roadmap](10-modernization-roadmap.md) tracks the
+[open work](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues).
 
 !!! warning "Licensing is part of the build"
     A permissive LoRA on a non-commercial base is still non-commercial. RD Flow 64 weights are
@@ -108,7 +186,7 @@ their licences, and the [modernization roadmap](10-modernization-roadmap.md) tra
 
 ## Start here
 
-<div class="grid cards" markdown>
+<div class="grid cards sdga-reveal" markdown>
 
 -   [**Getting started**](getting-started.md)
 
@@ -135,3 +213,13 @@ their licences, and the [modernization roadmap](10-modernization-roadmap.md) tra
     Fixtures, contract tests, CI, live GPU smoke, LoRA training, and the runbook.
 
 </div>
+
+## Contribute
+
+The [wiki](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/wiki) answers the
+questions that do not need a page in the reference: [FAQ](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/wiki/FAQ),
+[troubleshooting](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/wiki/Troubleshooting),
+[recipes](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/wiki/Recipes-and-Examples),
+and the [glossary](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/wiki/Glossary).
+Contributions follow [CONTRIBUTING.md](contributing.md); the
+[project board](https://github.com/users/JoeyHammoth/projects/15) tracks the roadmap.

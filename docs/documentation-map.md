@@ -41,6 +41,11 @@ The site is deployed to GitHub Pages by `.github/workflows/docs.yml`. The root c
 included into the site with snippets, so `CONTRIBUTING.md`, `SECURITY.md`, and `CODE_OF_CONDUCT.md`
 have one source of truth.
 
+The repository wiki is authored in `docs/wiki/` and published by `.github/workflows/wiki.yml`. It
+holds the FAQ, troubleshooting, recipes and glossary, and links back here for anything canonical.
+The banner, social card and font sources are generated or stored under `.github/assets/` and
+`docs/assets/`; `DOCS_AUDIT.md` records how they are produced and what was verified.
+
 ## The one-paragraph summary
 
 A Python package (`sdga`) turns declarative asset specs into an **engine-neutral asset pack** by
