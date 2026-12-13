@@ -66,7 +66,10 @@ asset the file declares but the row never rehearses would be shipped and never
 rendered. `prepare_project` re-reads the file it copied, so a project that lost an
 asset on the way is refused before the first step. A profile with no checked-in
 `rehearsal-baseline.json` is named too: `--all` would rehearse it with nothing to
-compare its gates against.
+compare its gates against. A baseline that still records an asset the profile no
+longer rehearses, records nothing for one it does, or carries another profile's
+name is named for the same reason: the drift check it drives would compare
+against gates nobody measured.
 """
 
 from __future__ import annotations
@@ -323,17 +326,49 @@ def _profile_gaps(profile: str, directory: Path | None = None) -> list[str]:
 
 
 def baseline_gaps(profile: str, directory: Path | None = None) -> list[str]:
-    """A profile with no checked-in fake baseline, so a rehearsal has nothing to compare.
+    """Where a profile's fake baseline is missing or no longer describes its smoke.
 
     `--all` runs each profile's fake rehearsal to catch gate drift, and `--list` prints
     the baseline that check reads. With the file gone, both claims are false while the
     block still reads as a green registry, so the gap is named where the registry is
-    read. This is kept out of `_profile_gaps` because a live smoke needs no baseline.
+    read. A baseline that records an asset the profile dropped, records nothing for one
+    it runs, or carries another profile's name is the same kind of gap: the drift check
+    it drives would compare against gates nobody measured, and report a change in a run
+    that never happens. This is kept out of `_profile_gaps` because a live smoke needs no
+    baseline.
     """
     directory = profile_dir(profile) if directory is None else directory
-    if (directory / "sdga.toml").is_file() and not (directory / BASELINE_NAME).is_file():
+    path = directory / BASELINE_NAME
+    if not (directory / "sdga.toml").is_file():
+        return []
+    if not path.is_file():
         return [f"{BASELINE_NAME} is missing, so a fake rehearsal has no gates to compare"]
-    return []
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"{BASELINE_NAME} could not be read: {exc}"]
+    if not isinstance(document, Mapping):
+        return [f"{BASELINE_NAME} is not a baseline object"]
+    gaps: list[str] = []
+    if document.get("schema") != 1:
+        gaps.append(f"{BASELINE_NAME} is schema {document.get('schema')!r}, not 1")
+    recorded = document.get("profile")
+    if recorded != profile:
+        gaps.append(f"{BASELINE_NAME} records profile {recorded!r}, not {profile!r}")
+    recorded_assets = document.get("assets")
+    if not isinstance(recorded_assets, Mapping):
+        return [*gaps, f"{BASELINE_NAME} records no assets to compare"]
+    expected = PROFILE_ASSETS.get(profile, ())
+    gaps.extend(
+        f"{BASELINE_NAME} records {asset}, which the smoke no longer runs"
+        for asset in sorted(set(recorded_assets) - set(expected))
+    )
+    gaps.extend(
+        f"{BASELINE_NAME} records nothing for {asset}"
+        for asset in expected
+        if asset not in recorded_assets
+    )
+    return gaps
 
 
 def registry_problems(root: Path | None = None) -> list[str]:
@@ -345,7 +380,9 @@ def registry_problems(root: Path | None = None) -> list[str]:
     kind of gap, and a cheap one to find before a rehearsal copies anything, as is a
     config that already names another model than the row does or reads its recipes
     from another directory. A profile with no rehearsal baseline is the same kind of
-    gap, because the fake rehearsal it claims would have nothing to compare against.
+    gap, because the fake rehearsal it claims would have nothing to compare against,
+    and so is a baseline that records another profile or an asset the smoke no
+    longer runs.
     `--all` and `--list` name the disagreement before starting.
     """
     listed = [

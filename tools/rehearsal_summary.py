@@ -21,7 +21,10 @@ because no directory there names the profile its row would claim. `--json` print
 same rows as data (profile, models, result, steps, total seconds, drift), plus the
 missing profiles and the problems that made the step red, keyed by kind, so a job can
 assert a step count, a total, or a failure without parsing the table or the log, and
-the default render stays the Markdown a reviewer reads.
+the default render stays the Markdown a reviewer reads. `--max-seconds` names a
+profile whose rehearsal ran past a generous ceiling: a warning in the log, on the
+job page, and in the JSON `slow` list, never a red step, because a shared runner
+varies by seconds and a red job over a timing wobble teaches people to ignore red.
 """
 
 from __future__ import annotations
@@ -319,30 +322,56 @@ def summary_problems(paths: Iterable[Path]) -> dict[str, list[str]]:
     }
 
 
+def slow_profiles(rows: Iterable[Mapping[str, Any]], max_seconds: float | None = None) -> list[str]:
+    """Profiles whose rehearsal total is over the budget, one line each.
+
+    A warning rather than a problem: a red step is for a run that is wrong, and a shared
+    runner moves by seconds. The caller passes the ceiling, so it is a deliberate choice
+    rather than a number baked into the tool, and the same line reaches the log, the job
+    page, and the `--json` document.
+    """
+    if not max_seconds:
+        return []
+    return [
+        f"`{row['profile']}` took {row['seconds']}s, over the {max_seconds:g}s budget"
+        for row in rows
+        if float(row["seconds"]) > max_seconds
+    ]
+
+
 def summary_data(
     paths: Iterable[Path],
     *,
     expected: Sequence[str] = (),
     problems: Mapping[str, Sequence[str]] | None = None,
+    max_seconds: float | None = None,
 ) -> dict[str, Any]:
     """The summary as data: the rows, the profiles that never reported, and the problems.
 
     Each row already carries its own drift rows; the problems are everything else the
-    step is red about, so one document answers what ran, what is missing, and why.
+    step is red about, so one document answers what ran, what is missing, and why. The
+    `slow` list is the one thing here that does not redden the step, so it is kept apart
+    from `problems` where a job can tell a warning from a failure.
     """
     paths = list(paths)
     if problems is None:
         problems = summary_problems(paths)
+    rows = report_rows(paths)
     return {
         "schema": 1,
-        "reports": report_rows(paths),
+        "reports": rows,
         "missing": missing_profiles(paths, expected),
         "problems": {kind: list(lines) for kind, lines in problems.items()},
+        "slow": slow_profiles(rows, max_seconds),
     }
 
 
 def summarize(
-    paths: Iterable[Path], *, env: Mapping[str, str] | None = None, expected: Sequence[str] = ()
+    paths: Iterable[Path],
+    *,
+    env: Mapping[str, str] | None = None,
+    expected: Sequence[str] = (),
+    max_seconds: float | None = None,
 ) -> str:
     """The whole summary as Markdown. Never raises over a bad report."""
     paths = list(paths)
@@ -391,6 +420,20 @@ def summarize(
             f"| {_cell(profile)} | {_models_cell(report)} | {result} "
             f"| {len(steps)} | {_seconds(steps)}s |"
         )
+
+    slow = slow_profiles(
+        (
+            {
+                "profile": report.get("profile") or path.parent.name,
+                "seconds": _seconds(report.get("steps") or []),
+            }
+            for path, report in reports
+        ),
+        max_seconds,
+    )
+    if slow:
+        lines.append("")
+        lines.extend(f"- {line}" for line in slow)
 
     for path, report in reports:
         name = report.get("profile") or path.parent.name
@@ -444,7 +487,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="print the same rows and problems as JSON, for a job that asserts on them",
     )
+    parser.add_argument(
+        "--max-seconds",
+        type=float,
+        default=None,
+        metavar="SECONDS",
+        help="warn about a profile whose rehearsal totals more than this; never fails the step",
+    )
     args = parser.parse_args(argv)
+    if args.max_seconds is not None and args.max_seconds <= 0:
+        parser.error("--max-seconds must be positive")
 
     expected = list(args.expect)
     for root in args.expect_profiles:
@@ -454,15 +506,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     paths = report_paths(args.patterns or [DEFAULT_PATTERN])
     problems = summary_problems(paths)
+    slow = slow_profiles(report_rows(paths), args.max_seconds)
     # The summary is written even when a profile is missing, so the job page explains the failure
     # the non-zero exit is about.
     if args.json:
         # The same facts a machine asserts on, replacing the Markdown rather than accompanying
         # it: a stdout that is half a table is worse than either document alone.
-        document = summary_data(paths, expected=expected, problems=problems)
+        document = summary_data(
+            paths, expected=expected, problems=problems, max_seconds=args.max_seconds
+        )
         print(json.dumps(document, indent=2, sort_keys=True))
     else:
-        sys.stdout.write(summarize(paths, env=os.environ, expected=expected))
+        sys.stdout.write(
+            summarize(paths, env=os.environ, expected=expected, max_seconds=args.max_seconds)
+        )
     for line in problems["contract"]:
         print(f"report breaks the report contract: {line}", file=sys.stderr)
     for line in problems["outside"]:
@@ -475,6 +532,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"more than one report claims a profile: {line}", file=sys.stderr)
     for profile in problems["failed"]:
         print(f"report says the rehearsal failed: {profile}", file=sys.stderr)
+    for line in slow:
+        print(f"rehearsal is slow: {line}", file=sys.stderr)
     missing = missing_profiles(paths, expected)
     if missing:
         print(f"missing rehearsal report(s): {', '.join(missing)}", file=sys.stderr)

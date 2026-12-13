@@ -233,7 +233,18 @@ rehearsal directory, names other weights, is misfiled or duplicated, or says it
 failed), so a job can assert a step count, a total, or a failure without parsing the
 Markdown. CI writes that document and fails the job when a profile does not time all
 five steps or totals zero seconds, so the machine half of the summary is checked as
-well as rendered.
+well as rendered. That document and the Markdown table are uploaded as the
+`rehearsal-summary` artifact, so the timings and problem lists outlive the job log.
+Both summary invocations pass `--max-seconds 300`: a profile whose rehearsal runs past
+that ceiling is named in the log and as a bullet on the job page, but the step stays
+green, because a shared runner varies by seconds and a red job over a timing wobble
+teaches people to ignore red. A checked-in `rehearsal-baseline.json` that records an
+asset the profile no longer rehearses, records nothing for one it does, or was
+recorded for another profile is a registry problem like a missing baseline: `--list`
+and `--all` name it and exit 2, because the drift check it drives would compare
+against gates nobody measured. Every shipped baseline is covered by a test that reads
+it against its `PROFILE_ASSETS` row, so that comparison cannot rot into a check of a
+run the profile stopped performing.
 
 `slow` marks tests that spawn a real `sdga` process, including the fake end-to-end smoke. The
 marker shortens the local loop (`pytest -m "not slow and not gpu"`); CI runs those tests too.

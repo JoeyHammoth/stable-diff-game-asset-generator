@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from tools import rehearsal_summary
 from tools.live_smoke import SMOKE_STEPS
 
@@ -293,6 +295,7 @@ def test_json_names_a_missing_profile_and_fails_the_step(tmp_path: Path, capsys)
             "duplicated": [],
             "failed": [],
         },
+        "slow": [],
     }
 
 
@@ -402,6 +405,59 @@ def test_json_carries_the_contract_problems_that_kept_a_row_out(tmp_path: Path, 
     assert any("must name the checkpoint" in line for line in document["problems"]["contract"]), (
         document["problems"]
     )
+
+
+def test_a_profile_over_the_budget_is_named_but_the_step_stays_green(tmp_path: Path, capsys):
+    # A shared runner moves by seconds, so a timing ceiling warns: a red job over a wobble
+    # would teach people to ignore red.
+    _report(tmp_path)
+
+    code = rehearsal_summary.main(
+        [str(tmp_path / "sdga-rehearsal-*" / "report.json"), "--max-seconds", "1"]
+    )
+
+    assert code == 0
+    err = capsys.readouterr().err
+    assert "rehearsal is slow: `baseline` took 1.2s, over the 1s budget" in err
+
+
+def test_a_profile_under_the_budget_is_not_named(tmp_path: Path, capsys):
+    _report(tmp_path)
+
+    code = rehearsal_summary.main(
+        [str(tmp_path / "sdga-rehearsal-*" / "report.json"), "--max-seconds", "30"]
+    )
+
+    assert code == 0
+    assert "slow" not in capsys.readouterr().err
+
+
+def test_the_job_page_names_a_slow_profile(tmp_path: Path):
+    text = rehearsal_summary.summarize([_report(tmp_path)], max_seconds=1)
+
+    assert "- `baseline` took 1.2s, over the 1s budget" in text
+
+
+def test_json_carries_the_slow_profiles_it_warns_about(tmp_path: Path, capsys):
+    _report(tmp_path)
+
+    code = rehearsal_summary.main(
+        ["--json", str(tmp_path / "sdga-rehearsal-*" / "report.json"), "--max-seconds", "1"]
+    )
+
+    assert code == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["slow"] == ["`baseline` took 1.2s, over the 1s budget"]
+    # A warning, not a problem: the step is green.
+    assert document["problems"]["failed"] == []
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+def test_a_non_positive_budget_is_refused(value: str):
+    with pytest.raises(SystemExit) as caught:
+        rehearsal_summary.main(["--max-seconds", value])
+
+    assert caught.value.code == 2
 
 
 def test_json_keeps_the_drift_rows_the_table_shows(tmp_path: Path, capsys):
