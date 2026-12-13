@@ -281,7 +281,19 @@ def test_json_names_a_missing_profile_and_fails_the_step(tmp_path: Path, capsys)
     assert rehearsal_summary.main(["--json", "--expect", "baseline", pattern]) == 1
 
     document = json.loads(capsys.readouterr().out)
-    assert document == {"schema": 1, "reports": [], "missing": ["baseline"]}
+    assert document == {
+        "schema": 1,
+        "reports": [],
+        "missing": ["baseline"],
+        "problems": {
+            "contract": [],
+            "outside": [],
+            "models": [],
+            "misfiled": [],
+            "duplicated": [],
+            "failed": [],
+        },
+    }
 
 
 def test_the_summary_names_the_weights_behind_the_gates(tmp_path: Path):
@@ -375,3 +387,37 @@ def test_a_live_report_is_not_held_to_the_registry_placeholders(tmp_path: Path, 
 
     assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 0
     assert "registry" not in capsys.readouterr().err
+
+
+def test_json_carries_the_contract_problems_that_kept_a_row_out(tmp_path: Path, capsys):
+    # A row that fails `check_report` reaches neither the table nor the data, so the JSON
+    # document has to say why it is missing or a job sees an empty run and no reason.
+    _report(tmp_path, models=None)
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+
+    assert rehearsal_summary.main(["--json", pattern]) == 1
+
+    document = json.loads(capsys.readouterr().out)
+    assert document["reports"] == []
+    assert any("must name the checkpoint" in line for line in document["problems"]["contract"]), (
+        document["problems"]
+    )
+
+
+def test_json_keeps_the_drift_rows_the_table_shows(tmp_path: Path, capsys):
+    drift = [
+        {
+            "asset": "terrain/moss_stone",
+            "gate": "seamless_tile",
+            "expected": "pass",
+            "got": "fail",
+        }
+    ]
+    _report(tmp_path, ok=False, error="drifted", drift=drift)
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+
+    assert rehearsal_summary.main(["--json", pattern]) == 1
+
+    document = json.loads(capsys.readouterr().out)
+    assert document["reports"][0]["drift"] == drift
+    assert document["problems"]["failed"] == ["baseline"]

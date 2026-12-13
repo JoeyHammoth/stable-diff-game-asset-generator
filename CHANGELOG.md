@@ -136,7 +136,14 @@ All notable changes to this project are documented here. The format follows
   every asset the smoke is about to render.
 - `tools/rehearsal_summary.py --json` prints the table's rows as data — profile,
   models, result, steps, total seconds, drift — so a job can assert a profile's step
-  count and total time without parsing Markdown.
+  count and total time without parsing Markdown, and it carries the missing profiles
+  and the problems that made the step red, keyed by kind, so a job can assert on a
+  contract or misfiled report without scraping stderr.
+- CI reads that `--json` document back and fails the job when a profile does not time
+  all five smoke steps or totals zero seconds, so the machine half of the summary is
+  checked, not only rendered on the job page.
+- `--list` and `--all` name a profile with no checked-in `rehearsal-baseline.json`,
+  because a fake rehearsal would run with nothing to compare its gates against.
 - `--fake --all` and `prepare_project` now report a registered profile with no project directory
   or no `PROFILE_MODELS`/`PROFILE_ASSETS`/`PROFILE_RECIPES` row, the other half of the check that
   refuses an unregistered profile directory.

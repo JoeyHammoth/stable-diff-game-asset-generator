@@ -18,9 +18,10 @@ so does a second report claiming a profile another one already claimed. A report
 fails the contract `check_report` enforces is named and left out of the table instead of
 rendered, and a report outside a `sdga-rehearsal-<profile>` directory fails the step,
 because no directory there names the profile its row would claim. `--json` prints the
-same rows as data (profile, models, result, steps, total seconds, drift), so a job can
-assert a step count or a total without parsing the table, and the default render stays
-the Markdown a reviewer reads.
+same rows as data (profile, models, result, steps, total seconds, drift), plus the
+missing profiles and the problems that made the step red, keyed by kind, so a job can
+assert a step count, a total, or a failure without parsing the table or the log, and
+the default render stays the Markdown a reviewer reads.
 """
 
 from __future__ import annotations
@@ -300,13 +301,43 @@ def report_rows(paths: Iterable[Path]) -> list[dict[str, Any]]:
     return rows
 
 
-def summary_data(paths: Iterable[Path], *, expected: Sequence[str] = ()) -> dict[str, Any]:
-    """The summary as data: the rows the table shows and the profiles that never reported."""
+def summary_problems(paths: Iterable[Path]) -> dict[str, list[str]]:
+    """Everything that makes the step red, keyed by what it is about.
+
+    The same lines `main` writes to stderr, kept grouped so a job can assert on a
+    contract failure or a misfiled report from the `--json` document without scraping
+    a log for a prefix that happens to still be spelled the same way.
+    """
     paths = list(paths)
+    return {
+        "contract": contract_problems(paths),
+        "outside": outside_rehearsal_dirs(paths),
+        "models": model_mismatches(paths),
+        "misfiled": profile_mismatches(paths),
+        "duplicated": duplicate_profiles(paths),
+        "failed": failed_reports(paths),
+    }
+
+
+def summary_data(
+    paths: Iterable[Path],
+    *,
+    expected: Sequence[str] = (),
+    problems: Mapping[str, Sequence[str]] | None = None,
+) -> dict[str, Any]:
+    """The summary as data: the rows, the profiles that never reported, and the problems.
+
+    Each row already carries its own drift rows; the problems are everything else the
+    step is red about, so one document answers what ran, what is missing, and why.
+    """
+    paths = list(paths)
+    if problems is None:
+        problems = summary_problems(paths)
     return {
         "schema": 1,
         "reports": report_rows(paths),
         "missing": missing_profiles(paths, expected),
+        "problems": {kind: list(lines) for kind, lines in problems.items()},
     }
 
 
@@ -411,7 +442,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--json",
         action="store_true",
-        help="print the same rows as JSON, for a job that asserts step counts and totals",
+        help="print the same rows and problems as JSON, for a job that asserts on them",
     )
     args = parser.parse_args(argv)
 
@@ -422,36 +453,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     expected = list(dict.fromkeys(expected))
 
     paths = report_paths(args.patterns or [DEFAULT_PATTERN])
-    invalid = contract_problems(paths)
-    loose = outside_rehearsal_dirs(paths)
-    mismatched = model_mismatches(paths)
-    misfiled = profile_mismatches(paths)
-    duplicated = duplicate_profiles(paths)
-    failed = failed_reports(paths)
+    problems = summary_problems(paths)
     # The summary is written even when a profile is missing, so the job page explains the failure
     # the non-zero exit is about.
     if args.json:
         # The same facts a machine asserts on, replacing the Markdown rather than accompanying
         # it: a stdout that is half a table is worse than either document alone.
-        print(json.dumps(summary_data(paths, expected=expected), indent=2, sort_keys=True))
+        document = summary_data(paths, expected=expected, problems=problems)
+        print(json.dumps(document, indent=2, sort_keys=True))
     else:
         sys.stdout.write(summarize(paths, env=os.environ, expected=expected))
-    for line in invalid:
+    for line in problems["contract"]:
         print(f"report breaks the report contract: {line}", file=sys.stderr)
-    for line in loose:
+    for line in problems["outside"]:
         print(f"report sits outside a rehearsal directory: {line}", file=sys.stderr)
-    for line in mismatched:
+    for line in problems["models"]:
         print(f"models disagree with the registry: {line}", file=sys.stderr)
-    for line in misfiled:
+    for line in problems["misfiled"]:
         print(f"report is filed under another profile: {line}", file=sys.stderr)
-    for line in duplicated:
+    for line in problems["duplicated"]:
         print(f"more than one report claims a profile: {line}", file=sys.stderr)
-    for profile in failed:
+    for profile in problems["failed"]:
         print(f"report says the rehearsal failed: {profile}", file=sys.stderr)
     missing = missing_profiles(paths, expected)
     if missing:
         print(f"missing rehearsal report(s): {', '.join(missing)}", file=sys.stderr)
-    return 1 if missing or invalid or loose or mismatched or misfiled or duplicated or failed else 0
+    return 1 if missing or any(problems.values()) else 0
 
 
 if __name__ == "__main__":
