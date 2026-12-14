@@ -61,7 +61,19 @@ Create these as **Actions secrets** on the repository:
 The values are filenames, not paths on the runner's filesystem and not download URLs. Do not put
 the same values in a checked-in profile: the profile's names are placeholders.
 
-Before spending GPU time, rehearse the same profile on the fake backend:
+Before spending GPU time, prove the runner is ready. This asks the server the two questions the
+smoke needs answered, and names the missing file if one is absent:
+
+```bash
+python tools/runner_check.py            # reads SDGA_COMFY_URL, SDGA_CKPT, SDGA_LORA
+python tools/runner_check.py --json --write /tmp/environment.json
+```
+
+Exit codes: `0` ready, `2` a value is missing, `3` the server is unreachable or does not have the
+configured checkpoint or LoRA. The `live-comfyui` workflow runs the same check before it generates,
+so a stopped ComfyUI fails in seconds instead of at the job timeout.
+
+Then rehearse the same profile on the fake backend:
 
 ```bash
 python tools/live_smoke.py --fake --profile flux2-klein-base-4b-sprites \
@@ -160,8 +172,11 @@ Or dispatch **live-comfyui** with `profile: flux2-klein-base-4b-sprites`; the ar
 
 A run is evidence only when the artifact contains:
 
-- `report.json` with the selected profile (one of the three `flux2-klein-*` profiles) and the
-  ordered steps;
+- `report.json` with the selected profile (one of the three `flux2-klein-*` profiles), the ordered
+  steps, and an `environment` block: ComfyUI, PyTorch and Python versions, the device name and its
+  VRAM as the server reports them, and the probe time this run measured. A live report without
+  that block is refused, and a fake report that carries one is refused too, so the artifact says
+  which machine produced it;
 - `project/sdga.toml` showing the actual checkpoint and adapter filenames used;
 - `project/runs/.../run.json`, including the `postprocess_meta.grid_recover` entry on the terrain
   profiles and the frame count and layout on the spritesheet profile;

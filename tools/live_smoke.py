@@ -153,6 +153,14 @@ REPORT_KEYS = ("schema", "ok", "fake", "profile", "project", "models")
 SMOKE_STEPS = ("doctor", "run", "publish", "validate", "adapt")
 
 
+try:
+    from tools.runner_check import RunnerError, check_environment, probe
+# `python tools/live_smoke.py` puts `tools/` on sys.path, not the repository root, so the
+# package import can fail where the module import cannot. Both name the same file.
+except ImportError:  # pragma: no cover - which one wins depends on how the script is called
+    from runner_check import RunnerError, check_environment, probe  # type: ignore[no-redef]
+
+
 class SmokeError(RuntimeError):
     """A step failed; the message is the useful part, not a traceback."""
 
@@ -215,6 +223,19 @@ def check_report(report: Mapping[str, Any]) -> None:
                 raise SmokeError(
                     f"step {step['step']!r} must record a non-negative time, not {seconds}s"
                 )
+    # A live result without the machine that produced it cannot be compared with another
+    # run or reproduced later, and a rehearsal has no such machine to name (#29).
+    environment = report.get("environment")
+    if report["fake"]:
+        if environment is not None:
+            raise SmokeError("a fake report must not carry a server environment")
+    elif report["ok"]:
+        if environment is None:
+            raise SmokeError("a live report must record the environment the run saw")
+        try:
+            check_environment(environment)
+        except RunnerError as exc:
+            raise SmokeError(f"report environment is not usable: {exc}") from None
     if not report["ok"] and not report.get("error"):
         raise SmokeError("a failed report must carry the error that stopped it")
 
@@ -717,6 +738,7 @@ def run_smoke(
     profile: str = "baseline",
     fake: bool = False,
     check_baseline: bool = True,
+    environment: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run the smoke path and return the report written next to the workdir."""
     sdga = [sys.executable, "-m", "sdga"]
@@ -732,6 +754,8 @@ def run_smoke(
         "assets": list(assets),
         "steps": [],
     }
+    if environment is not None:
+        report["environment"] = dict(environment)
 
     doctor, seconds = _run([*sdga, "doctor", "--project", str(project), "--json"], cwd=REPO_ROOT)
     report["doctor"] = json.loads(doctor)
@@ -883,6 +907,16 @@ def main(argv: list[str] | None = None) -> int:
         checkpoint = os.environ["SDGA_CKPT"]
         lora = os.environ["SDGA_LORA"]
 
+    # Ask the runner before preparing anything: a server that is down, or lacks the
+    # configured file, makes every step below fail for a reason this can name in seconds.
+    environment: dict[str, Any] | None = None
+    if not args.fake:
+        try:
+            environment = probe(url, checkpoint=checkpoint, lora=lora)
+        except RunnerError as exc:
+            print(f"runner is not ready: {exc}", file=sys.stderr)
+            return 3
+
     workdir = (
         Path(args.workdir)
         if args.workdir is not None
@@ -912,6 +946,7 @@ def main(argv: list[str] | None = None) -> int:
             profile=args.profile,
             fake=args.fake,
             check_baseline=not args.write_baseline,
+            environment=environment,
         )
     except SmokeError as exc:
         report = dict(
@@ -925,6 +960,10 @@ def main(argv: list[str] | None = None) -> int:
                 "steps": [],
             }
         )
+        # A failure after the probe still describes a real machine, so keep it: the
+        # uploaded artifact is how a failed live run is diagnosed.
+        if environment is not None:
+            report["environment"] = environment
         report["ok"] = False
         report["error"] = str(exc)
         _write_report(report_path, report)

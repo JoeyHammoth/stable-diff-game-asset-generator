@@ -47,7 +47,8 @@ check as skipped. See [Licensing Enforcement](11-licensing-enforcement.md).
 ## Phase M2 — Verify a commercially clean modern image profile
 
 **Candidate:** FLUX.2 klein 4B + a compatible pixel LoRA, with an RD Flow 64 anchor experiment
-kept separate and non-commercial.
+kept separate and non-commercial. The separation is proposed in
+[RD Flow 64 boundary](17-rdflow64-boundary.md).
 
 **Work:**
 
@@ -136,6 +137,10 @@ palette; the existing pose path still passes; the docs explain the trade-off.
 
 **Acceptance:** eight tracks from one leitmotif pass the same gates through a commercial-safe
 provider; MusicGen output is refused for a shipping pack by default.
+
+**Status:** the provider choice is proposed in [Audio provider decision](16-audio-provider-decision.md).
+Issue [#27](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/27) stays open
+until a live run records its gates.
 
 ---
 

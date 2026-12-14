@@ -43,6 +43,16 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
+      # A stopped ComfyUI, or a checkpoint the runner does not have, used to surface after the
+      # project was prepared and the first graph submitted. The probe costs a round trip and
+      # names the missing file, so a dispatch fails in seconds instead of at the timeout.
+      - name: Runner is ready for this profile
+        env:
+          SDGA_COMFY_URL: ${{ secrets.SDGA_COMFY_URL }}
+          SDGA_CKPT: ${{ secrets.SDGA_CKPT }}
+          SDGA_LORA: ${{ secrets.SDGA_LORA }}
+        run: python tools/runner_check.py
+
       - name: Doctor, generate, publish, validate, adapt
         env:
           SDGA_COMFY_URL: ${{ secrets.SDGA_COMFY_URL }}
