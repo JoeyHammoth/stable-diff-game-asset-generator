@@ -177,6 +177,15 @@ All notable changes to this project are documented here. The format follows
 - `tools/readme_facts.py`, which renders the README badge row and its verified-test block from
   `pyproject.toml` and a `pytest --collect-only` collection, and fails `check` when either file
   states a stale number. CI runs it, and the landing page states the same count from the same run.
+- `tools/runner_check.py`, the live smoke's preflight: it asks `/system_stats` and `/object_info`
+  before a GPU step starts and names a checkpoint or LoRA the runner does not have, so a dispatch
+  fails in seconds instead of at the timeout. The same probe fills a live report's `environment`.
+- A live report must record the ComfyUI, PyTorch and Python versions, device and VRAM the server
+  states, each marked `reported`, beside the probe time the run measured; `check_report` refuses a
+  live report without it and a fake report that claims one. Tests cover the shape with no GPU.
+- `live.yml` runs that preflight before generation, and docs/13 documents the exit codes.
+- Two decision records: `docs/16-audio-provider-decision.md` (#27, the commercial-safe audio
+  provider) and `docs/17-rdflow64-boundary.md` (#32, keeping RD Flow 64 non-commercial).
 - `AGENTS.md`, the short working guide for a coding agent: the commands CI runs, the layout, and
   which document each kind of change starts from.
 - `tools/docs_links.py` and `.github/workflows/docs-lint.yml`, which resolve every relative link

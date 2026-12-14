@@ -323,6 +323,34 @@ def test_a_successful_report_must_time_every_step():
         live_smoke.check_report(report)
 
 
+def _environment() -> dict[str, object]:
+    from tests._comfy_stub import SYSTEM_STATS
+    from tools import runner_check
+
+    return runner_check.environment(SYSTEM_STATS, probe_seconds=0.2)
+
+
+def test_a_live_report_must_record_the_machine_it_ran_on():
+    # Without it, two runs cannot be compared and neither can be repeated (#29).
+    with pytest.raises(live_smoke.SmokeError, match="must record the environment"):
+        live_smoke.check_report(_report(fake=False))
+
+
+def test_a_live_report_accepts_a_labelled_environment():
+    live_smoke.check_report(_report(fake=False, environment=_environment()))
+
+
+def test_a_fake_report_must_not_claim_a_server_environment():
+    with pytest.raises(live_smoke.SmokeError, match="must not carry a server environment"):
+        live_smoke.check_report(_report(environment=_environment()))
+
+
+def test_a_live_report_refuses_an_environment_that_hides_its_source():
+    unlabelled = {**_environment(), "device": {"value": "cuda:0"}}
+    with pytest.raises(live_smoke.SmokeError, match="report environment is not usable"):
+        live_smoke.check_report(_report(fake=False, environment=unlabelled))
+
+
 def test_a_failed_report_must_carry_its_error():
     with pytest.raises(live_smoke.SmokeError, match="error"):
         live_smoke.check_report(_report(ok=False, steps=None))
@@ -391,7 +419,11 @@ def test_a_failed_rehearsal_report_keeps_the_drift_rows(tmp_path: Path, monkeypa
         drift=drift,
     )
 
-    def fake_run(project, *, workdir, profile, fake, check_baseline):  # type: ignore[no-untyped-def]
+    def fake_run(  # type: ignore[no-untyped-def]
+        project, *, workdir, profile, fake, check_baseline, environment
+    ):
+        # A rehearsal has no server to name, which is what `environment` being None means.
+        assert environment is None
         raise live_smoke.SmokeError("gate drift against baseline", report=partial)
 
     monkeypatch.setattr(live_smoke, "run_smoke", fake_run)

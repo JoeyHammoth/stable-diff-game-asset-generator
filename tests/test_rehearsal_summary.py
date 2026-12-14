@@ -26,6 +26,16 @@ def _report(root: Path, name: str = "sdga-rehearsal-baseline", **fields: object)
         ],
         **fields,
     }
+    if not report["fake"]:
+        # A live report carries the machine it ran on, so a fixture that claims one must too.
+        report["environment"] = {
+            "comfyui_version": {"value": "0.3.40", "kind": "reported"},
+            "pytorch_version": {"value": "2.8.0+cu128", "kind": "reported"},
+            "python_version": {"value": "3.12.7", "kind": "reported"},
+            "device": {"value": "cuda:0 RTX 4090", "kind": "reported"},
+            "vram_total_mib": {"value": 24576, "kind": "reported"},
+            "probe_seconds": {"value": 0.2, "kind": "measured"},
+        }
     path = directory / "report.json"
     path.write_text(json.dumps(report), encoding="utf-8")
     return path

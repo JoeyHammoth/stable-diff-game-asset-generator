@@ -115,7 +115,7 @@ Deeper material: [architecture](docs/01-architecture.md) and
 ## What is verified today
 
 <!-- FACTS:START -->
-The GPU-free suite is **504 tests**. CI runs every one of them on each pull
+The GPU-free suite is **521 tests**. CI runs every one of them on each pull
 request, on a runner with no GPU, no ComfyUI and no torch.
 <!-- FACTS:END -->
 
