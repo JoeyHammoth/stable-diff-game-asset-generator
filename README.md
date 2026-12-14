@@ -114,9 +114,14 @@ Deeper material: [architecture](docs/01-architecture.md) and
 
 ## What is verified today
 
+<!-- FACTS:START -->
+The GPU-free suite is **504 tests**. CI runs every one of them on each pull
+request, on a runner with no GPU, no ComfyUI and no torch.
+<!-- FACTS:END -->
+
 | Area | State |
 |---|---|
-| Core pipeline, cache, resume, gates, pack integrity | Verified by 485 GPU-free tests and an end-to-end fake pipeline in CI |
+| Core pipeline, cache, resume, gates, pack integrity | Verified by the GPU-free suite and an end-to-end fake pipeline in CI |
 | Godot adapter (data only) | Verified; adapter output is schema-checked, no Godot binary in CI |
 | Live ComfyUI smoke (`tools/live_smoke.py`) | Runnable, opt-in, self-hosted GPU workflow |
 | Style-LoRA training (`tools/lora/`) | Runnable, opt-in, needs a licensed dataset and a GPU |

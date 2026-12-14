@@ -45,6 +45,11 @@ jobs:
       - name: Model and licence register is valid and current
         run: python tools/model_register.py check --docs docs/09-model-register.md --max-age-days 90
 
+      # The README states the size of the suite and carries a badge row. Both are generated from
+      # the code, so a new test either updates them here or this step names the stale file.
+      - name: README facts are current
+        run: python tools/readme_facts.py check
+
       # `slow` marks the subprocess end-to-end tests; the marker exists to shorten the local loop,
       # not to drop coverage, so CI runs everything that does not need a GPU.
       - name: Tests

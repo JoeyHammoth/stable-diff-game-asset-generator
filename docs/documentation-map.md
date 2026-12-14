@@ -46,6 +46,11 @@ holds the FAQ, troubleshooting, recipes and glossary, and links back here for an
 The banner, social card and font sources are generated or stored under `.github/assets/` and
 `docs/assets/`; `DOCS_AUDIT.md` records how they are produced and what was verified.
 
+Two checks keep the prose honest. `python tools/readme_facts.py check` fails when the README's
+badge row or verified-test block no longer matches the code, and `python tools/docs_links.py`
+resolves every relative link and anchor here, in the README and in `docs/wiki/`
+(`.github/workflows/docs-lint.yml`).
+
 ## The one-paragraph summary
 
 A Python package (`sdga`) turns declarative asset specs into an **engine-neutral asset pack** by

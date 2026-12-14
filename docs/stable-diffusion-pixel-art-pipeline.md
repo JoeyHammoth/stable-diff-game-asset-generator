@@ -9,15 +9,15 @@
 
 1. [System Requirements](#1-system-requirements)
 2. [Core Software Installation](#2-core-software-installation)
-3. [ComfyUI Setup & Essential Nodes](#3-comfyui-setup--essential-nodes)
+3. [ComfyUI Setup and Essential Nodes](#3-comfyui-setup-and-essential-nodes)
 4. [Style Consistency Foundation](#4-style-consistency-foundation)
 5. [Asset Pipeline by Type](#5-asset-pipeline-by-type)
    - 5.1 [Concept Art Generation](#51-concept-art-generation)
-   - 5.2 [Character Sprite Sheets & Animation](#52-character-sprite-sheets--animation)
-   - 5.3 [Environmental & Terrain Tiles](#53-environmental--terrain-tiles)
-   - 5.4 [UI, HUD, Menus & Buttons](#54-ui-hud-menus--buttons)
+   - 5.2 [Character Sprite Sheets and Animation](#52-character-sprite-sheets-and-animation)
+   - 5.3 [Environmental and Terrain Tiles](#53-environmental-and-terrain-tiles)
+   - 5.4 [UI, HUD, Menus and Buttons](#54-ui-hud-menus-and-buttons)
    - 5.5 [Normal Maps for 2D Lighting](#55-normal-maps-for-2d-lighting)
-6. [Noise Removal & Reference Cleaning](#6-noise-removal--reference-cleaning)
+6. [Noise Removal and Reference Cleaning](#6-noise-removal-and-reference-cleaning)
 7. [LoRA Training for Style Lock-In](#7-lora-training-for-style-lock-in)
 8. [Audio Asset Pipeline (SFX & Voice)](#8-audio-asset-pipeline)
 9. [Godot 4 Integration](#9-godot-4-integration)
@@ -27,10 +27,10 @@
 13. [Music Generation Pipeline](#13-music-generation-pipeline)
     - 13.1 [Music Stack Overview](#131-music-stack-overview)
     - 13.2 [Installation: Music Tools](#132-installation-music-tools)
-    - 13.3 [Layer 1 — Symbolic Composition (The Brain)](#133-layer-1--symbolic-composition-the-brain)
-    - 13.4 [Layer 2 — Audio Synthesis (The Orchestra)](#134-layer-2--audio-synthesis-the-orchestra)
-    - 13.5 [Layer 3 — Post-Processing & Looping (The Studio)](#135-layer-3--post-processing--looping-the-studio)
-    - 13.6 [Layer 4 — Leitmotif Consistency Enforcement](#136-layer-4--leitmotif-consistency-enforcement)
+    - 13.3 [Layer 1: Symbolic Composition (The Brain)](#133-layer-1-symbolic-composition-the-brain)
+    - 13.4 [Layer 2: Audio Synthesis (The Orchestra)](#134-layer-2-audio-synthesis-the-orchestra)
+    - 13.5 [Layer 3: Post-Processing and Looping (The Studio)](#135-layer-3-post-processing-and-looping-the-studio)
+    - 13.6 [Layer 4: Leitmotif Consistency Enforcement](#136-layer-4-leitmotif-consistency-enforcement)
     - 13.7 [Biome-by-Biome Generation Guide](#137-biome-by-biome-generation-guide)
     - 13.8 [Seamless Loop Engineering](#138-seamless-loop-engineering)
     - 13.9 [Godot 4 Adaptive Music Integration](#139-godot-4-adaptive-music-integration)
@@ -41,48 +41,12 @@
     - 14.3 [The WorkflowBuilder Class](#143-the-workflowbuilder-class)
     - 14.4 [Pre-Built Workflow Scripts by Asset Type](#144-pre-built-workflow-scripts-by-asset-type)
     - 14.5 [Uploading Reference Images Programmatically](#145-uploading-reference-images-programmatically)
-15. [Batch Automation System](#15-batch-automation-system)
-    - 15.1 [Architecture Overview](#151-architecture-overview)
-    - 15.2 [Prompt Manifest System](#152-prompt-manifest-system)
-    - 15.3 [Batch Generation from Prompt Arrays](#153-batch-generation-from-prompt-arrays)
-    - 15.4 [Folder Ingestion Pipeline](#154-folder-ingestion-pipeline)
-    - 15.5 [The Master Automation Orchestrator](#155-the-master-automation-orchestrator)
-    - 15.6 [Post-Generation Hooks](#156-post-generation-hooks)
-16. [Godot 4 Installation & Project Setup](#16-godot-4-installation--project-setup)
-    - 16.1 [Installing Godot 4](#161-installing-godot-4)
-    - 16.2 [Creating a New Project](#162-creating-a-new-project)
-    - 16.3 [Pixel Art Rendering Configuration](#163-pixel-art-rendering-configuration)
-    - 16.4 [Project Folder Structure in Godot](#164-project-folder-structure-in-godot)
-    - 16.5 [Import Settings for AI-Generated Assets](#165-import-settings-for-ai-generated-assets)
-    - 16.6 [Audio Bus Configuration](#166-audio-bus-configuration)
-    - 16.7 [Autoload Setup](#167-autoload-setup)
-    - 16.8 [Recommended Plugins](#168-recommended-plugins)
-    - 16.9 [Live Asset Hot-Reload Integration](#169-live-asset-hot-reload-integration)
-    - 16.10 [End-to-End Integration Flow](#1610-end-to-end-integration-flow)
 14. [ComfyUI Workflow Scripting (No GUI)](#14-comfyui-workflow-scripting-no-gui)
     - 14.1 [How the ComfyUI API Works](#141-how-the-comfyui-api-works)
     - 14.2 [Reading and Exporting Workflows as JSON](#142-reading-and-exporting-workflows-as-json)
     - 14.3 [The WorkflowBuilder Class](#143-the-workflowbuilder-class)
     - 14.4 [Pre-Built Workflow Scripts by Asset Type](#144-pre-built-workflow-scripts-by-asset-type)
     - 14.5 [Uploading Reference Images Programmatically](#145-uploading-reference-images-programmatically)
-15. [Batch Automation System](#15-batch-automation-system)
-    - 15.1 [Architecture Overview](#151-architecture-overview)
-    - 15.2 [Prompt Manifest System](#152-prompt-manifest-system)
-    - 15.3 [Batch Generation from Prompt Arrays](#153-batch-generation-from-prompt-arrays)
-    - 15.4 [Folder Ingestion Pipeline](#154-folder-ingestion-pipeline)
-    - 15.5 [The Master Automation Orchestrator](#155-the-master-automation-orchestrator)
-    - 15.6 [Post-Generation Hooks](#156-post-generation-hooks)
-16. [Godot 4 Installation & Project Setup](#16-godot-4-installation--project-setup)
-    - 16.1 [Installing Godot 4](#161-installing-godot-4)
-    - 16.2 [Creating a New Project](#162-creating-a-new-project)
-    - 16.3 [Pixel Art Rendering Configuration](#163-pixel-art-rendering-configuration)
-    - 16.4 [Project Folder Structure in Godot](#164-project-folder-structure-in-godot)
-    - 16.5 [Import Settings for AI-Generated Assets](#165-import-settings-for-ai-generated-assets)
-    - 16.6 [Audio Bus Configuration](#166-audio-bus-configuration)
-    - 16.7 [Autoload Setup](#167-autoload-setup)
-    - 16.8 [Recommended Plugins](#168-recommended-plugins)
-    - 16.9 [Live Asset Hot-Reload Integration](#169-live-asset-hot-reload-integration)
-    - 16.10 [End-to-End Integration Flow](#1610-end-to-end-integration-flow)
 
 ---
 
@@ -182,7 +146,7 @@ Restart ComfyUI. You will now see a **Manager** button in the interface.
 
 ---
 
-## 3. ComfyUI Setup & Essential Nodes
+## 3. ComfyUI Setup and Essential Nodes
 
 ### 3.1 Download Base Models
 
@@ -388,7 +352,7 @@ D:\GameProject\res\concepts\
 
 ---
 
-### 5.2 Character Sprite Sheets & Animation
+### 5.2 Character Sprite Sheets and Animation
 
 #### Static Sprite Generation Workflow
 
@@ -511,7 +475,7 @@ python center_sprite_sheet.py raw_walk.png res/sprites/player_walk.png 32
 
 ---
 
-### 5.3 Environmental & Terrain Tiles
+### 5.3 Environmental and Terrain Tiles
 
 #### Seamless Tiling Workflow
 
@@ -554,7 +518,7 @@ side-scrolling 2d game tile, warm brown tones, pixel art, retro RPG style
 
 ---
 
-### 5.4 UI, HUD, Menus & Buttons
+### 5.4 UI, HUD, Menus and Buttons
 
 #### ControlNet Wireframe Approach
 
@@ -648,7 +612,7 @@ player_idle_normal.png ← Normal map (lighting depth)
 
 ---
 
-## 6. Noise Removal & Reference Cleaning
+## 6. Noise Removal and Reference Cleaning
 
 Before feeding any AI concept art into a downstream generation workflow, it must be cleaned through this three-stage pipeline.
 
@@ -1516,7 +1480,7 @@ Enable the scripting interface by going to **Edit → Preferences → Modules** 
 
 ---
 
-### 13.3 Layer 1 — Symbolic Composition (The Brain)
+### 13.3 Layer 1: Symbolic Composition (The Brain)
 
 This layer is the foundation of leitmotif consistency. **Never rely on the audio AI to remember your melody between generations.** All melodic transformations — scale changes, note augmentation, phrase fragmentation — happen here at the MIDI level before any audio is generated.
 
@@ -1726,7 +1690,7 @@ This produces a set of MIDI files in `music\midi_variations\`, each a musically 
 
 ---
 
-### 13.4 Layer 2 — Audio Synthesis (The Orchestra)
+### 13.4 Layer 2: Audio Synthesis (The Orchestra)
 
 This layer takes the per-biome MIDI variations and your core melody audio file, feeds them into MusicGen-Melody alongside structured text prompts, and renders full orchestral stems.
 
@@ -1925,7 +1889,7 @@ if __name__ == "__main__":
 
 ---
 
-### 13.5 Layer 3 — Post-Processing & Looping (The Studio)
+### 13.5 Layer 3: Post-Processing and Looping (The Studio)
 
 Raw AI audio outputs will have mismatched room acoustics, varying loudness, and no clean loop point. This layer standardizes every stem before it enters Godot.
 
@@ -2104,7 +2068,7 @@ if __name__ == "__main__":
 
 ---
 
-### 13.6 Layer 4 — Leitmotif Consistency Enforcement
+### 13.6 Layer 4: Leitmotif Consistency Enforcement
 
 Beyond the technical tools, these rules must be applied across every generation session.
 
