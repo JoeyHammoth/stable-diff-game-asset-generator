@@ -1,18 +1,22 @@
 /* Render the Mermaid diagrams on the documentation site.
  *
  * Every diagram is written as a ```mermaid fence, so GitHub renders it without help and
- * `pymdownx.superfences` turns it into <pre class="sdga-mermaid"> here. The class is
- * deliberately not `mermaid`: Material's own loader fetches Mermaid from a CDN when it sees
- * that name, and this site loads its assets from its own origin only.
+ * `pymdownx.superfences` turns it into <pre class="sdga-mermaid"><code>…</code></pre> here. The
+ * class is deliberately not `mermaid`: Material's own loader fetches Mermaid from a CDN when it
+ * sees that name, and this site loads its assets from its own origin only.
  *
- * Two things are re-drawn rather than drawn once: the theme toggle bakes colours into the SVG,
- * and instant navigation swaps the page body under a script that already ran. Both end in the
- * same `draw()`.
+ * `mermaid.render()` is called per block rather than `mermaid.run()`, because `run()` reads a
+ * <pre> as markup and the code fence nests a <code> element inside it. The source is kept on the
+ * block so a second draw (theme change, instant navigation) starts from the text again.
+ *
+ * Two things are redrawn rather than drawn once: the theme toggle bakes colours into the SVG, and
+ * instant navigation swaps the page body under a script that already ran.
  */
 (function () {
   "use strict";
 
   var SELECTOR = "pre.sdga-mermaid";
+  var counter = 0;
   var observer = null;
 
   function scheme() {
@@ -43,29 +47,51 @@
     };
   }
 
-  function blocks() {
-    return Array.prototype.slice.call(document.querySelectorAll(SELECTOR));
+  function source(block) {
+    var code = block.querySelector("code");
+    return (code ? code.textContent : block.textContent).trim();
   }
 
-  function draw() {
+  function draw(block) {
+    var text = block.dataset.sdgaSource;
+    var id = "sdga-mermaid-" + (counter += 1);
+    var result;
+    try {
+      result = window.mermaid.render(id, text);
+    } catch (error) {
+      return false;
+    }
+    return Promise.resolve(result).then(
+      function (out) {
+        block.innerHTML = out.svg;
+        block.setAttribute("data-processed", "true");
+        if (typeof out.bindFunctions === "function") out.bindFunctions(block);
+        return true;
+      },
+      function () {
+        // A syntax error keeps the source visible rather than an empty panel. The build cannot
+        // see this, so the text is the fallback a reader gets.
+        block.textContent = text;
+        return false;
+      }
+    );
+  }
+
+  function redraw() {
     if (!window.mermaid) return;
-    var found = blocks();
+    var found = Array.prototype.slice.call(document.querySelectorAll(SELECTOR));
     if (!found.length) return;
     found.forEach(function (block) {
       if (typeof block.dataset.sdgaSource !== "string") {
-        // Mermaid replaces the contents of the <pre>, so the source is kept here for the
-        // second draw after a scheme change.
-        block.dataset.sdgaSource = block.textContent;
-        return;
+        block.dataset.sdgaSource = source(block);
       }
-      block.textContent = block.dataset.sdgaSource;
-      block.removeAttribute("data-processed");
     });
     window.mermaid.initialize(config());
-    window.mermaid.run({ nodes: found, suppressErrors: true }).catch(function () {
-      // A diagram with a syntax error keeps its source text on the page rather than a blank
-      // box. The docs build cannot see this, so the source stays visible on purpose.
-    });
+    found.reduce(function (chain, block) {
+      return chain.then(function () {
+        return draw(block);
+      });
+    }, Promise.resolve());
   }
 
   function watchScheme() {
@@ -75,14 +101,14 @@
     observer = new MutationObserver(function () {
       if (scheme() === current) return;
       current = scheme();
-      draw();
+      redraw();
     });
     observer.observe(document.body, { attributes: true, attributeFilter: ["data-md-color-scheme"] });
   }
 
   function start() {
     watchScheme();
-    draw();
+    redraw();
   }
 
   if (window.document$ && typeof window.document$.subscribe === "function") {
