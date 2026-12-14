@@ -257,13 +257,21 @@ body {
 }
 
 .sdga-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
   margin-top: 1.6rem;
 }
 
+/* The buttons are one Markdown paragraph, so the spacing belongs on the paragraph: Material
+   gives .md-button no margin, which is why they used to touch each other. */
+.md-typeset .sdga-actions > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 0.75rem;
+  margin: 0;
+}
+
 .md-typeset .sdga-actions .md-button {
+  margin: 0;
   border-radius: var(--sdga-radius-md);
   border-width: 1px;
   font-weight: 600;
@@ -278,6 +286,37 @@ body {
 .md-typeset .sdga-actions .md-button--primary:hover {
   background-color: color-mix(in oklab, var(--sdga-accent) 88%, #000);
   border-color: transparent;
+}
+
+/* ---------- Mermaid diagrams ---------- */
+/* The diagram keeps a panel of its own so it reads as a figure, not as a code block. */
+.md-typeset pre.sdga-mermaid {
+  margin: 1.4rem 0;
+  padding: 1.1rem 0.9rem;
+  overflow-x: auto;
+  border: 1px solid var(--sdga-line);
+  border-radius: var(--sdga-radius-lg);
+  background: var(--sdga-raised);
+}
+
+.md-typeset pre.sdga-mermaid > code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--sdga-sans);
+}
+
+.md-typeset pre.sdga-mermaid svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* Until Mermaid replaces it (and if a diagram fails), the block reads as source text. */
+.md-typeset pre.sdga-mermaid:not([data-processed]) {
+  font-family: var(--sdga-mono);
 }
 
 /* The "stage": a CSS/SVG pixel panel, no WebGL, no runtime dependency. */

@@ -86,8 +86,13 @@ text before writing a file.
 
 - **README demo is a code transcript, not a GIF.** VHS is not installed here, and the guide prefers
   code blocks over screenshots of terminals. A short recording can replace it later.
-- **Mermaid is inline only in the README.** GitHub renders it natively without a theme directive.
-  The site keeps the existing ASCII pipeline diagram so the docs build has no runtime JS dependency.
+- **Mermaid runs on the site too, from a local copy.** `docs/assets/js/mermaid.min.js` (Mermaid
+  11, 3.5 MB) is vendored and `mermaid-init.js` draws every `pre.sdga-mermaid`, again after a
+  theme change or an instant navigation. The fence class is not `mermaid`, because Material would
+  then fetch Mermaid from a CDN. Nine diagrams are Mermaid: the pipeline, the layer stack, the data
+  flow, the runtime topology, the domain relationships, the eight stages, the reference guide's
+  node chain and music stack, and the README flowchart. Directory trees and day schedules stay as
+  text, where a diagram would say less than the tree does.
 - **Social preview upload is manual.** `social-preview.png` is produced and committed, but GitHub
   only accepts it in Settings → Social preview; no file in the repository can set it.
 - **Wiki sync needs a `WIKI_TOKEN` secret.** The default workflow token may not be allowed to push

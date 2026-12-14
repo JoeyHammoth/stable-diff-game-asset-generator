@@ -19,9 +19,13 @@ pixel-art tiles, sprite sheets, UI frames, normal maps, SFX, and a leitmotif-der
 It drives a remote ComfyUI over HTTP/WebSocket, then makes every step after the sampler
 deterministic, gated, and traceable.
 
+<div class="sdga-actions" markdown>
+
 [Get started](getting-started.md){ .md-button .md-button--primary }
 [Read the architecture](01-architecture.md){ .md-button }
 [View on GitHub](https://github.com/JoeyHammoth/stable-diff-game-asset-generator){ .md-button }
+
+</div>
 
 </div>
 
@@ -134,14 +138,16 @@ Next: [connect a real ComfyUI server](getting-started.md#connect-a-real-comfyui)
 
 ## The pipeline
 
-```text
-assets/*.yaml + sdga.toml + palette
-        │
-        ▼
-   plan ──► resolve ──► ComfyUI ──► postprocess ──► gates ──► review ──► pack ──► adapter
-   │          │                        │              │                     │
-   └──────────┴── deterministic ───────┴──────────────┴─── provenance ─────┘
-                     and testable on a GPU-less runner
+```mermaid
+flowchart LR
+  spec["assets/*.yaml<br/>sdga.toml<br/>palette"] --> plan[plan]
+  plan --> resolve[resolve]
+  resolve --> backend[ComfyUI]
+  backend --> post[postprocess]
+  post --> gates[gates]
+  gates --> review[review]
+  review --> pack[pack]
+  pack --> adapter[adapter]
 ```
 
 Stages 1–2 and 4–6 need no backend. That is why the project can test its contracts, cache,

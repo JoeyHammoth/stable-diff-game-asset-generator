@@ -187,23 +187,25 @@ Types are shown as their resolved form. Optional fields are marked `?`.
 
 ## 3. Relationships
 
-```
-Project 1──* AssetSpec ──1 AssetKind ──1 Recipe
-   │            │                          │
-   │            │  (resolved against)      │
-   │            ▼                          ▼
-   │      GenerationRequest ──────────► Backend
-   │            │                          │
-   │            ▼                          ▼
-   │           Job ────────────────► Artifact (raw)
-   │            │                          │
-   │            ▼                          ▼
-   │     postprocess chain ──► Postprocessed Artifact ──► gates
-   │                                                       │
-   └── StyleContract ──(hash)──► RunRecord ◄────────────────┘
-                                     │
-                                     ▼
-                             Review ──► Pack ──► PackManifest ──► Adapter
+```mermaid
+flowchart TD
+  project["Project"] -->|1 to many| spec["AssetSpec"]
+  spec -->|1| kind["AssetKind"]
+  kind -->|1| recipe["Recipe"]
+  spec --> request["GenerationRequest"]
+  request --> backend["Backend"]
+  request --> job["Job"]
+  job --> raw["Artifact, raw"]
+  raw --> chain["postprocess chain"]
+  chain --> processed["Postprocessed artifact"]
+  processed --> gates["Gates"]
+  project --> contract["StyleContract"]
+  contract -->|hash| record["RunRecord"]
+  gates --> record
+  record --> review["Review"]
+  review --> pack["Pack"]
+  pack --> manifest["PackManifest"]
+  manifest --> adapter["Adapter"]
 ```
 
 ---

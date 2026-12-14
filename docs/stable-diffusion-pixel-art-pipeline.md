@@ -305,12 +305,13 @@ Concept art is generated first at high resolution, cleaned, and then used as the
 
 Node chain for concept art:
 
-```
-[CLIP Text Encode (Positive)] ─┐
-                                ├→ [KSampler] → [VAE Decode] → [Palette Match] → [Save PNG]
-[CLIP Text Encode (Negative)] ─┘      ↑
-                                  [CheckpointLoader: SDXL]
-                                  [LoRA Loader: PixelArtXL]
+```mermaid
+flowchart LR
+  positive["CLIP Text Encode<br/>positive"] --> sampler["KSampler"]
+  negative["CLIP Text Encode<br/>negative"] --> sampler
+  checkpoint["CheckpointLoader<br/>SDXL"] --> sampler
+  lora["LoRA Loader<br/>PixelArtXL"] --> sampler
+  sampler --> decode["VAE Decode"] --> palette["Palette Match"] --> save["Save PNG"]
 ```
 
 #### Step 2: Prompting for Concept Art
@@ -1394,35 +1395,12 @@ The core design principle mirrors the visual pipeline: **lock the structural DNA
 
 ### 13.1 Music Stack Overview
 
-```
-[ Your Core Melody (MIDI / Audio) ]
-              │
-              ▼
-[ Layer 1: SYMBOLIC COMPOSITION ]
-  MusPy / pretty_midi (Python)
-  → Transpose melody into biome scales
-  → Augment / fragment notes for subtlety
-  → Export per-biome .mid files
-              │
-              ▼
-[ Layer 2: AUDIO SYNTHESIS ]
-  Meta AudioCraft — MusicGen-Melody (local)
-  → Accepts melody audio + text prompt
-  → Renders full orchestral stems per biome
-              │
-              ▼
-[ Layer 3: POST-PROCESSING & LOOPING ]
-  Audacity (CLI macro) / REAPER (SWS scripts)
-  → Apply shared IR convolution reverb
-  → Apply global EQ profile
-  → Engineer seamless loops (split-and-glue)
-              │
-              ▼
-[ Layer 4: GAME INTEGRATION ]
-  Godot 4 AudioStreamPlayer + GDScript
-  → Crossfade environment stems dynamically
-  → Randomly surface leitmotif melody layer
-  → Procedural pitch variation per playback
+```mermaid
+flowchart TB
+  melody["Core melody<br/>MIDI or audio"] --> layer1["Layer 1, symbolic composition<br/>MusPy and pretty_midi<br/>transpose, augment, export per biome"]
+  layer1 --> layer2["Layer 2, audio synthesis<br/>MusicGen-Melody, local<br/>render orchestral stems per biome"]
+  layer2 --> layer3["Layer 3, post-processing and looping<br/>Audacity macro or REAPER scripts<br/>shared reverb, EQ, seamless loops"]
+  layer3 --> layer4["Layer 4, game integration<br/>Godot 4 AudioStreamPlayer<br/>crossfade, leitmotif, pitch variation"]
 ```
 
 **Hardware requirements for music pipeline:**
