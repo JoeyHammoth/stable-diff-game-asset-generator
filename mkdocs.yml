@@ -99,7 +99,14 @@ markdown_extensions:
       base_path:
         - .
       check_paths: true
-  - pymdownx.superfences
+  # ```mermaid fences become <pre class="sdga-mermaid">. The class is not `mermaid` on
+  # purpose: Material would then fetch Mermaid from a CDN, and this site serves its own
+  # assets (see assets/js/mermaid-init.js).
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: sdga-mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.tasklist:
@@ -110,6 +117,11 @@ plugins:
 
 extra_css:
   - assets/extra.css
+
+extra_javascript:
+  # Self-hosted, so a diagram never depends on a third-party CDN being reachable.
+  - assets/js/mermaid.min.js
+  - assets/js/mermaid-init.js
 
 extra:
   generator: false

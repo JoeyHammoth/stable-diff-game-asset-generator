@@ -190,6 +190,12 @@ All notable changes to this project are documented here. The format follows
   which document each kind of change starts from.
 - `tools/docs_links.py` and `.github/workflows/docs-lint.yml`, which resolve every relative link
   and `#anchor` in the README, the docs tree and the wiki sources without network access.
+- Mermaid diagrams on the documentation site, drawn by a vendored Mermaid 11 runtime
+  (`docs/assets/js/mermaid.min.js` and `mermaid-init.js`), so a diagram renders without a
+  third-party request and redraws after a theme change or an instant navigation.
+- The ASCII flow diagrams in `docs/` are now `mermaid` fences: the pipeline, the layer stack, the
+  data flow, the runtime topology, the domain relationships, the eight stages, and the reference
+  guide's node chain and music stack. Directory trees and day schedules stay as text.
 - `DOCS_AUDIT.md`, recording the documentation inventory, the verified commands, and the preset and
   framework decisions behind the overhaul.
 
@@ -199,6 +205,8 @@ All notable changes to this project are documented here. The format follows
   Mermaid pipeline diagram and one alert; the stale test counts are replaced with the current 485.
 - The docs site landing page is rebuilt with a hero, a real quick-start transcript, the pipeline
   diagram and entry points, and its navigation is grouped by reader need.
+- The landing page's three buttons sit in an actions row with a gap between them, so "View on
+  GitHub" no longer touches "Get started" on a wide or a narrow screen.
 - Wiki pages that duplicated the reference were reduced to pointers to the canonical pages, and the
   stale CLI list on the pipeline page was corrected.
 - README and docs now distinguish the verified SD 1.5 baseline from documented modernization

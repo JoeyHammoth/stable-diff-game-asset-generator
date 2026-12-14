@@ -3,10 +3,10 @@
 > One pass of `sdga run` is eight stages. Each stage has a single responsibility, a defined
 > input and output, and a failure behaviour. Stages 1–2 and 4–6 need no backend and no GPU.
 
-```
-0 doctor ─► 1 plan ─► 2 resolve ─► 3 submit/collect ─► 4 postprocess ─► 5 gate ─► 6 review ─► 7 publish ─► 8 adapt
-             ▲                                  │
-             └────────── resume ─────────────────┘
+```mermaid
+flowchart LR
+  doctor["0 doctor"] --> plan["1 plan"] --> resolve["2 resolve"] --> submit["3 submit and collect"] --> post["4 postprocess"] --> gate["5 gate"] --> review["6 review"] --> publish["7 publish"] --> adapt["8 adapt"]
+  submit -. resume .-> plan
 ```
 
 ---

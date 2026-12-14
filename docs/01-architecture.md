@@ -49,34 +49,16 @@ These are enforced by review and (where possible) by CI, not by convention alone
 
 ## 3. Layering
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│  cli / api          sdga plan | run | validate | publish | doctor    │
-├──────────────────────────────────────────────────────────────────────┤
-│  pipeline           orchestration: plan → run → postprocess →        │
-│                     validate → publish. Owns job state & retries.    │
-├──────────────────────────────────────────────────────────────────────┤
-│  planning           AssetSpec → GenerationRequest[]                  │
-│                     seed derivation · cache key · dependency order   │
-├──────────────────────────────────────────────────────────────────────┤
-│  model              pure domain types (no I/O)                       │
-│                     StyleContract · AssetSpec · GenerationRequest    │
-│                     Artifact · RunRecord · PackManifest              │
-├──────────────────────────────────────────────────────────────────────┤
-│  postprocess        pure array→array transforms (PIL/numpy)          │
-│  validate           pure checks over Postprocessed artifacts         │
-├──────────────────────────────────────────────────────────────────────┤
-│  backends           ┌─────────────┐   ┌──────────────┐              │
-│                     │ comfyui     │   │ fake         │  ← the ONE   │
-│                     │ (HTTP/WS)   │   │ (fixtures)   │    real seam │
-│                     └─────────────┘   └──────────────┘              │
-└──────────────────────────────────────────────────────────────────────┘
-        ▲                                        ▲
-        │ HTTP/WS, out of process                │ files only
-   ┌────┴─────┐                            ┌─────┴──────┐
-   │ ComfyUI  │  ← any host, any version  │ Godot (or  │
-   │ + models │    pinned by capability    │ any engine)│
-   └──────────┘    manifest                └────────────┘
+```mermaid
+flowchart TB
+  cli["cli / api<br/>sdga plan, run, validate, publish, doctor"] --> pipeline["pipeline<br/>orchestration, job state, retries"]
+  pipeline --> planning["planning<br/>AssetSpec to GenerationRequest"]
+  planning --> model["model<br/>pure domain types, no I/O"]
+  pipeline --> pure["postprocess and validate<br/>pure transforms and checks"]
+  pure --> model
+  pipeline --> backends["backends<br/>comfyui over HTTP/WS, fake from fixtures"]
+  backends --> comfyui["ComfyUI plus models<br/>any host, pinned by capability"]
+  backends --> engine["Godot or any engine<br/>files only"]
 ```
 
 **Direction of dependency is strictly downward.** `postprocess` and `validate` never import
@@ -132,21 +114,17 @@ and is what makes regression tests possible after model upgrades.
 
 ## 5. Data flow
 
-```
- assets/*.yaml  ─┐
- style.toml     ─┼─► plan() ─► GenerationRequest ─► backend.submit ─► raw artifact
- palette files  ─┘        │                                              │
-                          │                                              ▼
-                          │                                    postprocess ops
-                          │                                    (ordered, declared
-                          │                                     per asset kind)
-                          │                                              │
-                          │                                              ▼
-                          │                                          validate
-                          │                                              │
-                          ▼                                              ▼
-                    RunRecord (json)  ◄────────────────────────  PackManifest
-                    runs/<id>/                                  packs/<id>/
+```mermaid
+flowchart LR
+  inputs["assets/*.yaml<br/>style.toml<br/>palette files"] --> plan["plan()"]
+  plan --> request["GenerationRequest"]
+  request --> submit["backend.submit"]
+  submit --> raw["raw artifact"]
+  raw --> post["postprocess ops<br/>ordered per asset kind"]
+  post --> validate["validate"]
+  validate --> manifest["PackManifest<br/>packs/ID/"]
+  request --> record["RunRecord<br/>runs/ID/"]
+  validate --> record
 ```
 
 Three artifacts on disk, each with a single owner:
@@ -247,11 +225,10 @@ never imported.
 
 ## 9. Runtime topology
 
-```
- sdga (any host)  ──HTTP──►  ComfyUI (GPU host)      # one config line
-                  ──WS────►  /ws?clientId=…          # progress + errors
-      │
-      └── files ──────────►  packs/<id>/             # consumed by engine or CI artifacts
+```mermaid
+flowchart LR
+  sdga["sdga<br/>any host"] -- "HTTP and WS" --> comfy["ComfyUI<br/>GPU host"]
+  sdga -- "files" --> pack["packs/ID/<br/>engine or CI artifact"]
 ```
 
 Supported topologies with no code change:
