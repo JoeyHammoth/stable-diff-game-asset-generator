@@ -1,0 +1,35 @@
+name: docs-lint
+
+# `mkdocs build --strict` fails on a page missing from the nav. It does not read `README.md`,
+# and it never sees `docs/wiki/`, which is published to a separate repository. A link to a
+# renamed file, or an anchor whose heading changed, survives every green docs build. This job
+# resolves the relative links in the Markdown that ships, with no network access.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # Standard library only: the checker has no dependencies to install, so the job is
+      # seconds and cannot be broken by a resolver.
+      - name: Relative links and anchors resolve
+        run: python tools/docs_links.py

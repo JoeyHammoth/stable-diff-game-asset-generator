@@ -33,6 +33,8 @@ mypy
 pytest -m "not slow and not gpu"   # fast loop
 pytest -m "not gpu"                # what CI runs, including the subprocess tests
 python tools/model_register.py check --docs docs/09-model-register.md
+python tools/readme_facts.py check   # generated README blocks
+python tools/docs_links.py           # relative links and anchors
 mkdocs build --strict
 ```
 

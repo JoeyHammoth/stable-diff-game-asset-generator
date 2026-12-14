@@ -174,6 +174,13 @@ All notable changes to this project are documented here. The format follows
 - Wiki sources in `docs/wiki/`, reviewed in the repository and published by
   `.github/workflows/wiki.yml`, with FAQ, troubleshooting, recipes and glossary pages that link the
   canonical documentation instead of copying it.
+- `tools/readme_facts.py`, which renders the README badge row and its verified-test block from
+  `pyproject.toml` and a `pytest --collect-only` collection, and fails `check` when either file
+  states a stale number. CI runs it, and the landing page states the same count from the same run.
+- `AGENTS.md`, the short working guide for a coding agent: the commands CI runs, the layout, and
+  which document each kind of change starts from.
+- `tools/docs_links.py` and `.github/workflows/docs-lint.yml`, which resolve every relative link
+  and `#anchor` in the README, the docs tree and the wiki sources without network access.
 - `DOCS_AUDIT.md`, recording the documentation inventory, the verified commands, and the preset and
   framework decisions behind the overhaul.
 
@@ -226,6 +233,9 @@ All notable changes to this project are documented here. The format follows
 - `gc` lists every run it keeps (`within --keep-runs N`) instead of only the ones it spares, and
   puts that list in its own `kept` array, so `protected` always means retention would otherwise have
   deleted the directory. `gc --json` gains the `kept` key.
+- The retained reference guide's tables of contents no longer link to sections 15 and 16, which
+  were never written, and its headings no longer drop an `&` or an em dash mid-anchor, so every
+  link resolves on GitHub and on the site instead of in one of the two.
 - Retention orders runs and packs by the record written last (`run.json`, `pack.json`) and then
   by name, the same rule `run --resume latest`, `validate`, and `adapt` use, so a resumed run or a
   republished pack counts as the newest instead of as its old id.
