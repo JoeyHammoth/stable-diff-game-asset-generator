@@ -270,6 +270,22 @@ body {
   margin: 0;
 }
 
+/* Material colours a plain .md-button with --md-primary-fg-color, which this theme sets to the
+   near-black header colour. On the dark scheme that made the outline buttons invisible, so the
+   secondary buttons take their colour from the text token instead. */
+.md-typeset .md-button {
+  color: var(--sdga-fg);
+  border-color: color-mix(in oklab, var(--sdga-fg) 38%, transparent);
+  background-color: transparent;
+}
+
+.md-typeset .md-button:focus,
+.md-typeset .md-button:hover {
+  color: var(--sdga-accent);
+  border-color: var(--sdga-accent);
+  background-color: color-mix(in oklab, var(--sdga-accent) 12%, transparent);
+}
+
 .md-typeset .sdga-actions .md-button {
   margin: 0;
   border-radius: var(--sdga-radius-md);
@@ -283,9 +299,11 @@ body {
   color: var(--sdga-on-accent);
 }
 
+.md-typeset .sdga-actions .md-button--primary:focus,
 .md-typeset .sdga-actions .md-button--primary:hover {
   background-color: color-mix(in oklab, var(--sdga-accent) 88%, #000);
   border-color: transparent;
+  color: var(--sdga-on-accent);
 }
 
 /* ---------- Mermaid diagrams ---------- */
