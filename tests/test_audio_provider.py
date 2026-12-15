@@ -144,8 +144,6 @@ def test_both_missing_bed_remedies_name_ace_step(tmp_path: Path):
         soundfont=config.audio.soundfont,
         root=config.root,
     )
-    job = execute_audio_job(
-        config, audio, None, request, specs[0], root / "runs" / "bed-missing"
-    )
+    job = execute_audio_job(config, audio, None, request, specs[0], root / "runs" / "bed-missing")
     assert job["status"] == "failed"
     assert "ace-step" in job["error"]["remedy"]
