@@ -11,8 +11,10 @@ from pathlib import Path
 
 from .base import AudioBackend, AudioProfile
 from .bed import (
+    AceStepBackend,
     BedBackend,
     BedRequest,
+    HttpBedBackend,
     MusicGenBackend,
     NoBedBackend,
     TextureBedBackend,
@@ -55,6 +57,7 @@ def build_audio_backend(kind: str, *, sample_rate: int, soundfont: str, root: Pa
 
 __all__ = [
     "AUDIO_GATES",
+    "AceStepBackend",
     "Audio",
     "AudioBackend",
     "AudioGateContext",
@@ -62,6 +65,7 @@ __all__ = [
     "BedBackend",
     "BedRequest",
     "FluidSynthBackend",
+    "HttpBedBackend",
     "MusicGenBackend",
     "NoBedBackend",
     "TextureBedBackend",

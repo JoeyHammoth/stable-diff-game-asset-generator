@@ -160,13 +160,13 @@ SDGA_LORA=my_game_style.safetensors python tools/live_smoke.py --workdir /tmp/sd
 filenames: no server, no weights, no GPU. Use it to rehearse a profile and the script itself
 before spending GPU time. It proves the recipes bind and every post-generation step works; it
 cannot judge pixels, so it never substitutes for the live run. CI runs it for every shipped
-profile and uploads the reports as `fake-rehearsal-reports`, and `report.json` is shape-checked
+profile and uploads the reports as `fake-rehearsal-reports`, and `profile-report.json` is shape-checked
 before it is written. Each fake run also compares its gate values with the profile's
 `rehearsal-baseline.json` — the `baseline` profile keeps its file in `examples/` — so an
 unintended recipe or threshold change fails CI instead of quietly producing different numbers.
 The drift message names each gate that moved with its recorded and observed value, so a threshold
 change is judged from the failure rather than by diffing JSON by hand. A failed rehearsal keeps
-those changes in `report.json` as `drift` rows (`asset`, `gate`, `expected`, `got`) next to the
+those changes in `profile-report.json` as `drift` rows (`asset`, `gate`, `expected`, `got`) next to the
 error, and every step records its elapsed seconds, so the uploaded artifact says both where the
 time went and why the run failed. The job page gets the same facts as a per-profile summary table,
 so a slow or drifted rehearsal is visible without downloading the artifact, and the step echoes

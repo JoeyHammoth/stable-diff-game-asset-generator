@@ -63,7 +63,7 @@ jobs:
       # visible in a run artifact without a GPU runner; only the live job judges the pixels.
       - name: Rehearse every live profile on the fake backend
         # One command, because the profile list lives in `tools/live_smoke.py` where it is tested;
-        # each profile writes /tmp/sdga-rehearsal-<profile>/report.json for the artifact below.
+        # each profile writes /tmp/sdga-rehearsal-<profile>/profile-report.json for the artifact below.
         # The registry first: a profile whose checkpoint, LoRA, or baseline changed shows up in
         # the job log even when the rehearsal fails, without downloading an artifact.
         run: |
@@ -74,7 +74,7 @@ jobs:
         if: always()
         with:
           name: fake-rehearsal-reports
-          path: /tmp/sdga-rehearsal-*/report.json
+          path: /tmp/sdga-rehearsal-*/profile-report.json
           if-no-files-found: warn
 
       # The report is the artifact a reviewer reads without downloading anything. It also keeps
@@ -91,7 +91,7 @@ jobs:
           # A generous ceiling, not a target: a profile past five minutes is stuck rather
           # than slow. The warning lands on the page and in the log without reddening the job.
           python tools/rehearsal_summary.py --max-seconds 300 --expect baseline \
-            --expect-profiles profiles "/tmp/sdga-rehearsal-*/report.json" > "$summary" \
+            --expect-profiles profiles "/tmp/sdga-rehearsal-*/profile-report.json" > "$summary" \
             || status=$?
           # Both: the console for whoever watches the run, the job page for reviewers.
           cat "$summary"
@@ -107,7 +107,7 @@ jobs:
           data="$RUNNER_TEMP/rehearsal-summary.json"
           status=0
           python tools/rehearsal_summary.py --json --max-seconds 300 --expect baseline \
-            --expect-profiles profiles "/tmp/sdga-rehearsal-*/report.json" > "$data" \
+            --expect-profiles profiles "/tmp/sdga-rehearsal-*/profile-report.json" > "$data" \
             || status=$?
           python - "$data" <<'PY' || status=1
           import json

@@ -81,7 +81,7 @@ python tools/live_smoke.py --fake --profile flux2-klein-base-4b-sprites \
 ```
 
 This runs doctor, run, publish, validate, and adapt with no server or weights and writes the same
-`report.json` with `"fake": true`. Gate values are compared with the profile's
+`profile-report.json` with `"fake": true`. Gate values are compared with the profile's
 `rehearsal-baseline.json` and drift fails the run. It cannot judge pixels, so it does not stand in
 for the live run.
 
@@ -172,11 +172,15 @@ Or dispatch **live-comfyui** with `profile: flux2-klein-base-4b-sprites`; the ar
 
 A run is evidence only when the artifact contains:
 
-- `report.json` with the selected profile (one of the three `flux2-klein-*` profiles), the ordered
+- `profile-report.json` with the selected profile (one of the three `flux2-klein-*` profiles), the ordered
   steps, and an `environment` block: ComfyUI, PyTorch and Python versions, the device name and its
   VRAM as the server reports them, and the probe time this run measured. A live report without
   that block is refused, and a fake report that carries one is refused too, so the artifact says
   which machine produced it;
+- a `baseline` block: every gate the run measured next to the value in the profile's
+  `rehearsal-baseline.json`, each row flagged `match` or not, with `matched` and `changed` counts.
+  A live run does not fail on a difference, because real pixels move a measurement; the block is
+  how a reviewer sees which gates moved. A fake rehearsal still fails on drift;
 - `project/sdga.toml` showing the actual checkpoint and adapter filenames used;
 - `project/runs/.../run.json`, including the `postprocess_meta.grid_recover` entry on the terrain
   profiles and the frame count and layout on the spritesheet profile;

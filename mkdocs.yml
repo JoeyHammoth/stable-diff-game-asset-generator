@@ -70,6 +70,7 @@ nav:
       - FLUX.2 pixel-LoRA candidates: 14-flux2-pixel-lora-candidates.md
       - Audio provider decision: 16-audio-provider-decision.md
       - RD Flow 64 boundary: 17-rdflow64-boundary.md
+      - Motion route: 18-motion-route.md
       - Model and tool register: 09-model-register.md
       - Review of the source guide: 05-gap-analysis.md
   - Project:

@@ -356,7 +356,7 @@ plan: prompt + duration + sample rate
 ```
 1. leitmotif/*.mid  ── transform ──► per-track MIDI (scale, tempo, fragment, transpose)
 2. MIDI ── synth or fluidsynth ──► melody WAV  (deterministic, no AI)
-3. track prompt ── bed backend ──► backing texture  (texture | musicgen; never a lead)
+3. track prompt ── bed backend ──► backing texture  (texture | ace-step | musicgen; never a lead)
 4. melody WAV + bed ── mix at bed_gain_db ──► full track   ← authored melody is sample-exact
 5. loop_crossfade to bar-aligned length
 6. gates: beat_alignment, audio_loop_seam, audio_peak, audio_clip
@@ -372,8 +372,13 @@ mixed at a fixed gain. `[audio] bed` chooses where it comes from:
 
 - `texture` — offline and deterministic (sustained chord voices and a filtered noise wash).
   This is what runs in CI, so the bed path is gated without a GPU or a model.
-- `musicgen` — a local MusicGen service over HTTP. The pipeline never imports torch, so the
-  model lives behind a service; the contract is deliberately small:
+- `ace-step` — a local ACE-Step 1.5 service over HTTP, with the same contract as `musicgen`.
+  Its weights are MIT, so a pack built on it may ship; this is the provider proposed in
+  [Audio provider decision](16-audio-provider-decision.md).
+- `musicgen` — a local MusicGen service over HTTP. Its released weights are non-commercial, so
+  `sdga publish` refuses a pack that used this bed unless it is a `--prototype` pack. The
+  pipeline never imports torch, so the model lives behind a service; the contract is
+  deliberately small:
 
   ```
   GET  {bed_url}/health   -> {"model": "...", "sample_rate": 32000}

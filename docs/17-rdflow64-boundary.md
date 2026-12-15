@@ -1,7 +1,13 @@
 # RD Flow 64 Boundary (M10)
 
-> **Status: proposed.** Issue [#32](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/32)
-> is open and needs both a decision and a GPU run. No live evaluation exists.
+> **Status: proposed, refusal verified.** Issue
+> [#32](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/32) is open and
+> needs both a decision and a GPU run. No live evaluation exists.
+>
+> The rule below is checked without a GPU: `tests/test_rdflow_boundary.py` reads the register
+> row, refuses a commercial pack that names the checkpoint, and allows a prototype pack that is
+> marked non-shippable. The profile directory is not checked in yet, because it needs a node
+> graph for RD Flow 64 that no live run has verified.
 
 ## The problem
 

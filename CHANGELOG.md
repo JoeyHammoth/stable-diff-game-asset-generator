@@ -36,6 +36,15 @@ All notable changes to this project are documented here. The format follows
 - A Tiled and LDtk handoff walkthrough covering parallax layers, pack import hints, and Material
   Maker for PBR and lit-2D textures.
 - An OpenSSF Scorecard workflow, with every third-party action pinned to a commit SHA.
+- `profile-report.json` as the live smoke's stable artifact name, with a `baseline` block that
+  compares a live run's gates with the committed fake baseline and flags each row instead of
+  failing on the difference.
+- An `ace-step` bed backend behind the existing `/health` + `/generate` seam, and a `publish`
+  refusal for a MusicGen pack unless it is a prototype.
+- `src/sdga/motion.py`: numerical frame order, one loop period, foot-line stabilisation, and
+  sheet assembly for video-sourced cycles, with tests that need no GPU.
+- A boundary test for RD Flow 64: the register row, the commercial refusal, and the
+  non-shippable prototype pack.
 - `[style.external_model]` for primary models a custom node loads instead of a ComfyUI
   checkpoint, with `doctor` node checks, `model`-role licence resolution, and
   `${style.external_model.file}` in recipes.
@@ -56,7 +65,7 @@ All notable changes to this project are documented here. The format follows
   file lives in `examples/`, so the example project is drift-checked like the FLUX profiles.
 - Drift failures now print the recorded and observed status and value for each gate that moved, and
   say how many further gates drifted, instead of only naming the assets and gates. The failed
-  `report.json` keeps the same changes as structured `drift` rows next to the error.
+  `profile-report.json` keeps the same changes as structured `drift` rows next to the error.
 - The live smoke records how long each step took, in the report and in its summary line.
 - The GPU-free CI job writes a per-profile rehearsal summary (result, step seconds, and any drift
   rows) to the workflow job page, rendered by `tools/rehearsal_summary.py` rather than a heredoc in

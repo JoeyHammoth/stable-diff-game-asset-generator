@@ -204,7 +204,7 @@ def test_fake_mode_runs_the_whole_smoke_pipeline_without_a_gpu(tmp_path: Path):
     )
 
     assert code == 0
-    report = json.loads((tmp_path / "work" / "report.json").read_text(encoding="utf-8"))
+    report = json.loads((tmp_path / "work" / "profile-report.json").read_text(encoding="utf-8"))
     assert report["fake"] is True
     assert report["schema"] == live_smoke.REPORT_SCHEMA
     live_smoke.check_report(report)
@@ -239,7 +239,7 @@ def test_a_drifted_rehearsal_fails_and_writes_the_drift_rows(tmp_path: Path, mon
     code = live_smoke.main(["--fake", "--workdir", str(tmp_path / "work"), "--profile", "baseline"])
 
     assert code == 1
-    report = json.loads((tmp_path / "work" / "report.json").read_text(encoding="utf-8"))
+    report = json.loads((tmp_path / "work" / "profile-report.json").read_text(encoding="utf-8"))
     live_smoke.check_report(report)
     assert report["ok"] is False
     assert report["gates"]["terrain/moss_stone"]["seamless_tile"] == {
@@ -351,6 +351,104 @@ def test_a_live_report_refuses_an_environment_that_hides_its_source():
         live_smoke.check_report(_report(fake=False, environment=unlabelled))
 
 
+def _baseline_block(**overrides: object) -> dict[str, object]:
+    block: dict[str, object] = {
+        "path": "examples/rehearsal-baseline.json",
+        "present": True,
+        "rows": [
+            {
+                "asset": "a",
+                "gate": "g",
+                "expected": {"status": "pass", "value": 1},
+                "got": {"status": "pass", "value": 1},
+                "match": True,
+            }
+        ],
+        "matched": 1,
+        "changed": 0,
+    }
+    block.update(overrides)
+    return block
+
+
+def test_a_live_report_carries_the_baseline_comparison():
+    # A live run cannot fail on drift, so the block is how a reviewer sees what moved (#29).
+    live_smoke.check_report(
+        _report(fake=False, environment=_environment(), baseline=_baseline_block())
+    )
+
+
+def test_a_fake_report_does_not_carry_a_comparison_block():
+    # The fake backend is deterministic, so it fails on a difference instead of reporting one.
+    with pytest.raises(live_smoke.SmokeError, match="fails on drift"):
+        live_smoke.check_report(_report(baseline=_baseline_block()))
+
+
+def test_a_comparison_block_must_count_the_rows_it_lists():
+    block = _baseline_block(matched=2, changed=0)
+
+    with pytest.raises(live_smoke.SmokeError, match="lists 1 gate"):
+        live_smoke.check_report(_report(fake=False, environment=_environment(), baseline=block))
+
+
+def test_a_comparison_block_must_flag_every_row():
+    block = _baseline_block(rows=[{"asset": "a", "gate": "g", "expected": None, "got": None}])
+
+    with pytest.raises(live_smoke.SmokeError, match="must say whether it matched"):
+        live_smoke.check_report(_report(fake=False, environment=_environment(), baseline=block))
+
+
+def test_the_comparison_names_every_gate_and_which_moved(tmp_path: Path, monkeypatch):
+    (tmp_path / live_smoke.BASELINE_NAME).write_text(
+        json.dumps(
+            {
+                "schema": 1,
+                "backend": "fake",
+                "profile": "test",
+                "assets": {
+                    "a": {
+                        "g": {"status": "pass", "value": 1},
+                        "h": {"status": "pass", "value": 2},
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(live_smoke, "profile_dir", lambda profile: tmp_path)
+
+    comparison = live_smoke.baseline_comparison(
+        "test",
+        {
+            "a": {
+                "g": {"status": "pass", "value": 1},
+                "h": {"status": "pass", "value": 3},
+            }
+        },
+    )
+
+    assert [(row["gate"], row["match"]) for row in comparison["rows"]] == [
+        ("g", True),
+        ("h", False),
+    ]
+    assert (comparison["matched"], comparison["changed"]) == (1, 1)
+    assert comparison["path"] == (tmp_path / live_smoke.BASELINE_NAME).as_posix()
+
+
+def test_a_comparison_without_a_baseline_file_lists_no_rows(tmp_path: Path, monkeypatch):
+    # A profile with no committed baseline has nothing to compare, and inventing rows would
+    # report every gate as changed.
+    monkeypatch.setattr(live_smoke, "profile_dir", lambda profile: tmp_path)
+
+    comparison = live_smoke.baseline_comparison(
+        "test", {"a": {"g": {"status": "pass", "value": 1}}}
+    )
+
+    assert comparison["present"] is False
+    assert comparison["rows"] == []
+    assert (comparison["matched"], comparison["changed"]) == (0, 0)
+
+
 def test_a_failed_report_must_carry_its_error():
     with pytest.raises(live_smoke.SmokeError, match="error"):
         live_smoke.check_report(_report(ok=False, steps=None))
@@ -430,7 +528,7 @@ def test_a_failed_rehearsal_report_keeps_the_drift_rows(tmp_path: Path, monkeypa
     code = live_smoke.main(["--fake", "--workdir", str(tmp_path / "work")])
 
     assert code == 1
-    report = json.loads((tmp_path / "work" / "report.json").read_text(encoding="utf-8"))
+    report = json.loads((tmp_path / "work" / "profile-report.json").read_text(encoding="utf-8"))
     live_smoke.check_report(report)
     assert report["drift"] == drift
     assert report["gates"]["a"]["g"]["value"] == 2
@@ -558,7 +656,7 @@ def test_all_rehearsal_runs_a_profile_through_every_step(tmp_path: Path):
     assert live_smoke.rehearse_all(workdir, profiles=("baseline",)) == 0
 
     rehearsal = workdir / "sdga-rehearsal-baseline"
-    report = json.loads((rehearsal / "report.json").read_text(encoding="utf-8"))
+    report = json.loads((rehearsal / "profile-report.json").read_text(encoding="utf-8"))
     live_smoke.check_report(report)
     assert report["ok"] is True
     assert report["profile"] == "baseline"

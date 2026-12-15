@@ -1,8 +1,14 @@
 # Audio Provider Decision (M5)
 
-> **Status: proposed.** Issue [#27](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/27)
-> stays open until a provider is registered, run against a real server, and its gates are
-> recorded. Nothing here is a report of a live run.
+> **Status: proposed, client implemented.** Issue
+> [#27](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/27) stays open
+> until a provider is run against a real server and its gates are recorded. Nothing here is a
+> report of a live run.
+>
+> The GPU-free half is in place: `[audio] bed = "ace-step"` builds an `AceStepBackend` that
+> follows the same `/health` + `/generate` contract as the MusicGen client and never imports
+> torch, and `sdga publish` refuses a MusicGen pack unless it is a prototype. The tests are in
+> `tests/test_audio_provider.py`.
 
 ## The problem
 
@@ -52,7 +58,8 @@ re-derive their terms.
 
 ## How the decision is accepted
 
-- [ ] A provider client follows the boundary and never imports `torch`.
+- [x] A provider client follows the boundary and never imports `torch`.
+- [x] `bed = "musicgen"` is refused for a shipping pack unless `--prototype` is set.
 - [ ] ACE-Step 1.5 is selected, and the exact checkpoint and licence URL are registered.
 - [ ] The authored leitmotif is mixed at fixed gain under the generated bed.
 - [ ] `beat_alignment` and `audio_loop_seam` pass on generated beds, not only on the synth.

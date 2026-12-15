@@ -554,13 +554,13 @@ def load_config(project: str | Path) -> Config:
         raise ConfigError("soundfont must be a path or an empty string", location=audio_where)
     soundfont = _relative(raw_soundfont, audio_where, "soundfont") if raw_soundfont.strip() else ""
     bed = _str(audio_table, "bed", audio_where, default="none")
-    if bed not in {"none", "texture", "musicgen"}:
+    if bed not in {"none", "texture", "musicgen", "ace-step"}:
         raise ConfigError(
             f"unknown bed backend {bed!r}",
             location=audio_where,
             remedy=(
-                "known kinds: none (melody alone), texture (offline), musicgen (HTTP "
-                "service at bed_url)"
+                "known kinds: none (melody alone), texture (offline), ace-step (MIT weights, "
+                "HTTP service at bed_url), musicgen (non-commercial, prototype only)"
             ),
         )
     audio_cfg = AudioConfig(

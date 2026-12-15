@@ -25,6 +25,29 @@ from ..model import SCHEMA
 AUDIO_KINDS = frozenset({"sfx", "music_track"})
 
 
+def refuse_noncommercial_bed(
+    config: Config, jobs: Sequence[Mapping[str, Any]], *, prototype: bool
+) -> None:
+    """A MusicGen bed cannot ship: its released weights are non-commercial (docs/16).
+
+    The check reads the run's accepted jobs as well as the config, so a project that configures
+    a MusicGen bed but publishes no audio is not refused for a bed it never used. A prototype
+    pack is the only way that output may leave the project, and `--prototype` already requires
+    a `[licensing]` policy, so the refusal cannot be bypassed by omitting one.
+    """
+    if prototype or config.audio.bed != "musicgen":
+        return
+    if not any(job.get("kind") in AUDIO_KINDS for job in jobs):
+        return
+    raise SdgaError(
+        "the project's bed is MusicGen, whose released weights are non-commercial",
+        remedy=(
+            "set [audio] bed = 'ace-step' or 'texture'; a prototype pack needs a [licensing] "
+            "policy and --prototype"
+        ),
+    )
+
+
 @dataclass(frozen=True)
 class PackResult:
     pack_id: str
@@ -189,6 +212,7 @@ def publish(
             f"run {run.get('run_id')} has no accepted jobs",
             remedy="fix the failing assets, then run again",
         )
+    refuse_noncommercial_bed(config, accepted, prototype=prototype)
 
     if config.pack.require_review and not allow_unreviewed:
         unapproved = [

@@ -36,7 +36,7 @@ def _report(root: Path, name: str = "sdga-rehearsal-baseline", **fields: object)
             "vram_total_mib": {"value": 24576, "kind": "reported"},
             "probe_seconds": {"value": 0.2, "kind": "measured"},
         }
-    path = directory / "report.json"
+    path = directory / "profile-report.json"
     path.write_text(json.dumps(report), encoding="utf-8")
     return path
 
@@ -97,7 +97,7 @@ def test_no_reports_says_so(tmp_path: Path):
 def test_an_unreadable_report_is_named_and_the_rest_still_render(tmp_path: Path):
     broken_dir = tmp_path / "sdga-rehearsal-broken"
     broken_dir.mkdir()
-    broken = broken_dir / "report.json"
+    broken = broken_dir / "profile-report.json"
     broken.write_text("{not json", encoding="utf-8")
     healthy = _report(tmp_path)
 
@@ -114,7 +114,7 @@ def test_patterns_are_expanded_and_deduplicated(tmp_path: Path):
     _report(tmp_path, name="sdga-rehearsal-other", profile="flux2-klein-4b")
 
     paths = rehearsal_summary.report_paths(
-        [str(tmp_path / "sdga-rehearsal-*" / "report.json"), str(first), "*.nothing"]
+        [str(tmp_path / "sdga-rehearsal-*" / "profile-report.json"), str(first), "*.nothing"]
     )
 
     assert [path.parent.name for path in paths] == [
@@ -161,7 +161,7 @@ def test_a_run_with_no_reports_still_links_the_run():
 def test_a_failed_report_fails_the_step_and_names_the_profile(tmp_path: Path, capsys):
     _report(tmp_path, ok=False, error="command failed (1) after 4.0s: sdga validate")
 
-    code = rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")])
+    code = rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")])
 
     assert code == 1
     captured = capsys.readouterr()
@@ -174,7 +174,7 @@ def test_a_report_filed_under_another_profile_fails_the_step(tmp_path: Path, cap
     # `sdga-rehearsal-<profile>` directories, so a mislabeled report is a red step.
     _report(tmp_path, name="sdga-rehearsal-flux2-klein-4b", profile="baseline")
 
-    code = rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")])
+    code = rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")])
 
     assert code == 1
     err = capsys.readouterr().err
@@ -185,7 +185,7 @@ def test_a_report_filed_under_another_profile_fails_the_step(tmp_path: Path, cap
 def test_a_report_in_its_own_directory_is_not_misfiled(tmp_path: Path, capsys):
     _report(tmp_path)
 
-    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 0
+    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")]) == 0
     assert "filed under" not in capsys.readouterr().err
 
 
@@ -206,7 +206,7 @@ def test_two_reports_claiming_one_profile_fail_the_step(tmp_path: Path, capsys):
 
 def test_a_missing_profile_fails_the_step_and_is_named(tmp_path: Path, capsys):
     _report(tmp_path)
-    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")
 
     code = rehearsal_summary.main([pattern, "--expect", "baseline", "--expect", "flux2-klein-4b"])
 
@@ -217,7 +217,7 @@ def test_a_missing_profile_fails_the_step_and_is_named(tmp_path: Path, capsys):
 
 def test_every_expected_profile_present_exits_zero(tmp_path: Path, capsys):
     _report(tmp_path)
-    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")
 
     assert rehearsal_summary.main([pattern, "--expect", "baseline"]) == 0
     assert "Missing" not in capsys.readouterr().out
@@ -239,7 +239,7 @@ def test_a_shipped_profile_without_a_report_fails_the_step(tmp_path: Path, capsy
     (tmp_path / "profiles" / "flux2-klein-4b" / "sdga.toml").write_text(
         "[project]\n", encoding="utf-8"
     )
-    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")
 
     code = rehearsal_summary.main([pattern, "--expect-profiles", str(tmp_path / "profiles")])
 
@@ -251,7 +251,7 @@ def test_expect_and_expect_profiles_do_not_double_count(tmp_path: Path, capsys):
     _report(tmp_path)
     (tmp_path / "profiles" / "baseline").mkdir(parents=True)
     (tmp_path / "profiles" / "baseline" / "sdga.toml").write_text("[project]\n", encoding="utf-8")
-    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")
 
     code = rehearsal_summary.main(
         [pattern, "--expect", "baseline", "--expect-profiles", str(tmp_path / "profiles")]
@@ -262,7 +262,7 @@ def test_expect_and_expect_profiles_do_not_double_count(tmp_path: Path, capsys):
 
 
 def test_the_cli_writes_the_summary_to_stdout(tmp_path: Path, capsys):
-    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")
 
     assert rehearsal_summary.main([pattern]) == 0
     assert "No rehearsal report was written." in capsys.readouterr().out
@@ -272,7 +272,10 @@ def test_json_is_the_table_as_data(tmp_path: Path, capsys):
     _report(tmp_path)
 
     assert (
-        rehearsal_summary.main(["--json", str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 0
+        rehearsal_summary.main(
+            ["--json", str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")]
+        )
+        == 0
     )
 
     out = capsys.readouterr().out
@@ -288,7 +291,7 @@ def test_json_is_the_table_as_data(tmp_path: Path, capsys):
 
 
 def test_json_names_a_missing_profile_and_fails_the_step(tmp_path: Path, capsys):
-    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")
 
     assert rehearsal_summary.main(["--json", "--expect", "baseline", pattern]) == 1
 
@@ -328,7 +331,7 @@ def test_a_report_without_models_breaks_the_contract_and_fails_the_step(tmp_path
     # A row that says nothing about the weights behind its gates is not one a reviewer can
     # judge, so the report is named and left out of the table instead of rendered.
     _report(tmp_path, models=None)
-    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")
 
     assert rehearsal_summary.main([pattern]) == 1
 
@@ -346,7 +349,7 @@ def test_a_report_that_skips_a_step_fails_the_step_and_stays_out_of_the_table(
     document["steps"] = [{"step": "doctor", "seconds": 0.1}]
     path.write_text(json.dumps(document), encoding="utf-8")
 
-    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 1
+    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")]) == 1
 
     captured = capsys.readouterr()
     assert "missing run, publish, validate, adapt" in captured.err
@@ -358,7 +361,7 @@ def test_a_report_outside_a_rehearsal_directory_fails_the_step(tmp_path: Path, c
     # else claims a profile no directory names, so nothing checks the claim.
     _report(tmp_path, name="artifacts")
 
-    assert rehearsal_summary.main([str(tmp_path / "artifacts" / "report.json")]) == 1
+    assert rehearsal_summary.main([str(tmp_path / "artifacts" / "profile-report.json")]) == 1
 
     err = capsys.readouterr().err
     assert "report sits outside a rehearsal directory" in err
@@ -378,7 +381,7 @@ def test_a_fake_report_that_names_another_model_fails_the_step(tmp_path: Path, c
         models={"checkpoint": "flux2-klein-4b.safetensors", "loras": ["pixel.safetensors"]},
     )
 
-    code = rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")])
+    code = rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")])
 
     assert code == 1
     assert "pixel.safetensors" in capsys.readouterr().err
@@ -387,7 +390,7 @@ def test_a_fake_report_that_names_another_model_fails_the_step(tmp_path: Path, c
 def test_a_fake_report_that_matches_its_registry_row_passes(tmp_path: Path, capsys):
     _report(tmp_path, fake=True)
 
-    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 0
+    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")]) == 0
     assert "registry" not in capsys.readouterr().err
 
 
@@ -398,7 +401,7 @@ def test_a_live_report_is_not_held_to_the_registry_placeholders(tmp_path: Path, 
         models={"checkpoint": "installed.safetensors", "loras": ["mine.safetensors"]},
     )
 
-    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "report.json")]) == 0
+    assert rehearsal_summary.main([str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")]) == 0
     assert "registry" not in capsys.readouterr().err
 
 
@@ -406,7 +409,7 @@ def test_json_carries_the_contract_problems_that_kept_a_row_out(tmp_path: Path, 
     # A row that fails `check_report` reaches neither the table nor the data, so the JSON
     # document has to say why it is missing or a job sees an empty run and no reason.
     _report(tmp_path, models=None)
-    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")
 
     assert rehearsal_summary.main(["--json", pattern]) == 1
 
@@ -423,7 +426,7 @@ def test_a_profile_over_the_budget_is_named_but_the_step_stays_green(tmp_path: P
     _report(tmp_path)
 
     code = rehearsal_summary.main(
-        [str(tmp_path / "sdga-rehearsal-*" / "report.json"), "--max-seconds", "1"]
+        [str(tmp_path / "sdga-rehearsal-*" / "profile-report.json"), "--max-seconds", "1"]
     )
 
     assert code == 0
@@ -435,7 +438,7 @@ def test_a_profile_under_the_budget_is_not_named(tmp_path: Path, capsys):
     _report(tmp_path)
 
     code = rehearsal_summary.main(
-        [str(tmp_path / "sdga-rehearsal-*" / "report.json"), "--max-seconds", "30"]
+        [str(tmp_path / "sdga-rehearsal-*" / "profile-report.json"), "--max-seconds", "30"]
     )
 
     assert code == 0
@@ -452,7 +455,7 @@ def test_json_carries_the_slow_profiles_it_warns_about(tmp_path: Path, capsys):
     _report(tmp_path)
 
     code = rehearsal_summary.main(
-        ["--json", str(tmp_path / "sdga-rehearsal-*" / "report.json"), "--max-seconds", "1"]
+        ["--json", str(tmp_path / "sdga-rehearsal-*" / "profile-report.json"), "--max-seconds", "1"]
     )
 
     assert code == 0
@@ -480,7 +483,7 @@ def test_json_keeps_the_drift_rows_the_table_shows(tmp_path: Path, capsys):
         }
     ]
     _report(tmp_path, ok=False, error="drifted", drift=drift)
-    pattern = str(tmp_path / "sdga-rehearsal-*" / "report.json")
+    pattern = str(tmp_path / "sdga-rehearsal-*" / "profile-report.json")
 
     assert rehearsal_summary.main(["--json", pattern]) == 1
 
