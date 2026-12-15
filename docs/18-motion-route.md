@@ -1,6 +1,7 @@
 # Motion Route (M4)
 
-> **Status: the frames-to-sheet half is implemented; the model half is open.** Issue
+> **Status: the frames-to-sheet half is implemented as `src/sdga/motion.py` and the
+> `tools/motion_sheet.py` command; the model half is open.** Issue
 > [#26](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/26) stays open
 > until a Wan 2.2 clip is generated on real hardware and its gates are recorded. Nothing here
 > is a report of a live run.
@@ -33,6 +34,22 @@ needs no GPU, and records what it inferred:
 
 `MotionResult.to_dict()` records the frame count, the period, the foot line, the grid, and the
 sheet size, so a run can carry the inference instead of only the image.
+
+## Run it by hand
+
+`tools/motion_sheet.py` is the command-line caller. Point it at a directory of numbered PNG
+frames or list the files, name the grid, and it writes the sheet and a JSON report:
+
+```bash
+python tools/motion_sheet.py --frames runs/walk/frames --columns 4 --rows 2 \
+    --out walk.png --report walk.json
+```
+
+The report records the input frame count, the loop period, the foot line, the grid, the sheet
+size, and where the sheet was written. A missing or invalid flag returns exit code 2. A frame
+the route cannot use, such as a name with no number or a clip that does not loop, returns exit
+code 3 with the reason on standard error. The frames it expects still come from the open half:
+no Wan 2.2 clip has been generated yet.
 
 ## What is still open
 

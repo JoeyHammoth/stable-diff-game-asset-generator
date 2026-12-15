@@ -8,7 +8,9 @@
 > The GPU-free half is in place: `[audio] bed = "ace-step"` builds an `AceStepBackend` that
 > follows the same `/health` + `/generate` contract as the MusicGen client and never imports
 > torch, and `sdga publish` refuses a MusicGen pack unless it is a prototype. The tests are in
-> `tests/test_audio_provider.py`.
+> `tests/test_audio_provider.py`. `tools/ace_step_server.py` is the reference shim that serves
+> that contract from an ACE-Step 1.5 API server (`acestep-api`), also without importing torch.
+> The shim was tested against a stub upstream, not real weights.
 
 ## The problem
 
@@ -51,7 +53,9 @@ re-derive their terms.
 ## What the decision changes
 
 - One provider client behind the existing audio seam, following the `/health` + `/generate`
-  boundary, with no `torch` import (the same rule as the image backend).
+  boundary, with no `torch` import (the same rule as the image backend). The reference shim is
+  `tools/ace_step_server.py`: it turns the ACE-Step 1.5 API server's job flow into that
+  contract.
 - A checked-in audio profile under `profiles/`, whose recipes name the provider and the checkpoint.
 - The pack's `LICENSES.md` gains the resolved row: licence name, cap, and obligations.
 - A fake rehearsal baseline, so the profile's gates are compared in CI with no GPU.
