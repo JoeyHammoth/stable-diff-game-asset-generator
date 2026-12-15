@@ -53,7 +53,8 @@ def test_a_directory_of_frames_becomes_a_sheet_and_a_report(tmp_path: Path, caps
     )
 
     assert code == 0
-    assert Image.open(out).size == (16, 8)
+    sheet = Image.open(out)
+    assert sheet.size == (16, 8)
     report = json.loads(report_path.read_text(encoding="utf-8"))
     assert report["input_frames"] == 3  # the clip had three frames
     assert report["period"] == 2  # one loop is two frames
@@ -74,7 +75,8 @@ def test_frame_files_can_be_named_one_by_one_in_reverse_order(tmp_path: Path):
     )
 
     assert code == 0
-    assert Image.open(out).size == (16, 16)  # 2 frames by number, not 3 by name
+    sheet = Image.open(out)
+    assert sheet.size == (16, 16)  # 2 frames by number, not 3 by name
 
 
 def test_a_missing_flag_returns_two(tmp_path: Path, capsys):

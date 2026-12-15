@@ -291,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
+        # Ctrl-C is how this shim stops; closing the socket below is the only cleanup.
         pass
     finally:
         server.server_close()
