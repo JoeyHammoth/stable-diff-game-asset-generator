@@ -17,13 +17,23 @@ from pathlib import Path
 import pytest
 from test_p4_bed import RATE, _BedServer, _project
 
-from sdga.audio import AceStepBackend, BedRequest, build_bed_backend, read_wav
+from sdga.audio import (
+    AceStepBackend,
+    BedRequest,
+    NoBedBackend,
+    build_audio_backend,
+    build_bed_backend,
+    read_wav,
+)
 from sdga.backends import FakeBackend
 from sdga.config import load_config
-from sdga.errors import SdgaError
+from sdga.errors import BackendError, SdgaError
 from sdga.pack import publish
 from sdga.pack.publish import refuse_noncommercial_bed
 from sdga.pipeline import execute_run
+from sdga.pipeline.run import execute_audio_job
+from sdga.planning import build_plan
+from sdga.specs import load_specs
 
 
 @pytest.fixture
@@ -114,3 +124,26 @@ def test_publish_refuses_a_musicgen_pack_without_the_prototype_flag(tmp_path: Pa
 
     with pytest.raises(SdgaError, match="non-commercial"):
         publish(config, outcome.run_dir, allow_unreviewed=True)
+
+
+def test_both_missing_bed_remedies_name_ace_step(tmp_path: Path):
+    with pytest.raises(BackendError) as disabled:
+        NoBedBackend(sample_rate=RATE).generate(
+            BedRequest(prompt="p", negative="n", duration_s=1.0, seed=1, sample_rate=RATE),
+            tmp_path / "bed.wav",
+        )
+    assert "ace-step" in (disabled.value.remedy or "")
+
+    root = _project(tmp_path, "texture")
+    config = load_config(root)
+    specs = load_specs(config)
+    request = build_plan(config, specs).requests[0]
+    audio = build_audio_backend(
+        config.audio.kind,
+        sample_rate=config.audio.sample_rate,
+        soundfont=config.audio.soundfont,
+        root=config.root,
+    )
+    job = execute_audio_job(config, audio, None, request, specs[0], root / "runs" / "bed-missing")
+    assert job["status"] == "failed"
+    assert "ace-step" in job["error"]["remedy"]

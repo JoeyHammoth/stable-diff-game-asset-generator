@@ -429,7 +429,12 @@ def execute_audio_job(
         record["status"] = REJECTED if failed(results, spec.gates) else ACCEPTED
 
     except BackendError as exc:
-        record["error"] = {"kind": exc.kind, "detail": exc.detail, "payload": exc.payload}
+        record["error"] = {
+            "kind": exc.kind,
+            "detail": exc.detail,
+            "payload": exc.payload,
+            **(({"remedy": exc.remedy}) if exc.remedy else {}),
+        }
         record["retries"] = []
         record["status"] = FAILED
     except (OSError, ValueError) as exc:
@@ -683,6 +688,7 @@ def execute_job(
             "kind": exc.kind,
             "detail": exc.detail,
             "payload": exc.payload,
+            **(({"remedy": exc.remedy}) if exc.remedy else {}),
         }
         record["retries"] = retries
         record["status"] = FAILED

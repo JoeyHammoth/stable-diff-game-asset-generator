@@ -67,6 +67,7 @@ positive_anchors = ["orchestral game soundtrack", "cinematic", "loopable texture
 negative_anchors = ["distortion", "noise", "harsh transients"]
 
 # The backing bed sits under the authored melody. "texture" is offline and deterministic,
-# so the bed path runs in CI; "musicgen" points at a local MusicGen service (see docs/04 §10).
+# so the bed path runs in CI; "ace-step" points at the commercial-safe provider and "musicgen"
+# at the prototype-only local service (see docs/04 §10); "none" keeps the melody alone.
 bed = "texture"
 bed_gain_db = -9.0

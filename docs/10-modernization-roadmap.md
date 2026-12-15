@@ -240,8 +240,8 @@ The [StableDiff board](https://github.com/users/JoeyHammoth/projects/15) holds t
 ## Open tickets today
 
 As of 2026-12-15, four tickets are open. All four need a real GPU run, so none can close in
-GPU-free CI. The GPU-free halves of #26 and #27 are merged. Here is what stops each one and the
-smallest step that moves it.
+GPU-free CI. The GPU-free halves of #26 and #27 are merged, and PR #80 closed the last stale bed
+remedy text. Here is what stops each one and the smallest step that moves it.
 
 | Ticket | Blocked by | Who must act | Smallest next step |
 |---|---|---|---|

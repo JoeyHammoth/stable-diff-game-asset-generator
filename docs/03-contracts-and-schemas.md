@@ -361,7 +361,9 @@ A job with `status: rejected` keeps its `gates` so the reason is auditable.
 (the stage-2 cache), `backend` (the server already had it, found via `/history` on resume), or
 `resume` (carried over from the interrupted run). `cached: true` covers `cache` and `resume`.
 `retries` records every attempt that was abandoned, with `kind`, `detail`, and
-`out_of_memory`, so "it failed twice" is visible without reading console scrollback.
+`out_of_memory`, so "it failed twice" is visible without reading console scrollback. A failed
+job's `error` holds `kind`, `detail`, `payload`, and `remedy` when the error carries one, so
+`run.json` also says how to fix it.
 
 `planned` is the number of requests the plan produced. A run whose `len(jobs) < planned` is
 `running`: it was interrupted, and `sdga run --resume` finishes it. `run.json` is rewritten
