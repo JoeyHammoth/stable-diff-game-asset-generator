@@ -144,6 +144,8 @@ REFERENCES = ("concepts/cleaned/dungeon_floor.png", "palettes/example16.png")
 
 
 BASELINE_NAME = "rehearsal-baseline.json"
+# The artifact a reviewer reads, and the name CI's globs and `rehearsal_summary.py` look for.
+REPORT_NAME = "profile-report.json"
 REPORT_SCHEMA = 1
 # The keys every consumer reads. `steps` exists only on success, and a failed report must carry
 # the error that stopped it, so nobody has to guess what a partial report means.
@@ -236,6 +238,38 @@ def check_report(report: Mapping[str, Any]) -> None:
             check_environment(environment)
         except RunnerError as exc:
             raise SmokeError(f"report environment is not usable: {exc}") from None
+    # A live run compares its gates with the committed fake baseline instead of failing on
+    # drift, because real pixels legitimately differ. The block is what makes the difference
+    # visible in the uploaded artifact, so a block that cannot be read is refused (#29).
+    comparison = report.get("baseline")
+    if comparison is not None:
+        if report["fake"]:
+            raise SmokeError("a fake report fails on drift; it does not carry a comparison block")
+        if not isinstance(comparison, Mapping):
+            raise SmokeError("report baseline must be an object")
+        if not isinstance(comparison.get("path"), str) or not comparison["path"]:
+            raise SmokeError("report baseline must name the file it compared against")
+        rows = comparison.get("rows")
+        if not isinstance(rows, list):
+            raise SmokeError("report baseline.rows must be a list")
+        matched, changed = comparison.get("matched"), comparison.get("changed")
+        for name, value in (("matched", matched), ("changed", changed)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise SmokeError(f"report baseline.{name} must be a count, not {value!r}")
+        if matched + changed != len(rows):
+            raise SmokeError(
+                f"report baseline counts {matched} matched and {changed} changed, "
+                f"but lists {len(rows)} gate(s)"
+            )
+        for row in rows:
+            if not isinstance(row, Mapping) or not row.get("asset") or not row.get("gate"):
+                raise SmokeError("every baseline row must name its asset and gate")
+            if not isinstance(row.get("match"), bool):
+                raise SmokeError(
+                    f"baseline row {row['asset']}/{row['gate']} must say whether it matched"
+                )
+        if changed != sum(1 for row in rows if not row["match"]):
+            raise SmokeError("report baseline.changed must count the rows that did not match")
     if not report["ok"] and not report.get("error"):
         raise SmokeError("a failed report must carry the error that stopped it")
 
@@ -515,22 +549,58 @@ def _gate_line(entry: Mapping[str, Any] | None) -> str:
     return f"{entry.get('status')} {json.dumps(entry.get('value'), sort_keys=True)}"
 
 
-def baseline_drift(profile: str, assets: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The gates that disagree with the committed fake baseline, one row per change."""
+def baseline_comparison(profile: str, assets: Mapping[str, Any]) -> dict[str, Any]:
+    """Every gate a run measured, next to the value the committed fake baseline recorded.
+
+    A fake rehearsal fails on a difference, because the fake backend is deterministic. A live
+    run cannot: real pixels move a measurement. So the live report carries the same rows with a
+    `match` flag, and a reviewer reads which gates moved instead of diffing two files by hand.
+    """
     path = profile_dir(profile) / BASELINE_NAME
-    if not path.is_file():
-        return []
+    present = path.is_file()
+    if not present:
+        # No committed baseline means nothing to compare. Listing every measured gate as
+        # changed would report a difference nobody recorded.
+        return {
+            "path": display_path(path),
+            "present": False,
+            "rows": [],
+            "matched": 0,
+            "changed": 0,
+        }
     expected = json.loads(path.read_text(encoding="utf-8")).get("assets", {})
-    return [
+    rows = [
         {
             "asset": asset,
             "gate": gate,
             "expected": expected.get(asset, {}).get(gate),
             "got": assets.get(asset, {}).get(gate),
+            "match": expected.get(asset, {}).get(gate) == assets.get(asset, {}).get(gate),
         }
         for asset in sorted(set(expected) | set(assets))
         for gate in sorted(set(expected.get(asset, {})) | set(assets.get(asset, {})))
-        if expected.get(asset, {}).get(gate) != assets.get(asset, {}).get(gate)
+    ]
+    changed = sum(1 for row in rows if not row["match"])
+    return {
+        "path": display_path(path),
+        "present": present,
+        "rows": rows,
+        "matched": len(rows) - changed,
+        "changed": changed,
+    }
+
+
+def baseline_drift(profile: str, assets: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The gates that disagree with the committed fake baseline, one row per change."""
+    return [
+        {
+            "asset": row["asset"],
+            "gate": row["gate"],
+            "expected": row["expected"],
+            "got": row["got"],
+        }
+        for row in baseline_comparison(profile, assets)["rows"]
+        if not row["match"]
     ]
 
 
@@ -765,6 +835,10 @@ def run_smoke(
     _, seconds = _run([*sdga, "run", "--project", str(project), *asset_args], cwd=REPO_ROOT)
     report["steps"].append({"step": "run", "ok": True, "seconds": seconds})
     report["gates"] = gate_snapshot(_newest_run_record(project))
+    if not fake:
+        # A live run keeps the comparison instead of failing on it: the artifact is how a
+        # reviewer sees which gates moved against the fake baseline (#29).
+        report["baseline"] = baseline_comparison(profile, report["gates"])
     if fake and check_baseline:
         drift = baseline_drift(profile, report["gates"])
         if drift:
@@ -938,7 +1012,7 @@ def main(argv: list[str] | None = None) -> int:
         print("dry run: would run doctor, run, publish, validate, and adapt", flush=True)
         return 0
 
-    report_path = workdir / "report.json"
+    report_path = workdir / REPORT_NAME
     try:
         report = run_smoke(
             project,
@@ -980,6 +1054,12 @@ def main(argv: list[str] | None = None) -> int:
         label = "fake rehearsal" if args.fake else "live smoke"
         seconds = round(sum(step["seconds"] for step in report["steps"]), 1)
         print(f"{label}: ok ({len(report['steps'])} steps in {seconds}s, profile {args.profile})")
+        comparison = report.get("baseline")
+        if comparison is not None:
+            print(
+                f"baseline: {comparison['matched']} gate(s) match, "
+                f"{comparison['changed']} changed ({comparison['path']})"
+            )
         print(f"pack: {report['pack']}")
         print(f"wrote {report_path}")
     return 0

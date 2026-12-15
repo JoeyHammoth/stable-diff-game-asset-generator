@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the fake rehearsals as the CI job summary.
 
-`tools/live_smoke.py --fake` writes one `report.json` per profile; this turns them into the
+`tools/live_smoke.py --fake` writes one `profile-report.json` per profile; this turns them into the
 Markdown table a reviewer reads on the job page without downloading the artifact, including
 the checkpoint and LoRAs each report says it ran. It is a tool
 rather than a heredoc in `ci.yml` so the escaping, the timings and the drift bullets are tested,
@@ -43,7 +43,7 @@ try:
 except ImportError:  # `python tools/rehearsal_summary.py`: only `tools/` is on the path
     from live_smoke import PROFILE_MODELS, SmokeError, check_report
 
-DEFAULT_PATTERN = "/tmp/sdga-rehearsal-*/report.json"
+DEFAULT_PATTERN = "/tmp/sdga-rehearsal-*/profile-report.json"
 DEFAULT_ARTIFACT = "fake-rehearsal-reports"
 # `--fake --all` writes one directory per profile; the summary reads the profile back out
 # of the path so a report cannot describe a run filed under another name.
@@ -78,7 +78,7 @@ def context_line(env: Mapping[str, str]) -> str | None:
 def report_paths(patterns: Sequence[str]) -> list[Path]:
     """Every report named or matched by the given patterns, deduplicated and in a stable order."""
     found = {Path(match) for pattern in patterns for match in glob.glob(pattern)}
-    return sorted(path for path in found if path.name == "report.json" and path.is_file())
+    return sorted(path for path in found if path.name == "profile-report.json" and path.is_file())
 
 
 def profile_names(root: Path) -> list[str]:
@@ -156,7 +156,7 @@ def model_mismatches(paths: Iterable[Path]) -> list[str]:
 def profile_mismatches(paths: Iterable[Path]) -> list[str]:
     """Reports whose `profile` is not the one their rehearsal directory names.
 
-    CI uploads `<root>/sdga-rehearsal-<profile>/report.json` as one tree, and the summary
+    CI uploads `<root>/sdga-rehearsal-<profile>/profile-report.json` as one tree, and the summary
     keys missing profiles and weights off the report's own field. A report that moved
     would make the directory it sits in look present while describing another run.
     """
@@ -183,7 +183,7 @@ def profile_mismatches(paths: Iterable[Path]) -> list[str]:
 def outside_rehearsal_dirs(paths: Iterable[Path]) -> list[str]:
     """Reports that do not sit in a `sdga-rehearsal-<profile>` directory, one line each.
 
-    CI uploads one tree of `<root>/sdga-rehearsal-<profile>/report.json`, and
+    CI uploads one tree of `<root>/sdga-rehearsal-<profile>/profile-report.json`, and
     `profile_mismatches` can only compare a report with the directory it sits in. A report
     filed anywhere else claims a profile no directory names, so nothing contradicts it.
     """

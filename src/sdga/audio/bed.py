@@ -9,17 +9,20 @@ Two backends, one seam:
 * `TextureBedBackend` — offline and deterministic. Sustained chord voices with slow amplitude
   drift and a filtered noise wash: no rhythm, no melody, no soundfont. It is what lets the
   whole bed path run in CI, and it is a real texture rather than silence.
-* `MusicGenBackend` — a local MusicGen (AudioCraft) service over HTTP. In-process MusicGen
-  would mean importing torch, which the pipeline never does, so the model lives behind a
-  small service and this is its client. The contract is deliberately tiny:
+* `HttpBedBackend` — a local model service over HTTP. In-process inference would mean
+  importing torch, which the pipeline never does, so the model lives behind a small service
+  and this is its client. The contract is deliberately tiny:
 
       GET  {url}/health   -> {"model": "...", "sample_rate": 32000}
       POST {url}/generate -> WAV bytes, given
            {"prompt", "negative_prompt", "duration_s", "sample_rate", "seed"}
 
-  Any wrapper around `audiocraft`'s generator can serve it. When the service is absent,
+  Any wrapper around the model's generator can serve it. When the service is absent,
   `probe()` reports a gap with the remedy and `generate()` raises `missing_capability` — a
   soundtrack must not silently fall back to a different instrument.
+* `AceStepBackend` — the same contract, pointed at ACE-Step 1.5 (MIT weights). It is the
+  shipping provider: MusicGen's weights are non-commercial, so `sdga publish` refuses a
+  MusicGen pack unless it is a prototype (docs/16-audio-provider-decision.md).
 
 A bed of the wrong duration is fitted by the caller (cut or padded to the loop length). A bed
 of the wrong sample rate is resampled to the project rate: the melody stays sample-exact, and
@@ -128,13 +131,18 @@ def render_texture(request: BedRequest) -> Audio:
 
 
 @dataclass(frozen=True)
-class MusicGenBackend:
-    """HTTP client for a local MusicGen service. No torch, no audiocraft import."""
+class HttpBedBackend:
+    """HTTP client for a local bed service. No torch, no model library import.
+
+    `service` is the name used in messages and remedies, so a missing ACE-Step service does
+    not tell the reader to start MusicGen.
+    """
 
     url: str = "http://127.0.0.1:8765"
     sample_rate: int = 32000
     timeout_s: float = 600.0
     kind: str = "musicgen"
+    service: str = "MusicGen"
 
     @property
     def base(self) -> str:
@@ -176,11 +184,11 @@ class MusicGenBackend:
             gaps.append(
                 CapabilityGap(
                     kind="service",
-                    item="musicgen",
-                    detail=f"no MusicGen service at {self.base}: {exc}",
+                    item=self.kind,
+                    detail=f"no {self.service} service at {self.base}: {exc}",
                     remedy=(
-                        "start a MusicGen service that serves GET /health and POST /generate, "
-                        "then set [audio] bed_url; or use [audio] bed = 'texture'"
+                        f"start a service for {self.service} that serves GET /health and POST "
+                        "/generate, then set [audio] bed_url; or use [audio] bed = 'texture'"
                     ),
                 )
             )
@@ -222,20 +230,20 @@ class MusicGenBackend:
             detail = exc.read()[:300].decode("utf-8", "replace")
             raise BackendError(
                 "execution_error",
-                f"MusicGen returned HTTP {exc.code}: {detail or exc.reason}",
+                f"{self.service} returned HTTP {exc.code}: {detail or exc.reason}",
                 remedy="check the service console; the request body is in this run's record",
             ) from None
         except (urllib.error.URLError, OSError) as exc:
             raise BackendError(
                 "unreachable",
-                f"MusicGen at {self.base} failed: {exc}",
+                f"{self.service} at {self.base} failed: {exc}",
                 remedy="start the service, then re-run",
             ) from None
 
         if content_type not in WAV_TYPES or not body.startswith(b"RIFF"):
             raise BackendError(
                 "bad_output",
-                f"MusicGen returned {content_type!r} ({len(body)} bytes), not a WAV file",
+                f"{self.service} returned {content_type!r} ({len(body)} bytes), not a WAV file",
                 remedy="the service must answer POST /generate with audio/wav bytes",
             )
 
@@ -246,6 +254,22 @@ class MusicGenBackend:
         if audio.sample_rate != request.sample_rate:
             write_wav(target, resample(audio, request.sample_rate))
         return target
+
+
+@dataclass(frozen=True)
+class MusicGenBackend(HttpBedBackend):
+    """A local MusicGen (AudioCraft) service. Non-commercial weights: prototype only."""
+
+    kind: str = "musicgen"
+    service: str = "MusicGen"
+
+
+@dataclass(frozen=True)
+class AceStepBackend(HttpBedBackend):
+    """A local ACE-Step 1.5 service. MIT weights, so a pack from it may ship."""
+
+    kind: str = "ace-step"
+    service: str = "ACE-Step"
 
 
 @dataclass(frozen=True)
@@ -273,13 +297,17 @@ def build_bed_backend(kind: str, *, url: str, sample_rate: int, timeout_s: float
         return TextureBedBackend(sample_rate=sample_rate)
     if kind == "musicgen":
         return MusicGenBackend(url=url, sample_rate=sample_rate, timeout_s=timeout_s)
-    raise ValueError(f"unknown bed backend {kind!r}; known: none, texture, musicgen")
+    if kind == "ace-step":
+        return AceStepBackend(url=url, sample_rate=sample_rate, timeout_s=timeout_s)
+    raise ValueError(f"unknown bed backend {kind!r}; known: none, texture, musicgen, ace-step")
 
 
 __all__ = [
     "WAV_TYPES",
+    "AceStepBackend",
     "BedBackend",
     "BedRequest",
+    "HttpBedBackend",
     "MusicGenBackend",
     "NoBedBackend",
     "TextureBedBackend",
