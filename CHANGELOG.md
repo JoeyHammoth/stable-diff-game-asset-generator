@@ -221,6 +221,9 @@ All notable changes to this project are documented here. The format follows
 - Docs and the example config that list `[audio] bed` choices now give all four values that
   `sdga.toml` accepts: `none`, `texture`, `ace-step`, and `musicgen`. `docs/16` no longer says
   the example uses MusicGen, and the open-ticket status table notes the #80 merge.
+- `docs/04-pipeline-stages.md` lists the `bg_remove` op, the `grid_consistency` gate, and the
+  `duration_exact` gate in its tables, and `docs/03-contracts-and-schemas.md` shows a failed
+  job's `run.json` record with its `error` fields.
 - A failed job's `error` record now keeps the error's `remedy` when it has one, and a test
   asserts that both missing-bed remedies name `ace-step`.
 - `docs/10-modernization-roadmap.md` has a current status table for the four open tickets:

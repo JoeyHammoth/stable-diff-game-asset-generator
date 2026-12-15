@@ -355,7 +355,29 @@ a cache hit requires an identical hash **and** an identical `profile_hash`.
 }
 ```
 
-A job with `status: rejected` keeps its `gates` so the reason is auditable.
+A job with `status: rejected` keeps its `gates` so the reason is auditable. A job that fails
+before gates has no `gates`; it carries `error` instead:
+
+```json
+{
+  "asset_id": "music/theme",
+  "kind": "music_track",
+  "candidate": 0,
+  "recipe": null,
+  "request_hash": "sha256:c0d3…",
+  "seed": 2749810337,
+  "status": "failed",
+  "cached": false,
+  "source": "generated",
+  "retries": [],
+  "error": {
+    "kind": "missing_capability",
+    "detail": "music/theme: bed 'musicgen' is configured but not available",
+    "payload": {},
+    "remedy": "set [audio] bed = 'none', 'texture', 'musicgen' or 'ace-step' and check doctor"
+  }
+}
+```
 
 `source` says where the raw artifact came from: `generated` (this run rendered it), `cache`
 (the stage-2 cache), `backend` (the server already had it, found via `/history` on resume), or

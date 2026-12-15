@@ -161,6 +161,7 @@ chain per asset kind. Every op is independently testable with a fixture and a go
 | `depth_to_normal` | blur σ=1 → Sobel gradients → `n = normalize([-gx*s, -gy*s, 1])` → `rgb = n*0.5+0.5` | Depth ≠ normal. See §4.3 |
 | `pad_to_grid` | pad/crop to a multiple of `grid`, anchored per kind | Prevents 31×32 assets |
 | `despeckle` | remove isolated pixels whose 4-neighbours all differ, below `min_area` | Optional; off by default |
+| `bg_remove` | flood-fill the most common border colour away from the edges, within `bg_tolerance` (24) | Optional authoring cleanup; off by default. It does not cut a background the prompt asked to make transparent |
 
 Chains per kind (defaults, overridable in spec):
 
@@ -235,6 +236,7 @@ verify once with a `normal_sphere` fixture and then trust the flag.
 | `grid_divisible` | `w % grid == 0 and h % grid == 0` | error |
 | `frame_count` | `len(frames) == spec.frames`; sheet dims match `layout` | error |
 | `frames_aligned` | anchor y-coordinate within ±1 px across frames | error |
+| `grid_consistency` | every frame re-infers the same fake-pixel scale; spread ≤ `grid_scale_tolerance`. Skips when the raw source is missing, the asset is a single frame, or fewer than two frames show a grid | error |
 | `palette_conformance` | `set(unique_rgb) ⊆ palette`; value = count | error |
 | `max_unique_colors` | `len(unique_rgb) <= threshold` | error |
 | `alpha_required` | alpha channel exists; `mean(alpha==0) > 0.05` | error |
@@ -246,6 +248,7 @@ verify once with a `normal_sphere` fixture and then trust the flag.
 | `audio_peak` | `peak_dbfs` within ±0.5 of target | error |
 | `audio_loop_seam` | `|x[-1] - x[0]| <= 3 * median(|diff(x)|)`; the wrap-window level drop is reported as `level_drop_db` but does not fail, because a rest at the seam and a fade-out are identical by level | error |
 | `audio_clip` | `count(|x| >= 1.0) == 0` | error |
+| `duration_exact` | `duration_s` within `duration_tolerance_ms` of `duration_s` (SFX) or `music.target_s` (music track); skipped when none is declared | error |
 | `beat_alignment` | `len(x)` within 1 sample of `bars * beats * 60 / bpm * sr` | error |
 
 Gates never repair. If `palette_conformance` fails it means `palette_snap` was skipped or a
