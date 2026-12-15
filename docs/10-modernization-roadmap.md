@@ -204,7 +204,8 @@ the scheduled job does not rely on untested inline shell.
 
 ## How to read the live backlog
 
-The GitHub issues are the source of truth. The current tranche mirrors the phases above:
+The GitHub issues are the source of truth. The current tranche mirrors the phases above; in
+this table, "Blocked by" is the planning dependency, not the live blocker:
 
 | Ticket | Phase | Intent | Blocked by |
 |---|---|---|---|
@@ -235,3 +236,18 @@ Labels used by the programme:
 | `needs:decision` | A human must choose a licence/product posture |
 
 The [StableDiff board](https://github.com/users/JoeyHammoth/projects/15) holds the current status.
+
+## Open tickets today
+
+As of 2026-12-15, four tickets are open. All four need a real GPU run, so none can close in
+GPU-free CI. The GPU-free halves of #26 and #27 are merged. Here is what stops each one and the
+smallest step that moves it.
+
+| Ticket | Blocked by | Who must act | Smallest next step |
+|---|---|---|---|
+| [#24](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/24) M2: FLUX.2 klein 4B profile | No GPU runner; the local RTX 4060 Laptop has 8188 MiB against the ~13 GB the model needs; no registered pixel LoRA | Owner: provide the GPU and decide the adapter | Approve a pixel-LoRA candidate, then run `tools/live_smoke.py` for this profile on a GPU with ~13 GB |
+| [#26](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/26) M4: Wan 2.2 motion route | No GPU runner; no reviewed Wan 2.2 checkpoint row; the full chain is a 24 GB-class workflow | Owner: choose the checkpoint and the card | Review one Wan 2.2 checkpoint from primary sources, generate one walk clip, and pass its frames to `tools/motion_sheet.py` |
+| [#27](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/27) M5: commercial-safe audio provider | Provider decision is open on scope; no live ACE-Step run | Owner: answer the scope questions; GPU owner: run the check | Accept ACE-Step 1.5, answer the three open questions in [Audio provider decision](16-audio-provider-decision.md#open-questions-for-the-owner), then run its shim check |
+| [#32](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/32) M10: RD Flow 64 anchor | No GPU runner; prototype-pack publication is not decided | Owner: decide publication and provide the node pack; GPU owner: run the comparison | Decide whether a non-commercial prototype pack may be published, then compare RD Flow 64 with the FLUX profile on a GPU |
+
+"GPU owner" is the owner of the machine that has a GPU.
