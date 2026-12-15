@@ -46,10 +46,14 @@ python tools/motion_sheet.py --frames runs/walk/frames --columns 4 --rows 2 \
 ```
 
 The report records the input frame count, the loop period, the foot line, the grid, the sheet
-size, and where the sheet was written. A missing or invalid flag returns exit code 2. A frame
-the route cannot use, such as a name with no number or a clip that does not loop, returns exit
-code 3 with the reason on standard error. The frames it expects still come from the open half:
-no Wan 2.2 clip has been generated yet.
+size, and where the sheet was written. Its keys are `input_frames`, `frames`, `period`,
+`foot_line`, `columns`, `rows`, `sheet_size`, and `sheet`. `--tolerance` sets the loop match
+tolerance (default 0.02).
+
+The exit codes match the project contract: `0` means the sheet was written, `2` means a flag is
+missing or invalid, and `3` means a frame cannot be used. For this tool, `3` is the unavailable
+input case, the same class as `3` in the CLI contract; the reason is printed on standard error.
+The frames it expects still come from the open half: no Wan 2.2 clip has been generated yet.
 
 ## What is still open
 

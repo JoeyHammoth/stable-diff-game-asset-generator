@@ -218,6 +218,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- `docs/10-modernization-roadmap.md` has a current status table for the four open tickets:
+  what blocks each one, who must act, and the smallest next step.
+- `docs/16-audio-provider-decision.md` has a one-session manual smoke test for the ACE-Step
+  shim, from starting `acestep-api` to reading the audio gates in `run.json`.
+- Docs that name the new tools now agree on file names, flags, and exit codes:
+  `docs/18-motion-route.md` states all three exit codes and the report keys,
+  `docs/04-pipeline-stages.md` states the shim's HTTP answers, and
+  `docs/documentation-map.md` lists the motion route page.
 - The README is rebuilt around a three-step quick start, a scannable feature table, a native
   Mermaid pipeline diagram and one alert; the stale test counts are replaced with the current 485.
 - The docs site landing page is rebuilt with a hero, a real quick-start transcript, the pipeline
