@@ -121,9 +121,10 @@ palette; the existing pose path still passes; the docs explain the trade-off.
 **Hardware note:** the full Wan + Krea chain is a 24 GB-class workflow. Do not advertise it as an
 8 GB path without measured evidence.
 
-**Status:** the frames-to-sheet half is implemented as `src/sdga/motion.py` (numerical frame
-order, one loop period, foot-line stabilisation, sheet assembly) with tests that need no GPU.
-The Wan recipe family and the live run are open. See [Motion route](18-motion-route.md).
+**Status:** the frames-to-sheet half is implemented as `src/sdga/motion.py` with the
+`tools/motion_sheet.py` command (numerical frame order, one loop period, foot-line
+stabilisation, sheet assembly), with tests that need no GPU. The Wan recipe family and the live
+run are open. See [Motion route](18-motion-route.md).
 
 ---
 
@@ -143,8 +144,9 @@ The Wan recipe family and the live run are open. See [Motion route](18-motion-ro
 provider; MusicGen output is refused for a shipping pack by default.
 
 **Status:** the provider choice is proposed in [Audio provider decision](16-audio-provider-decision.md).
-The `ace-step` client and the refusal of a MusicGen shipping pack are implemented and tested;
-issue [#27](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/27) stays open
+The `ace-step` client, the `tools/ace_step_server.py` reference shim, and the refusal of a
+MusicGen shipping pack are implemented and tested; issue
+[#27](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues/27) stays open
 until a live run records its gates.
 
 ---

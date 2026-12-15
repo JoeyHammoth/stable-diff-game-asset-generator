@@ -43,6 +43,14 @@ All notable changes to this project are documented here. The format follows
   refusal for a MusicGen pack unless it is a prototype.
 - `src/sdga/motion.py`: numerical frame order, one loop period, foot-line stabilisation, and
   sheet assembly for video-sourced cycles, with tests that need no GPU.
+- `tools/motion_sheet.py`, a command-line caller for the motion route. It reads numbered frames
+  or a directory of them, writes a sheet PNG and a JSON report of the inferred period, foot
+  line, grid, and sheet size, and returns 2 for a missing or invalid flag or 3 for a frame it
+  cannot use. It needs no GPU.
+- `tools/ace_step_server.py`, a reference shim that serves sdga's `/health` + `/generate` bed
+  contract from an ACE-Step 1.5 API server (`acestep-api`). It submits an instrumental,
+  fixed-seed WAV task, polls for the result, and returns the WAV without importing torch. It
+  was tested against a stub upstream, not real weights.
 - A boundary test for RD Flow 64: the register row, the commercial refusal, and the
   non-shippable prototype pack.
 - `[style.external_model]` for primary models a custom node loads instead of a ComfyUI
