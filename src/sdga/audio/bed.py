@@ -286,7 +286,7 @@ class NoBedBackend:
         raise BackendError(
             "missing_capability",
             "bed generation is disabled",
-            remedy="set [audio] bed = 'texture' or 'musicgen'",
+            remedy="set [audio] bed = 'texture', 'musicgen' or 'ace-step'",
         )
 
 
