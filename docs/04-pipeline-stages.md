@@ -370,6 +370,7 @@ A bed is a texture, not a second tune: its request carries the track prompt with
 prompt that forbids a lead melody, it is fitted to the same `render_s` as the melody, and it is
 mixed at a fixed gain. `[audio] bed` chooses where it comes from:
 
+- `none` — the melody alone. The default, and a real choice rather than a gap.
 - `texture` — offline and deterministic (sustained chord voices and a filtered noise wash).
   This is what runs in CI, so the bed path is gated without a GPU or a model.
 - `ace-step` — a local ACE-Step 1.5 service over HTTP, with the same contract as `musicgen`.

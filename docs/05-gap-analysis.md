@@ -384,7 +384,8 @@ three conclusions without changing the structural fix:
    the missing implementation are in [08-pipeline-landscape-2026.md](08-pipeline-landscape-2026.md).
 3. **Audio licensing invalidates MusicGen for shipping.** Its code is MIT, but its released weights
    are non-commercial. ACE-Step 1.5 (MIT) and Stable Audio 3 (Community Licence, revenue-capped)
-   are the current candidates. The bed path stays as a prototype; see [licensing](licensing.md).
+   are the current candidates. MusicGen stays prototype-only, ACE-Step 1.5 is the proposed
+   shipping provider, and the offline synth stays the default; see [licensing](licensing.md).
 
 The original finding still holds: the project's value is the deterministic, gated, provenance-rich
 half after the sampler. New models enter through recipes and live evaluations, not by weakening

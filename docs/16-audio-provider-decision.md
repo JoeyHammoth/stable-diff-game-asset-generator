@@ -14,7 +14,7 @@
 
 ## The problem
 
-The shipping example still reaches for MusicGen, whose released weights are
+MusicGen's released weights are
 CC-BY-NC-4.0. The
 [register](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/blob/main/model-register.yaml)
 marks that row `prohibited` for model,
