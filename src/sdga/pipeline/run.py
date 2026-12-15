@@ -325,7 +325,10 @@ def execute_audio_job(
                 raise BackendError(
                     "missing_capability",
                     f"{request.asset_id}: bed {bed_kind!r} is configured but not available",
-                    remedy="set [audio] bed = 'none', 'texture' or 'musicgen' and check doctor",
+                    remedy=(
+                        "set [audio] bed = 'none', 'texture', 'musicgen' or 'ace-step' "
+                        "and check doctor"
+                    ),
                 )
             bed_dest = run_dir / "raw" / f"{name}.bed.wav"
             if entry is not None and cache is not None:

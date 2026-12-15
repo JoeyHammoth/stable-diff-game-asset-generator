@@ -260,6 +260,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The bed remedies from `NoBedBackend.generate` and the pipeline's missing-bed error now name
+  `ace-step`, so they match the four bed kinds that `sdga.toml` accepts.
 - Commands that default to the latest run now pick the record written last instead of the largest
   run id, so a resumed run is not shadowed by a newer run that finished earlier.
 - `tools/live_smoke.py` asks `sdga.pack.latest_pack` for the newest pack, so that rule exists once.
