@@ -29,6 +29,7 @@ MkDocs Material.
 | [17-rdflow64-boundary.md](17-rdflow64-boundary.md) | How is RD Flow 64 kept non-commercial and separate from the shipping profile? | decision record; no live run |
 | [18-motion-route.md](18-motion-route.md) | How do frames from a video model become one loopable sheet? | frames-to-sheet half implemented; Wan 2.2 half open |
 | [licensing.md](licensing.md) | How do code, model, data, and output rights interact? | current |
+| [changelog.md](changelog.md) | What changed recently? Rendered from `CHANGELOG.md` by a snippet, so there is one source. | generated |
 | [stable-diffusion-pixel-art-pipeline.md](stable-diffusion-pixel-art-pipeline.md) | The original end-to-end guide: models, nodes, prompt craft, music layers, Godot setup | reference |
 | [research/open-source-2d-game-asset-pipeline-dec-2026.md](research/open-source-2d-game-asset-pipeline-dec-2026.md) | The full December 2026 research input retained verbatim | reference |
 
@@ -45,7 +46,11 @@ included into the site with snippets, so `CONTRIBUTING.md`, `SECURITY.md`, and `
 have one source of truth.
 
 The repository wiki is authored in `docs/wiki/` and published by `.github/workflows/wiki.yml`. It
-holds the FAQ, troubleshooting, recipes and glossary, and links back here for anything canonical.
+holds the FAQ, troubleshooting, recipes, glossary and guides, and links back here for canonical
+depth. `Changelog.md` and `Roadmap.md` are generated from `CHANGELOG.md` and
+`docs/10-modernization-roadmap.md` by `tools/wiki_sync.py`; docs-lint fails when either copy is
+stale. Math uses `$...$`/`$$...$$` (KaTeX here, GitHub's native renderer on GitHub) and diagrams
+use ```mermaid fences in both places.
 The banner, social card and font sources are generated or stored under `.github/assets/` and
 `docs/assets/`; `DOCS_AUDIT.md` records how they are produced and what was verified.
 

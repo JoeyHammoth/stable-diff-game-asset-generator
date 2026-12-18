@@ -62,8 +62,8 @@ guide's approach, these fail.
 
 Fast, high-value, and hard to fake:
 
-1. **`palette_snap` is idempotent.** `snap(snap(x)) == snap(x)` for random images.
-2. **`palette_snap` never invents a colour.** `set(unique(snap(x))) ⊆ palette`.
+1. **`palette_snap` is idempotent.** $\operatorname{snap}(\operatorname{snap}(x)) = \operatorname{snap}(x)$ for random images.
+2. **`palette_snap` never invents a colour.** $\mathrm{unique}(\operatorname{snap}(x)) \subseteq P$.
 3. **`plan` is byte-stable.** Two runs, identical input ⇒ identical `plan.json`.
 4. **Seeds are independent.** Adding an unrelated asset does not change any existing seed.
 5. **Style-hash scope.** Changing `[backend].max_concurrency` keeps the hash; changing one anchor
@@ -71,7 +71,7 @@ Fast, high-value, and hard to fake:
 6. **Recipe binder is type-preserving.** A numeric slot yields a JSON number, not `"512"`.
 7. **Pack is byte-identical on republish** (excluding `created`, `pack_id`).
 8. **`frame_grid` round-trips.** Split then reassemble with no pixel change.
-9. **`loop_crossfade` output length** equals `L - fade`, and the wrap delta is under the gate
+9. **`loop_crossfade` output length** equals $L - \text{fade}$, and the wrap delta is under the gate
    threshold for a compatible input.
 10. **Gate determinism.** Same file + spec ⇒ same result, twice, no ordering dependence.
 

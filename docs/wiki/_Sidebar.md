@@ -1,10 +1,21 @@
 ## Wiki
 
 - [Home](Home)
+- [Changelog](Changelog)
+- [Roadmap](Roadmap)
 - [FAQ](FAQ)
 - [Troubleshooting](Troubleshooting)
 - [Recipes and examples](Recipes-and-Examples)
 - [Glossary](Glossary)
+
+## Guides in the wiki
+
+- [Architecture](Architecture)
+- [Pipeline stages](Pipeline-Stages)
+- [Operations](Operations)
+- [Licensing](Licensing)
+- [The 2026 landscape](2026-Landscape)
+- [Contributing](Contributing)
 
 ## Canonical docs
 

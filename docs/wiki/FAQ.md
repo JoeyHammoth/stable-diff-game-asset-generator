@@ -60,6 +60,14 @@ Security reports follow
 [SECURITY.md](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/blob/main/SECURITY.md)
 and never a public issue.
 
+### Where can I see what changed and what comes next?
+
+The [Changelog](Changelog) page is generated from `CHANGELOG.md` on each wiki sync, and the
+[Roadmap](Roadmap) page is generated from the modernization roadmap. The
+[project board](https://github.com/users/JoeyHammoth/projects/15) and
+[issues](https://github.com/JoeyHammoth/stable-diff-game-asset-generator/issues) hold the live
+state of the open work.
+
 ### Why is the README not the full manual?
 
 The README is the front door: what it is, a three-step start, and links. The

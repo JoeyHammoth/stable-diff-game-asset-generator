@@ -33,3 +33,6 @@ jobs:
       # seconds and cannot be broken by a resolver.
       - name: Relative links and anchors resolve
         run: python tools/docs_links.py
+
+      - name: Generated wiki pages are current
+        run: python tools/wiki_sync.py --check

@@ -53,8 +53,8 @@ python tools/model_register.py check --docs docs/09-model-register.md
    still non-commercial.
 2. **Check output rights separately from model rights.** RD Flow 64 is the clearest example:
    non-commercial weights, commercially usable outputs, no training on outputs.
-3. **Check revenue caps.** Krea 2 is US$1M; FLUX 3 Klein is reported at US$5M; Stable Audio 3 is
-   US$1M. Caps are usually company-wide, trailing, and include affiliates.
+3. **Check revenue caps.** Krea 2 is US\$1M; FLUX 3 Klein is reported at US\$5M; Stable Audio 3 is
+   US\$1M. Caps are usually company-wide, trailing, and include affiliates.
 4. **Honour deployer duties.** Krea 2 requires content filtering or equivalent review.
 5. **Keep training-data rights.** Open-source game code does not license the game's art for ML
    training. Record CC0/CC-BY/commissioned provenance.

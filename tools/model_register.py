@@ -292,7 +292,9 @@ def render_markdown(updated: str, components: Sequence[Component]) -> str:
             "",
         ]
     )
-    return "\n".join(lines)
+    # `$` starts inline math on the docs site and on GitHub, so a money cap in the
+    # generated Markdown is escaped; plain-text LICENSES.md keeps the unescaped label.
+    return "\n".join(lines).replace("US$", "US\\$")
 
 
 def check(
