@@ -74,6 +74,7 @@ nav:
       - Model and tool register: 09-model-register.md
       - Review of the source guide: 05-gap-analysis.md
   - Project:
+      - Changelog: changelog.md
       - Licensing: licensing.md
       - Contributing: contributing.md
       - Security: security.md
@@ -96,6 +97,10 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
+  # `$...$` and `$$...$$` become KaTeX delimiters in the HTML; assets/js/math-init.js
+  # renders them in the browser. Generic mode keeps GitHub and MkDocs on one syntax.
+  - pymdownx.arithmatex:
+      generic: true
   - pymdownx.snippets:
       base_path:
         - .
@@ -117,10 +122,14 @@ plugins:
   - search
 
 extra_css:
+  - assets/katex/katex.min.css
   - assets/extra.css
 
 extra_javascript:
-  # Self-hosted, so a diagram never depends on a third-party CDN being reachable.
+  # Self-hosted, so math and diagrams never depend on a third-party CDN being reachable.
+  - assets/katex/katex.min.js
+  - assets/katex/auto-render.min.js
+  - assets/js/math-init.js
   - assets/js/mermaid.min.js
   - assets/js/mermaid-init.js
 

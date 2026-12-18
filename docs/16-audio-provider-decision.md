@@ -30,8 +30,8 @@ re-derive their terms.
 | | ACE-Step 1.5 | Stable Audio 3 (Small, Small-SFX) |
 |---|---|---|
 | Licence | MIT | Stability AI Community License |
-| Model use | allowed | capped at US$1M annual revenue |
-| Output use | allowed | capped at US$1M annual revenue |
+| Model use | allowed | capped at US\$1M annual revenue |
+| Output use | allowed | capped at US\$1M annual revenue |
 | Training use | allowed | restricted |
 | Register status | recommended | recommended |
 | Fits | full-song beds, covers, repaint, reference audio | short beds and on-device SFX |
@@ -152,7 +152,7 @@ checkpoint name, and the command that answered.
 ## What would reverse it
 
 - A live run where the generated bed does not hold the authored loop period after processing.
-- The project's annual revenue crossing US$1M while Stable Audio 3 is the only provider that
+- The project's annual revenue crossing US\$1M while Stable Audio 3 is the only provider that
   fits a requirement. That is a re-decision, not a silent switch of provider.
 - ACE-Step shipping a checkpoint whose terms differ from the repository licence. The register
   names the weights, not the project.

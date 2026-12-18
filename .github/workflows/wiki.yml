@@ -3,7 +3,11 @@ name: wiki
 on:
   push:
     branches: [main]
-    paths: ["docs/wiki/**"]
+    paths:
+      - "docs/wiki/**"
+      - "CHANGELOG.md"
+      - "docs/10-modernization-roadmap.md"
+      - "tools/wiki_sync.py"
   workflow_dispatch:
 
 permissions:
@@ -20,6 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Generated wiki pages are current
+        run: python3 tools/wiki_sync.py --check
+
       - name: Publish docs/wiki to the wiki repository
         env:
           WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
@@ -28,9 +35,10 @@ jobs:
             echo "::notice::WIKI_TOKEN is not set; skipping the wiki sync."
             exit 0
           fi
+          python3 tools/wiki_sync.py --stage /tmp/wiki-stage
           git clone --depth 1 \
             "https://x-access-token:${WIKI_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" /tmp/wiki
-          rsync -a --delete --exclude '.git' --exclude 'README.md' docs/wiki/ /tmp/wiki/
+          rsync -a --delete --exclude '.git' --exclude 'README.md' /tmp/wiki-stage/ /tmp/wiki/
           cd /tmp/wiki
           git config user.name "docs-bot"
           git config user.email "docs-bot@users.noreply.github.com"

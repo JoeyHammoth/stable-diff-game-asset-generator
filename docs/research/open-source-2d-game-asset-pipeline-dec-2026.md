@@ -21,7 +21,7 @@ The older default (SD 1.5 / SDXL + a pixel-art LoRA in A1111, then nearest-neigh
 | Stage | What you wrote | Verified? | Notes / corrections |
 |---|---|---|---|
 | 1a | RD Flow 64 via `Retro-Diffusion/rd-flow-64` ComfyUI node for 64×64 base sprites | ✅ Real (271M params, native 64×64, own palette, real alpha, ComfyUI nodes in the repo) | **Weights are non-commercial** (code is MIT). Generated images are yours, including commercial use, but you may not use outputs to train any AI model. Retro Diffusion says to use its hosted service for commercial *use of the model*. Also: it only does 64×64, and the authors list limited seed variation and weaker opaque scenes. The 120–200 word captions are required, but the expansion is done by an **external LLM** (Ollama, LM Studio, OpenRouter, etc.) through its Caption Writer node. Qwen3-VL is its *text encoder*, not a built-in prompt expander. |
-| 1b | FLUX.1 Dev "or FLUX 3 Klein" + pixel LoRA at 1024², solid white/#00FF00 | ✅ Names are real (my earlier draft was wrong here) | **FLUX 3 Image Klein** (5.6B, 15 Oct 2026) is real: open weights under the **FLUX Kommunity License** (free commercial output use only below US$5M annual revenue; fine-tuning/distribution limits). FLUX.1 Dev is non-commercial. FLUX.2 klein 4B remains the only fully permissive (Apache 2.0) FLUX option. Pick by your revenue and licensing needs. |
+| 1b | FLUX.1 Dev "or FLUX 3 Klein" + pixel LoRA at 1024², solid white/#00FF00 | ✅ Names are real (my earlier draft was wrong here) | **FLUX 3 Image Klein** (5.6B, 15 Oct 2026) is real: open weights under the **FLUX Kommunity License** (free commercial output use only below US\$5M annual revenue; fine-tuning/distribution limits). FLUX.1 Dev is non-commercial. FLUX.2 klein 4B remains the only fully permissive (Apache 2.0) FLUX option. Pick by your revenue and licensing needs. |
 | 2 | Qwen-Image-Edit + OpenPose skeleton per frame, batch mode | ✅ Plausible and in use | Community workflows use Qwen-Image-Edit (2509/2511) with DWPose/OpenPose references to force poses. Strict skeleton adherence in a single pass is reported as inconsistent in some forum threads, and ControlNet-style pose conditioning for Qwen-Edit is still being worked out by users. Expect per-frame identity drift and hand/limb defects that need fixing. The newest Qwen-Image 2.1 is under a research-only license per one model card, so check which Qwen version you use. |
 | 2 alt | 2×2 chroma-key grid with FLUX/Qwen, then slice | ✅ Reasonable | Fast for 4-frame loops, but every frame comes from one image, so alignment and per-cell drift are the usual failure points. |
 | 3.1 | `comfyui-rmbg` for background/shadow removal | ✅ | BiRefNet-based removal is the other common choice. |
@@ -33,7 +33,7 @@ The older default (SD 1.5 / SDXL + a pixel-art LoRA in A1111, then nearest-neigh
 **What your workflow leaves out (and what I'd add):**
 1. **Video-model route (Wan 2.2).** Several open repos get motion consistency from image-to-video instead of per-frame pose transfer (see §4.1). It is the main competitor to your Stage 2, and the better choice for walk cycles where timing and gait matter more than exact skeleton control. Pose-transfer wins when you need precise, designed poses (attacks, special moves).
 2. **Grid-recovery tooling** (`proper-pixel-art`, ixpix) in place of or after Stage 3.2.
-3. **Licensing column.** Several named components are restricted: RD Flow 64 weights (non-commercial), FLUX.1 Dev and FLUX.2 klein 9B (non-commercial), FLUX 3 Image Klein (US$5M revenue cap), Krea 2 (community license with a revenue cap), Qwen-Image 2.1 (research-only). Qwen-Image-Edit-2511 is Apache 2.0. See §9.
+3. **Licensing column.** Several named components are restricted: RD Flow 64 weights (non-commercial), FLUX.1 Dev and FLUX.2 klein 9B (non-commercial), FLUX 3 Image Klein (US\$5M revenue cap), Krea 2 (community license with a revenue cap), Qwen-Image 2.1 (research-only). Qwen-Image-Edit-2511 is Apache 2.0. See §9.
 4. **A verification pass:** palette count, alpha fringe, foot-line jitter, loop continuity (first/last frame match).
 
 **Is it "the" SOTA?** I can't verify that any single pipeline is state of the art; no benchmark compares them. It's best described as a **well-designed, current, pose-driven baseline**. A hybrid is probably stronger than either route alone: use RD Flow 64 (if non-commercial) or klein 4B + LoRA for the anchor sprite, Wan 2.2 or Qwen-Edit pose transfer for motion, `proper-pixel-art` for snapping, and Pixelorama for the final polish.
@@ -70,8 +70,8 @@ Diffusion models don't draw on a pixel grid. They paint a high-res image that *l
 | Base model | Pixel-art adapters seen | License notes |
 |---|---|---|
 | **FLUX.2 [klein] 4B** (Jan 2026) | `Limbicnation/pixel-art-lora` (sprite-focused, 4-step inference, Apache 2.0 LoRA), `adirik/pixel-art-lora-flux.2-klein-4B` | Base model is **Apache 2.0**; runs in roughly 8 GB VRAM class hardware per BFL |
-| **FLUX 3 Image Klein** (15 Oct 2026, 5.6B; distilled + Base) | Fresh; check Hugging Face. Trainable on Klein Base with ai-toolkit (`arch: flux3`) or Diffusers; LoRAs also load on the distilled model | **FLUX Kommunity License v1.0**: non-commercial use plus commercial output use for "Qualifying Users" under US$5M gross annual revenue (with affiliates). Gated download. BFL's model card says the exception is not blanket permission for commercial fine-tuning/distribution. INT8 build reportedly runs in 8 GB VRAM. |
-| **Krea 2** (Raw + Turbo, 12.9B DiT, June 2026) | `k2-pixel` pixel-art LoRAs by Envy (run at exactly 1024×1024), used with a grid-collapse refiner node (§11.7) | **Krea 2 Community License** (open weights, not OSI open source): reported US$1M commercial revenue cap and mandatory content filtering; LoRAs count as derivatives. Train LoRAs on Raw, run on Turbo (8 steps). |
+| **FLUX 3 Image Klein** (15 Oct 2026, 5.6B; distilled + Base) | Fresh; check Hugging Face. Trainable on Klein Base with ai-toolkit (`arch: flux3`) or Diffusers; LoRAs also load on the distilled model | **FLUX Kommunity License v1.0**: non-commercial use plus commercial output use for "Qualifying Users" under US\$5M gross annual revenue (with affiliates). Gated download. BFL's model card says the exception is not blanket permission for commercial fine-tuning/distribution. INT8 build reportedly runs in 8 GB VRAM. |
+| **Krea 2** (Raw + Turbo, 12.9B DiT, June 2026) | `k2-pixel` pixel-art LoRAs by Envy (run at exactly 1024×1024), used with a grid-collapse refiner node (§11.7) | **Krea 2 Community License** (open weights, not OSI open source): reported US\$1M commercial revenue cap and mandatory content filtering; LoRAs count as derivatives. Train LoRAs on Raw, run on Turbo (8 steps). |
 | **FLUX.2 [klein] 9B** | `artificialguybr/PIXELART-REDMOND-FLUXKLEIN9B` (triggers: `Pixel Art, PixArFK`) | 9B base is under the **FLUX Non-Commercial License** |
 | **Qwen-Image 2512** | `prithivMLmods/Qwen-Image-2512-Pixel-Art-LoRA` (trigger: `Pixel Art`) | Earlier Qwen-Image and Qwen-Image-Edit releases are Apache 2.0 (Edit-2511 card confirms); **Qwen-Image 2.1 moved to a research-only license** |
 | **Qwen-Image 2.1** | `Sharm-QwenImage2.1-PixelArt-V2` (Nov 2026) | Base is under the **Qwen Research License** (research/eval only unless licensed). The card's own benchmark shows the LoRA did *not* beat the base, and it doesn't establish reliable transparency. Treat as experimental. |
@@ -268,7 +268,7 @@ Cheap, tiny, no licensing ambiguity. Ideal when you want a consistent 8/16-bit p
 ## 9. Licensing gotchas (the part that bites at ship time)
 
 1. **Base model ≠ LoRA license.** A permissive LoRA on a non-commercial base is still non-commercial. (FLUX.2 klein 9B and Qwen research-licensed bases are the usual traps.)
-2. **RD Flow 64 weights are non-commercial** (code MIT); outputs are yours but can't be used to train models. **FLUX.1 Dev** and **FLUX.2 klein 9B** are also non-commercial. **FLUX 3 Image Klein** (US$5M cap), **Krea 2** (reported US$1M cap + mandatory content filtering) and **LTX-2.x** (paid above US$10M) are revenue-capped community licenses. **Qwen-Image 2.1** is research-only, while Qwen-Image-Edit-2511 and Wan 2.2 are Apache 2.0. **BRIA RMBG-2.0** (and rembg's default model) is non-commercial; BiRefNet and BEN2 are MIT. **SAM 3.x** uses Meta's own gated SAM License.
+2. **RD Flow 64 weights are non-commercial** (code MIT); outputs are yours but can't be used to train models. **FLUX.1 Dev** and **FLUX.2 klein 9B** are also non-commercial. **FLUX 3 Image Klein** (US\$5M cap), **Krea 2** (reported US\$1M cap + mandatory content filtering) and **LTX-2.x** (paid above US\$10M) are revenue-capped community licenses. **Qwen-Image 2.1** is research-only, while Qwen-Image-Edit-2511 and Wan 2.2 are Apache 2.0. **BRIA RMBG-2.0** (and rembg's default model) is non-commercial; BiRefNet and BEN2 are MIT. **SAM 3.x** uses Meta's own gated SAM License.
 3. **MusicGen weights are non-commercial**, even though the code is MIT.
 4. **Stability Community License**: free commercial use under ~$1M revenue; above that you need an enterprise license.
 5. **OpenRAIL-M** (SDXL-era LoRAs): commercial use allowed with use restrictions; read them.
@@ -317,7 +317,7 @@ Legend for **Fit**: ★★★ = core to a modern pixel-sprite pipeline, ★★ =
 
 | Model | Size / notes | License | Role |
 |---|---|---|---|
-| **FLUX 3 Image Klein** (Oct 2026) | 5.6B; T2I + editing + up to 10 reference images; INT8 ≈ 8 GB | FLUX Kommunity (US$5M cap) | Newest compact generator/editor; multi-reference helps character consistency |
+| **FLUX 3 Image Klein** (Oct 2026) | 5.6B; T2I + editing + up to 10 reference images; INT8 ≈ 8 GB | FLUX Kommunity (US\$5M cap) | Newest compact generator/editor; multi-reference helps character consistency |
 | **FLUX.2 [klein] 4B / 4B Base** | ~8 GB class; Base for LoRA training | Apache 2.0 | Safest fully-permissive generator for sprites |
 | **FLUX.2 [klein] 9B, [dev]; FLUX.1 dev** | Higher quality | Non-commercial | Prototyping only |
 | **Krea 2 Raw / Turbo** | 12.9B DiT, Turbo = 8 steps; Qwen3-VL-4B text encoder; ~16 GB at 8-bit | Krea 2 Community License | Used in the pixel-video-sprites chain; strong pixel LoRAs |
@@ -333,7 +333,7 @@ Legend for **Fit**: ★★★ = core to a modern pixel-sprite pipeline, ★★ =
 | Model | Notes | License |
 |---|---|---|
 | **Wan 2.2** (A14B I2V/T2V, TI2V-5B) | The default for sprite-motion pipelines: deepest ecosystem (LoRAs, VACE, GGUF, 4-step Lightning LoRAs); ~5 s clips; 5B fits ≈ 8 GB with offloading | Apache 2.0 |
-| **LTX-2.5** (Aug 2026, 22B, native audio) | Needs ≈ 32 GB for best results | LTX-2.x Community; paid above US$10M revenue |
+| **LTX-2.5** (Aug 2026, 22B, native audio) | Needs ≈ 32 GB for best results | LTX-2.x Community; paid above US\$10M revenue |
 | **HunyuanVideo 1.5** (8.3B) | ≈ 14 GB with offloading | Tencent Community License (excludes EU/UK/South Korea per one source) |
 | **MiniMax H3, Kandinsky 6.0, Wan Animate 2** | Mentioned as newer open options; I did not evaluate them for sprites | Check each; Kandinsky 6.0 reported MIT |
 

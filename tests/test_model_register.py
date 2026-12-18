@@ -61,7 +61,7 @@ def test_render_is_stable() -> None:
     second = render_markdown(updated, components)
     assert first == second
     assert "RD Flow 64" in first
-    assert "US$1,000,000" in first
+    assert "US\\$1,000,000" in first
     assert "not legal advice" in first
     assert "RD Flow 64 by Retro Diffusion" in first
 

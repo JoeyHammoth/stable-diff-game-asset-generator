@@ -215,9 +215,20 @@ All notable changes to this project are documented here. The format follows
   guide's node chain and music stack. Directory trees and day schedules stay as text.
 - `DOCS_AUDIT.md`, recording the documentation inventory, the verified commands, and the preset and
   framework decisions behind the overhaul.
+- A generated Changelog page on the documentation site and generated Changelog and Roadmap pages on
+  the wiki, built from `CHANGELOG.md` and `docs/10-modernization-roadmap.md` by `tools/wiki_sync.py`,
+  with a drift check in docs-lint and the wiki workflow.
+- Self-hosted KaTeX rendering for LaTeX math on the documentation site (`docs/assets/katex/` and
+  `docs/assets/js/math-init.js`), with the formulas in docs/04, docs/07 and docs/12 written as
+  LaTeX; GitHub renders the same `$...$` math and Mermaid fences in the README and wiki.
 
 ### Changed
 
+- The wiki pages are no longer pointer stubs: they carry the architecture, pipeline stages with
+  gate formulas and Mermaid diagrams, operations, licensing, landscape and contributing content,
+  and the sidebar links the Changelog and Roadmap.
+- Money caps in Markdown are escaped (`US\$1M`) so enabling math cannot turn a currency range into
+  an equation; `tools/model_register.py` escapes them when it renders docs/09.
 - Docs and the example config that list `[audio] bed` choices now give all four values that
   `sdga.toml` accepts: `none`, `texture`, `ace-step`, and `musicgen`. `docs/16` no longer says
   the example uses MusicGen, and the open-ticket status table notes the #80 merge.

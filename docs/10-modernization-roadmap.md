@@ -131,7 +131,7 @@ run are open. See [Motion route](18-motion-route.md).
 ## Phase M5 — Commercial audio and SFX
 
 **Problem:** the MusicGen bed is useful but non-commercial. The shipping options are Stable Audio
-3 (Community licence, US$1M cap) and ACE-Step 1.5 (MIT).
+3 (Community licence, US\$1M cap) and ACE-Step 1.5 (MIT).
 
 **Work:**
 

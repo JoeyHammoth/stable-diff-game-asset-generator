@@ -39,9 +39,9 @@ the owner's repository, model card, or licence.
 | Claim in the input | Finding | Consequence for this project |
 |---|---|---|
 | FLUX 3 Image Klein is real | **Confirmed.** Black Forest Labs released a 5.6B open-weight model on 15 October 2026, with distilled and Base variants. | Add it as a conditional profile, not a default. Train on Klein Base; run the distilled checkpoint. |
-| FLUX 3 Klein's revenue cap is US$5M | The FLUX Kommunity License is confirmed; the exact cap is **reported by the research input**, not established by the primary snippet reviewed here. | The register marks the row `evidence: secondary` because the exact cap is not in the reviewed snippet. Re-read the licence before shipping. |
+| FLUX 3 Klein's revenue cap is US\$5M | The FLUX Kommunity License is confirmed; the exact cap is **reported by the research input**, not established by the primary snippet reviewed here. | The register marks the row `evidence: secondary` because the exact cap is not in the reviewed snippet. Re-read the licence before shipping. |
 | RD Flow 64 code is MIT, weights non-commercial | **Confirmed, with a naming trap.** The weights use the **RD Flow 64 Model License 1.0** (25 November 2026), not CC BY-NC 4.0: the Hugging Face card body and a third-party roundup still say CC BY-NC 4.0, while `LICENSE.md` and the card's own metadata (`license_name: rd-flow-64-model-license`) say otherwise. Outputs are commercially usable; the model and any derivative are not; outputs may not train another model. The inference code is MIT and the prompt reader is Apache-2.0. | Keep it as a non-commercial anchor-sprite option. Never use its outputs as training data. |
-| Krea 2 has a US$1M commercial cap and content-filtering duty | **Confirmed.** The Community License permits commercial use below US$1M trailing annual revenue and requires filtering or equivalent review. | Conditional profile only. Record the deployer obligation in the pack's licence notes. |
+| Krea 2 has a US\$1M commercial cap and content-filtering duty | **Confirmed.** The Community License permits commercial use below US\$1M trailing annual revenue and requires filtering or equivalent review. | Conditional profile only. Record the deployer obligation in the pack's licence notes. |
 | Stable Audio 3 Small SFX is 459M parameters | **Corrected:** the owner's repository lists 433M parameters for Small-Music and Small-SFX, 1.4B for Medium, and 2.7B API-only for Large. | Use the owner's figures in the register. Small models run on CPU; Medium needs CUDA. |
 | ACE-Step 1.5 is MIT | **Confirmed** by the repository licence and model card. | Preferred open music profile when the soundtrack ships commercially. |
 | MusicGen is acceptable for production | **Not acceptable for shipping.** Code is MIT, but the released weights are CC-BY-NC-4.0. | Keep the local MusicGen bed path for prototyping, clearly marked. Gate shipped packs on a commercial-safe provider. |
@@ -69,7 +69,7 @@ the training target; the distilled 4B is for iteration. Verify VRAM on the actua
 
 ### Revenue-capped but technically strong
 
-**FLUX 3 Image Klein** (FLUX Kommunity, reported US$5M cap) and **Krea 2** (US$1M cap, filtering
+**FLUX 3 Image Klein** (FLUX Kommunity, reported US\$5M cap) and **Krea 2** (US\$1M cap, filtering
 duty) are attractive for studios below their thresholds. They are not interchangeable with
 Apache-2.0: the licence is a product constraint, not a footnote.
 
@@ -128,7 +128,7 @@ true, and keep the row's non-commercial limit in force until then.
 ### Audio
 
 - **ACE-Step 1.5** (MIT) for full songs and covers.
-- **Stable Audio 3 Small/Medium** below US$1M revenue, or an enterprise licence above it.
+- **Stable Audio 3 Small/Medium** below US\$1M revenue, or an enterprise licence above it.
 - **Jfxr/rFXGen** for deterministic retro SFX where a model adds nothing.
 - **Kokoro 82M** for lightweight TTS, subject to voice-consent terms.
 

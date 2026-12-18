@@ -45,7 +45,7 @@ Steps, in this exact order (order matters for cache stability and prompt reprodu
    negative onto the default; override is all-or-nothing.
 3. **Resolve size.** `size` is final pixels; the backend render size is
    `generation_size` for `concept`/`terrain_tile`/`ui_element`, and
-   `cell * frames_scaling` for sheets. Assert `final % grid == 0`.
+   `cell * frames_scaling` for sheets. Assert $\text{final} \bmod \text{grid} = 0$.
 4. **Derive the seed.** `derived`: `int.from_bytes(sha256(f"{asset_id}|{style_hash}|{candidate_index}").digest()[:4], "big")`.
    This makes the seed a pure function of identity, so adding an unrelated asset never changes
    an existing asset's output. `random` seeds are generated once and stored in `plan.json`.
@@ -151,14 +151,14 @@ chain per asset kind. Every op is independently testable with a fixture and a go
 | `downscale_box` | `Image.resize(target, BOX)` | **Default fallback.** Averages the render before snapping; assumes an integer target grid |
 | `downscale_nearest` | `Image.resize(target, NEAREST)` | Only when the render is already grid-aligned and hard-edged |
 | `palette_snap` | nearest palette colour in OKLab, per unique RGB, via LUT; alpha preserved; un-premultiply first if source is premultiplied | The colour lock. See §4.1 |
-| `alpha_hard` | `alpha = where(alpha >= 128, 255, 0)` | Pixel art has binary alpha; removes fringe |
+| `alpha_hard` | $\alpha' = 255$ if $\alpha \ge 128$, else $0$ | Pixel art has binary alpha; removes fringe |
 | `alpha_trim` | crop to `alpha > 0` bbox | Before centring |
 | `center_anchor` | translate so that the bbox's `(center_x, bottom)` lands on the cell's `(center_x, bottom - 1)`, or `center` mode | `feet` default for characters — see §4.2 |
-| `frame_grid` | split by declared `layout.cols/rows`; assert `sheet_w == cols*cell_w` | Never infer cols from width |
+| `frame_grid` | split by declared `layout.cols/rows`; assert $W_{\text{sheet}} = \text{cols} \cdot w_{\text{cell}}$ | Never infer cols from width |
 | `ninepatch_mirror` | mirror left→right, top→bottom | Guarantees symmetry; compute and record margins |
 | `tile_offset_blend` | roll by `(w/2, h/2)`, crossfade a `band` px seam with smoothstep | Seamless fallback without circular sampling |
 | `tile_mirror` | 2×2 mirror | Always seamless, obviously symmetric; use only for organic textures |
-| `depth_to_normal` | blur σ=1 → Sobel gradients → `n = normalize([-gx*s, -gy*s, 1])` → `rgb = n*0.5+0.5` | Depth ≠ normal. See §4.3 |
+| `depth_to_normal` | blur $\sigma = 1$ → Sobel gradients → $n = \operatorname{normalize}([-g_x s,\ -g_y s,\ 1])$ → $\mathbf{rgb} = 0.5n + 0.5$ | Depth ≠ normal. See §4.3 |
 | `pad_to_grid` | pad/crop to a multiple of `grid`, anchored per kind | Prevents 31×32 assets |
 | `despeckle` | remove isolated pixels whose 4-neighbours all differ, below `min_area` | Optional; off by default |
 | `bg_remove` | flood-fill the most common border colour away from the edges, within `bg_tolerance` (24) | Optional authoring cleanup; off by default. It does not cut a background the prompt asked to make transparent |
@@ -212,12 +212,14 @@ Guard: if the bbox is empty, the frame is all-transparent — that is an error, 
 
 A depth map is a height field; a normal map is its gradient, re-encoded. Skia/Godot 2D expect:
 
-```
-h  = blur(depth, σ=1) normalized to [0,1]
-gx = sobel_x(h);  gy = sobel_y(h)
-n  = normalize([ -gx * strength, -gy * strength, 1.0 ])
-out = (n * 0.5 + 0.5) * 255
-```
+$$
+\begin{aligned}
+h &= \operatorname{blur}(\text{depth},\, \sigma = 1) \in [0, 1] \\
+g_x &= \operatorname{sobel}_x(h), \qquad g_y = \operatorname{sobel}_y(h) \\
+n &= \operatorname{normalize}\big([-g_x \cdot \text{strength},\ -g_y \cdot \text{strength},\ 1.0]\big) \\
+\text{out} &= (n \cdot 0.5 + 0.5) \cdot 255
+\end{aligned}
+$$
 
 Encoding a depth map as a normal texture (what the source guide's workflow does) makes every
 pixel point almost straight at the camera — lighting will look flat and wrong. `flip_g` is exposed
@@ -232,24 +234,24 @@ verify once with a `normal_sphere` fixture and then trust the flag.
 
 | Gate | Check | Default |
 |---|---|---|
-| `dimensions_exact` | `w, h == spec.size` (per cell for sheets) | error |
-| `grid_divisible` | `w % grid == 0 and h % grid == 0` | error |
-| `frame_count` | `len(frames) == spec.frames`; sheet dims match `layout` | error |
-| `frames_aligned` | anchor y-coordinate within ±1 px across frames | error |
-| `grid_consistency` | every frame re-infers the same fake-pixel scale; spread ≤ `grid_scale_tolerance`. Skips when the raw source is missing, the asset is a single frame, or fewer than two frames show a grid | error |
-| `palette_conformance` | `set(unique_rgb) ⊆ palette`; value = count | error |
-| `max_unique_colors` | `len(unique_rgb) <= threshold` | error |
-| `alpha_required` | alpha channel exists; `mean(alpha==0) > 0.05` | error |
-| `binary_alpha` | every alpha ∈ {0, 255} (after `alpha_hard`) | error |
-| `seamless_tile` | `edge_diff / interior_diff <= ratio`. `edge_diff = mean|I[:,0]-I[:,-1]| + mean|I[0,:]-I[-1,:]|`; `interior_diff` = same measure on randomly sampled interior adjacent lines | error, 1.5 |
-| `symmetry_9patch` | margins declared and `left + right < width`, `top + bottom < height`; `I == mirror(I)` bitwise unless `ninepatch.mirror: false` | error |
-| `normal_map_valid` | mean encoded z > 0.5; `abs(‖rgb*2-1‖ - 1) < 0.05` for >99% of pixels; no zero pixels | error |
-| `aa_suspect` | fraction of pixel pairs with `0 < Δ < 3` (near-identical neighbours indicating anti-aliasing) above 0.15 | warn |
-| `audio_peak` | `peak_dbfs` within ±0.5 of target | error |
-| `audio_loop_seam` | `|x[-1] - x[0]| <= 3 * median(|diff(x)|)`; the wrap-window level drop is reported as `level_drop_db` but does not fail, because a rest at the seam and a fade-out are identical by level | error |
-| `audio_clip` | `count(|x| >= 1.0) == 0` | error |
-| `duration_exact` | `duration_s` within `duration_tolerance_ms` of `duration_s` (SFX) or `music.target_s` (music track); skipped when none is declared | error |
-| `beat_alignment` | `len(x)` within 1 sample of `bars * beats * 60 / bpm * sr` | error |
+| `dimensions_exact` | $w = w_{\text{spec}},\ h = h_{\text{spec}}$ (per cell for sheets) | error |
+| `grid_divisible` | $w \bmod g = 0$ and $h \bmod g = 0$ | error |
+| `frame_count` | $\lvert F \rvert = N_{\text{spec}}$; sheet dims match `layout` | error |
+| `frames_aligned` | anchor y-coordinate within $\pm 1$ px across frames | error |
+| `grid_consistency` | every frame re-infers the same fake-pixel scale; spread $\max_i s_i - \min_i s_i \le \tau_{\text{grid}}$. Skips when the raw source is missing, the asset is a single frame, or fewer than two frames show a grid | error |
+| `palette_conformance` | $\mathrm{unique\_rgb} \subseteq P$; value = count | error |
+| `max_unique_colors` | $\lvert \mathrm{unique\_rgb} \rvert \le T$ | error |
+| `alpha_required` | alpha channel exists; $\operatorname{mean}(\alpha = 0) > 0.05$ | error |
+| `binary_alpha` | every $\alpha \in \{0, 255\}$ (after `alpha_hard`) | error |
+| `seamless_tile` | $\mathrm{edge\_diff} / \mathrm{interior\_diff} \le r$. $\mathrm{edge\_diff} = \operatorname{mean}\lvert I[:,0]-I[:,-1]\rvert + \operatorname{mean}\lvert I[0,:]-I[-1,:]\rvert$; $\mathrm{interior\_diff}$ = same measure on randomly sampled interior adjacent lines | error, 1.5 |
+| `symmetry_9patch` | margins declared and $L + R < W$, $T + B < H$; $I = \operatorname{mirror}(I)$ bitwise unless `ninepatch.mirror: false` | error |
+| `normal_map_valid` | mean encoded z > 0.5; $\lvert \lVert 2\,\mathbf{rgb} - \mathbf{1} \rVert - 1 \rvert < 0.05$ for >99% of pixels; no zero pixels | error |
+| `aa_suspect` | fraction of pixel pairs with $0 < \Delta < 3$ (near-identical neighbours indicating anti-aliasing) above 0.15 | warn |
+| `audio_peak` | $\lvert \text{peak\_dbfs} - t \rvert \le 0.5$ | error |
+| `audio_loop_seam` | $\lvert x_{N-1} - x_0 \rvert \le 3 \cdot \operatorname{median}(\lvert \Delta x \rvert)$; the wrap-window level drop is reported as `level_drop_db` but does not fail, because a rest at the seam and a fade-out are identical by level | error |
+| `audio_clip` | $\#\{\lvert x \rvert \ge 1.0\} = 0$ | error |
+| `duration_exact` | $d$ within $\Delta t = \text{duration\_tolerance\_ms}$ of $d_{\text{target}}$, which is `duration_s` (SFX) or `music.target_s` (music track); skipped when none is declared | error |
+| `beat_alignment` | $N$ within 1 sample of $\frac{\text{bars} \cdot \text{beats} \cdot 60}{\text{bpm}} \cdot f_s$ | error |
 
 Gates never repair. If `palette_conformance` fails it means `palette_snap` was skipped or a
 non-sRGB profile slipped through — fix the chain, not the gate.
@@ -406,7 +408,7 @@ mixed at a fixed gain. `[audio] bed` chooses where it comes from:
   python tools/musicgen_server.py --model facebook/musicgen-small --port 8765
   ```
 
-  It asks MusicGen for `ceil(duration_s * 50) + 2` tokens and lets the pipeline cut the excess,
+  It asks MusicGen for $\lceil 50 \cdot \text{duration\_s} \rceil + 2$ tokens and lets the pipeline cut the excess,
   so a short render is never padded with silence at the loop seam. Stock MusicGen has no
   negative conditioning, so the server folds the negative prompt into the text as `Avoid: ...`;
   the authored melody is mixed in afterwards regardless, so the leitmotif is still guaranteed.
@@ -439,8 +441,14 @@ The bed is the cached raw artifact, because it is the model-produced half. On a 
 deterministic melody is re-rendered and re-mixed with the cached bed, so a change to the mix or
 the postprocess is re-evaluated rather than served from cache.
 
-Loop length must satisfy `duration_s = bars * beats_per_bar * 60 / bpm`, and the loop op shortens
-the file by the crossfade length, so the plan must solve for `L = target + fade`.
+Loop length must satisfy
+
+$$
+d = \frac{\text{bars} \cdot \text{beats\_per\_bar} \cdot 60}{\text{bpm}}
+$$
+
+and the loop op shortens the file by the crossfade length, so the plan must solve for
+$L = \text{target} + \text{fade}$.
 
 ---
 

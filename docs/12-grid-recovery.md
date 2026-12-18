@@ -32,12 +32,18 @@ has no detectable grid. The op is opt-in per recipe; existing recipes are unchan
    neighbour by more than a small channel threshold. A column is an edge when enough of its rows
    change. Rows are measured the same way. This finds lines that span the image, not a single
    sprite outline.
-2. **Fit the period.** Edge positions are fitted against their index with a least-squares slope.
+2. **Fit the period.** Edge positions $e_i$ are fitted against their index $i$ with a least-squares
+   slope:
+
+   $$
+   p = \frac{\sum_i (i - \bar{i})(e_i - \bar{e})}{\sum_i (i - \bar{i})^2}
+   $$
+
    A median gap would round 12.5 to 12 or 13 and lose the phase; the slope keeps the fractional
    period. Adjacent anti-aliased columns are collapsed to their middle first.
-3. **Find the origin.** The first interior line is one cell after the true origin. The offset is
-   taken modulo the fitted period, so a small crop or pad is recovered without assuming pixel
-   zero is a cell boundary.
+3. **Find the origin.** The first interior line is one cell after the true origin. The offset
+   $o = (e_0 - p) \bmod p$ is taken modulo the fitted period, so a small crop or pad is recovered
+   without assuming pixel zero is a cell boundary.
 4. **Choose one colour per cell.** Each target cell maps to its source rectangle. The most frequent
    visible RGBA value wins; a cell that is mostly transparent becomes transparent. The tie-break
    is deterministic (frequency, then colour).
@@ -76,8 +82,8 @@ metadata is written before gates run, so a rejected asset still records what the
 ## The consistency gate
 
 `grid_consistency` is the independent check for frame sequences. It re-infers the scale from each
-**raw** source frame, using the source layout, and fails when the spread exceeds
-`gates.thresholds.grid_scale_tolerance` (default `0.5`). It does not trust the metadata written by
+**raw** source frame, using the source layout, and fails when the spread
+$\max_i s_i - \min_i s_i$ exceeds `gates.thresholds.grid_scale_tolerance` (default `0.5`). It does not trust the metadata written by
 the op under test.
 
 It is skipped for a single-frame asset, when the raw source is unavailable, or when fewer than two

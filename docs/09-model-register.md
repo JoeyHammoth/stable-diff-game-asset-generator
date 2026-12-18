@@ -32,12 +32,12 @@ A permissive LoRA does **not** make a non-commercial base model commercial. Chec
 |---|---|---|---|---|---|---:|---|---|
 | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) | audio | MIT | allowed | allowed | allowed | — | primary | recommended |
 | [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) | audio | Apache-2.0 | allowed | allowed | allowed | — | secondary | recommended |
-| [Stable Audio 3.0 Small, Small-SFX, Medium](https://stability.ai/news-updates/meet-stable-audio-3-the-model-family-built-for-artistic-experimentation-with-open-weight-models) | audio | Stability AI Community License | capped | capped | restricted | US$1,000,000 | primary | recommended |
+| [Stable Audio 3.0 Small, Small-SFX, Medium](https://stability.ai/news-updates/meet-stable-audio-3-the-model-family-built-for-artistic-experimentation-with-open-weight-models) | audio | Stability AI Community License | capped | capped | restricted | US\$1,000,000 | primary | recommended |
 | [MusicGen](https://github.com/facebookresearch/audiocraft) | audio | CC-BY-NC-4.0 (weights) | prohibited | prohibited | prohibited | — | primary | benchmark |
 | [FLUX.2 [klein] 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | image | Apache-2.0 | allowed | allowed | allowed | — | primary | recommended |
 | [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) | image | Apache-2.0 | allowed | allowed | allowed | — | secondary | recommended |
-| [FLUX 3 Image Klein](https://bfl.ai/blog/flux-3-image-klein) | image | FLUX Kommunity License | capped | capped | restricted | US$5,000,000 | secondary | conditional |
-| [Krea 2 Raw and Turbo](https://www.krea.ai/krea-2-licensing) | image | Krea 2 Community License | capped | capped | restricted | US$1,000,000 | primary | conditional |
+| [FLUX 3 Image Klein](https://bfl.ai/blog/flux-3-image-klein) | image | FLUX Kommunity License | capped | capped | restricted | US\$5,000,000 | secondary | conditional |
+| [Krea 2 Raw and Turbo](https://www.krea.ai/krea-2-licensing) | image | Krea 2 Community License | capped | capped | restricted | US\$1,000,000 | primary | conditional |
 | [RD Flow 64](https://huggingface.co/Retro-Diffusion/rd-flow-64/blob/main/LICENSE.md) | image | RD Flow 64 Model License 1.0 | prohibited | allowed | prohibited | — | primary | conditional |
 | [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | image | Apache-2.0 (reported) | allowed | allowed | allowed | — | secondary | conditional |
 | [Stable Diffusion 1.5](https://huggingface.co/runwayml/stable-diffusion-v1-5) | image | CreativeML OpenRAIL-M | allowed | allowed | restricted | — | primary | legacy |
@@ -53,7 +53,7 @@ A permissive LoRA does **not** make a non-commercial base model commercial. Chec
 | [PixelOE](https://github.com/KohakuBlueleaf/PixelOE) | tool | Apache-2.0 | allowed | allowed | not_applicable | — | secondary | conditional |
 | [BRIA RMBG-2.0](https://huggingface.co/briaai/RMBG-2.0) | tool | BRIA RMBG-2.0 non-commercial | prohibited | prohibited | prohibited | — | secondary | avoid |
 | [Wan 2.2](https://github.com/Wan-Video/Wan2.2) | video | Apache-2.0 | allowed | allowed | allowed | — | secondary | recommended |
-| [LTX-2.5](https://github.com/Lightricks/LTX-Video) | video | LTX-2.x Community License | capped | capped | restricted | US$10,000,000 | secondary | conditional |
+| [LTX-2.5](https://github.com/Lightricks/LTX-Video) | video | LTX-2.x Community License | capped | capped | restricted | US\$10,000,000 | secondary | conditional |
 
 ## Operational notes
 
@@ -67,7 +67,7 @@ Lightweight TTS candidate. Review voice-cloning consent and disclosure terms bef
 
 ### Stable Audio 3.0 Small, Small-SFX, Medium
 
-Primary source gives 433M parameters for the Small models, 1.4B for Medium, and 120 s / 380 s maximum generation. Free commercial use below US$1M annual revenue; above that an Enterprise licence is required. Small-SFX is the on-device sound-effect candidate.
+Primary source gives 433M parameters for the Small models, 1.4B for Medium, and 120 s / 380 s maximum generation. Free commercial use below US\$1M annual revenue; above that an Enterprise licence is required. Small-SFX is the on-device sound-effect candidate.
 
 ### MusicGen
 
@@ -83,11 +83,11 @@ Pose-transfer and reference-edit route. Earlier Qwen-Image-Edit releases are Apa
 
 ### FLUX 3 Image Klein
 
-Open weights, 5.6B parameters, released 15 October 2026. The primary source confirms the FLUX Kommunity License; the US$5M revenue cap is reported by the research input and must be re-read in the licence text before use. Gated download. Train on Klein Base, not the distilled checkpoint.
+Open weights, 5.6B parameters, released 15 October 2026. The primary source confirms the FLUX Kommunity License; the US\$5M revenue cap is reported by the research input and must be re-read in the licence text before use. Gated download. Train on Klein Base, not the distilled checkpoint.
 
 ### Krea 2 Raw and Turbo
 
-Commercial use is permitted only below US$1M trailing annual revenue, and deployers must implement content filtering or an equivalent review process. Train LoRAs on Raw and run them on Turbo.
+Commercial use is permitted only below US\$1M trailing annual revenue, and deployers must implement content filtering or an equivalent review process. Train LoRAs on Raw and run them on Turbo.
 
 ### RD Flow 64
 
