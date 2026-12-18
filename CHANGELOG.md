@@ -215,6 +215,9 @@ All notable changes to this project are documented here. The format follows
   guide's node chain and music stack. Directory trees and day schedules stay as text.
 - `DOCS_AUDIT.md`, recording the documentation inventory, the verified commands, and the preset and
   framework decisions behind the overhaul.
+- `docs/19-distribution-and-packaging.md`, a primary-source review of registry distribution:
+  PyPI as the recommended channel, the current wheel and release state, the missing starter
+  project, Trusted Publishing setup, and why an npm wrapper is not recommended.
 - A generated Changelog page on the documentation site and generated Changelog and Roadmap pages on
   the wiki, built from `CHANGELOG.md` and `docs/10-modernization-roadmap.md` by `tools/wiki_sync.py`,
   with a drift check in docs-lint and the wiki workflow.

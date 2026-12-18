@@ -28,6 +28,7 @@ MkDocs Material.
 | [16-audio-provider-decision.md](16-audio-provider-decision.md) | Which commercial-safe audio provider replaces MusicGen, and what does the choice commit us to? | decision record; client and reference shim implemented, live run pending |
 | [17-rdflow64-boundary.md](17-rdflow64-boundary.md) | How is RD Flow 64 kept non-commercial and separate from the shipping profile? | decision record; no live run |
 | [18-motion-route.md](18-motion-route.md) | How do frames from a video model become one loopable sheet? | frames-to-sheet half implemented; Wan 2.2 half open |
+| [19-distribution-and-packaging.md](19-distribution-and-packaging.md) | Can the project be installed from a registry such as npm or PyPI, and what is missing? | research/decision record; no registry publish yet |
 | [licensing.md](licensing.md) | How do code, model, data, and output rights interact? | current |
 | [changelog.md](changelog.md) | What changed recently? Rendered from `CHANGELOG.md` by a snippet, so there is one source. | generated |
 | [stable-diffusion-pixel-art-pipeline.md](stable-diffusion-pixel-art-pipeline.md) | The original end-to-end guide: models, nodes, prompt craft, music layers, Godot setup | reference |

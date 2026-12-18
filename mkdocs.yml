@@ -71,6 +71,7 @@ nav:
       - Audio provider decision: 16-audio-provider-decision.md
       - RD Flow 64 boundary: 17-rdflow64-boundary.md
       - Motion route: 18-motion-route.md
+      - Distribution and packaging: 19-distribution-and-packaging.md
       - Model and tool register: 09-model-register.md
       - Review of the source guide: 05-gap-analysis.md
   - Project:
